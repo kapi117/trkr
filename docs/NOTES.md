@@ -52,6 +52,7 @@ What you asked for, pulled apart into the problem, the principles and the open q
 
 ## Open questions (answer whenever)
 
+- Timezone: I assumed Europe/London (`TRKR_TZ`). Tell me if you're elsewhere.
 - Body metrics: do you want weight, body fat, blood pressure? (The schema supports any metric already.)
 - Bloodwork: upload lab results so supplement advice is based on your actual B12, D, omega-3 index and ferritin?
 - Do you want a morning brief (sleep, readiness, today's plan) pushed somewhere: email, Slack, phone notification?
