@@ -1,0 +1,29 @@
+import type { Tool } from "./registry";
+import activities from "./activities";
+import strength from "./strength";
+import climbing from "./climbing";
+import nutrition from "./nutrition";
+import recovery from "./recovery";
+import supplements from "./supplements";
+import journal from "./journal";
+import goals from "./goals";
+import summary from "./summary";
+import sql from "./sql";
+import garmin from "./garmin";
+
+// Every tool module default-exports an array of tools. Register new modules here.
+export const tools: Tool[] = [
+  ...activities,
+  ...strength,
+  ...climbing,
+  ...nutrition,
+  ...recovery,
+  ...supplements,
+  ...journal,
+  ...goals,
+  ...summary,
+  ...sql,
+  ...garmin,
+] as Tool[];
+
+export const toolsByName = new Map(tools.map((t) => [t.name, t]));
