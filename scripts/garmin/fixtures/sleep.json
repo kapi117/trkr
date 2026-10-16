@@ -1,0 +1,1996 @@
+{
+ "2026-10-15": {
+  "dailySleepDTO": {
+   "id": 1760470800000,
+   "userProfilePK": 1234567,
+   "calendarDate": "2026-10-15",
+   "sleepTimeSeconds": 26400,
+   "napTimeSeconds": 0,
+   "sleepStartTimestampGMT": 1792017600000,
+   "sleepEndTimestampGMT": 1792045200000,
+   "deepSleepSeconds": 4200,
+   "lightSleepSeconds": 15600,
+   "remSleepSeconds": 5400,
+   "awakeSleepSeconds": 1200,
+   "averageRespirationValue": 14.2,
+   "avgSleepStress": 18.4,
+   "sleepScores": {
+    "overall": {
+     "value": 78,
+     "qualifierKey": "GOOD"
+    },
+    "totalDuration": {
+     "value": 80
+    }
+   }
+  },
+  "avgOvernightHrv": 58.0,
+  "hrvStatus": "BALANCED",
+  "restingHeartRate": 49,
+  "bodyBatteryChange": 62,
+  "sleepMovement": [
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   }
+  ],
+  "sleepHeartRate": [
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   }
+  ]
+ },
+ "2026-10-16": {
+  "dailySleepDTO": {
+   "id": 1760557200000,
+   "userProfilePK": 1234567,
+   "calendarDate": "2026-10-16",
+   "sleepTimeSeconds": 27900,
+   "napTimeSeconds": 0,
+   "sleepStartTimestampGMT": 1792104600000,
+   "sleepEndTimestampGMT": 1792132500000,
+   "deepSleepSeconds": 5100,
+   "lightSleepSeconds": 16200,
+   "remSleepSeconds": 5700,
+   "awakeSleepSeconds": 900,
+   "averageRespirationValue": 14.0,
+   "avgSleepStress": 18.4,
+   "sleepScores": {
+    "overall": {
+     "value": 84,
+     "qualifierKey": "GOOD"
+    },
+    "totalDuration": {
+     "value": 80
+    }
+   }
+  },
+  "avgOvernightHrv": 63.0,
+  "hrvStatus": "BALANCED",
+  "restingHeartRate": 48,
+  "bodyBatteryChange": 62,
+  "sleepMovement": [
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   },
+   {
+    "startGMT": "x",
+    "activityLevel": 0.4
+   }
+  ],
+  "sleepHeartRate": [
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   },
+   {
+    "value": 50,
+    "startGMT": 1
+   }
+  ]
+ },
+ "2026-10-14": {
+  "dailySleepDTO": {
+   "calendarDate": "2026-10-14",
+   "sleepTimeSeconds": null
+  }
+ }
+}

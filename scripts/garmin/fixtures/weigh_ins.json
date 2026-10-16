@@ -1,0 +1,38 @@
+{
+ "startDate": "2026-10-14",
+ "endDate": "2026-10-16",
+ "totalAverage": {
+  "weight": 78500.0
+ },
+ "dailyWeightSummaries": [
+  {
+   "summaryDate": "2026-10-15",
+   "numOfWeightEntries": 1,
+   "latestWeight": {
+    "samplePk": 1792048200000,
+    "date": 1792048200000,
+    "calendarDate": "2026-10-15",
+    "weight": 78400.0,
+    "timestampGMT": 1792048200000,
+    "weightDelta": 0.0
+   },
+   "allWeightMetrics": [
+    {
+     "samplePk": 1792048200000,
+     "date": 1792048200000,
+     "calendarDate": "2026-10-15",
+     "weight": 78400.0,
+     "timestampGMT": 1792048200000
+    }
+   ]
+  }
+ ],
+ "dateWeightList": [
+  {
+   "samplePk": 1792048200000,
+   "date": 1792048200000,
+   "calendarDate": "2026-10-15",
+   "weight": 78400.0
+  }
+ ]
+}

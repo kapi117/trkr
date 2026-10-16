@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "crons": [
+    {
+      "path": "/api/garmin/sync",
+      "schedule": "0 5 * * *"
+    }
+  ],
+  "functions": {
+    "api/garmin/sync.py": {
+      "maxDuration": 120,
+      "excludeFiles": "{node_modules/**,.next/**,.vercel/**,.claude/**,.git/**,.env*,src/**,public/**,data/**,docs/**,scripts/seed*,scripts/garmin/fixtures/**,scripts/garmin/login.py,*.ts,*.json,*.yaml,*.md,*.lock}"
+    }
+  }
+}

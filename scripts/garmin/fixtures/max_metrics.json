@@ -1,0 +1,25 @@
+{
+ "2026-10-15": [
+  {
+   "userId": 1234567,
+   "generic": {
+    "calendarDate": "2026-10-15",
+    "vo2MaxPreciseValue": 52.3,
+    "vo2MaxValue": 52.0,
+    "fitnessAge": null
+   },
+   "cycling": null,
+   "heatAltitudeAcclimation": {}
+  }
+ ],
+ "2026-10-16": [
+  {
+   "userId": 1234567,
+   "generic": {
+    "calendarDate": "2026-10-15",
+    "vo2MaxPreciseValue": 52.3,
+    "vo2MaxValue": 52.0
+   }
+  }
+ ]
+}
