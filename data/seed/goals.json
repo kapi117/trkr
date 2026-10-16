@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Zone 2 cardio",
+    "metric": "zone2_minutes",
+    "target": 180,
+    "unit": "min",
+    "period": "week",
+    "direction": "at_least",
+    "filter": {},
+    "why": "Aerobic fitness is the strongest modifiable predictor of mortality in large cohorts (Mandsager 2018). 150 to 200 min/week of easy cardio is the common floor. Commute rides plus the Sunday run get you there. The app approximates zone 2 as all run/ride/walk/hike minutes, so intervals inflate it slightly."
+  },
+  {
+    "title": "Strength sessions",
+    "metric": "activity_count",
+    "target": 3,
+    "unit": "sessions",
+    "period": "week",
+    "direction": "at_least",
+    "filter": { "type": "strength" },
+    "why": "Muscle strengthening is linked to about 15% lower all-cause mortality (Momma 2022). 2 sessions is the minimum effective dose, 3 gives room for volume. Muscle mass and grip strength also protect brain and joints with age."
+  },
+  {
+    "title": "Bouldering",
+    "metric": "activity_count",
+    "target": 1,
+    "unit": "sessions",
+    "period": "week",
+    "direction": "at_least",
+    "filter": { "type": "climb" },
+    "why": "Pulling strength, grip, skill learning and problem solving in one session. It counts as the brain-training slot: novel motor learning plus intensity."
+  },
+  {
+    "title": "Cycling commute",
+    "metric": "activity_minutes",
+    "target": 120,
+    "unit": "min",
+    "period": "week",
+    "direction": "at_least",
+    "filter": { "isCommute": true },
+    "why": "Commuting is what makes the 1 hour/day budget work: about 2 to 2.5 h/week of easy aerobic work with zero extra time. 120 min allows for a skipped day or bad weather."
+  },
+  {
+    "title": "Sleep average",
+    "metric": "sleep_avg_hours",
+    "target": 7.5,
+    "unit": "h",
+    "period": "week",
+    "direction": "at_least",
+    "filter": {},
+    "why": "7+ h is the consensus floor (AASM/SRS 2015). Training adaptation, memory consolidation and mood all depend on it. 7.5 h average leaves room for the odd short night."
+  },
+  {
+    "title": "Daily Dozen coverage",
+    "metric": "dozen_avg_pct",
+    "target": 80,
+    "unit": "%",
+    "period": "week",
+    "direction": "at_least",
+    "filter": {},
+    "why": "Average share of Daily Dozen servings hit per day. 80% is plenty: the pattern matters, not perfection on any single day."
+  },
+  {
+    "title": "Protein",
+    "metric": "protein_avg_g",
+    "target": 135,
+    "unit": "g/day",
+    "period": "week",
+    "direction": "at_least",
+    "filter": {},
+    "why": "About 1.8 g/kg assuming ~75 kg bodyweight (rescale to your real weight). Above ~1.6 g/kg gains plateau on average (Morton 2018), and plant proteins sit toward the upper band to offset lower leucine and digestibility."
+  },
+  {
+    "title": "Resting heart rate",
+    "metric": "metric_latest",
+    "target": 55,
+    "unit": "bpm",
+    "period": "month",
+    "direction": "at_most",
+    "filter": { "kind": "resting_hr" },
+    "why": "A slow drift down over months is the clearest everyday sign that aerobic base is improving. 55 is a placeholder: reset it to your 4-week baseline minus 3 to 5 bpm once the data is in."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  { "weekday": 0, "type": "ride", "title": "Commute ride", "minutes": 30, "notes": "Assumes ~15 min each way (30 min/day). Easy, nose-breathing pace counts as zone 2. Adjust minutes to your real commute.", "sortOrder": 0 },
+  { "weekday": 0, "type": "strength", "title": "Strength A: lower focus + push", "minutes": 45, "notes": "Squat or leg press, split squat, push (bench or overhead press), core. 3 to 4 sets of 5 to 8 reps, 1 to 3 reps in reserve. Heavy legs today so the interval run on Wednesday is fresh.", "sortOrder": 1 },
+  { "weekday": 1, "type": "ride", "title": "Commute ride", "minutes": 30, "notes": "Easy pace, zone 2.", "sortOrder": 0 },
+  { "weekday": 1, "type": "climb", "title": "Bouldering", "minutes": 60, "notes": "Quality over volume: warm up on easy grades, then work 4 to 6 problems near your limit with full rests, finish with easy mileage. No hangboard on the same day as pulling strength.", "sortOrder": 1 },
+  { "weekday": 2, "type": "ride", "title": "Commute ride", "minutes": 30, "notes": "Easy pace. Keep it genuinely easy before today's intervals.", "sortOrder": 0 },
+  { "weekday": 2, "type": "run", "title": "Interval run (Norwegian 4x4)", "minutes": 40, "notes": "10 min easy warm-up, 4 x 4 min at 85 to 95% max HR (hard but controlled), 3 min easy jog between, 5 min cool-down. Your one VO2max session of the week. Skip or swap for an easy run if HRV is clearly suppressed.", "sortOrder": 1 },
+  { "weekday": 3, "type": "ride", "title": "Commute ride", "minutes": 30, "notes": "Easy pace, zone 2.", "sortOrder": 0 },
+  { "weekday": 3, "type": "strength", "title": "Strength B: upper pull + press", "minutes": 45, "notes": "Pull-ups or rows, overhead or incline press, rear delts, curls or triceps, loaded carry for grip. 3 sets of 6 to 10, last set close to failure on isolation work. 2 days after climbing.", "sortOrder": 1 },
+  { "weekday": 4, "type": "ride", "title": "Commute ride", "minutes": 30, "notes": "Easy pace, zone 2.", "sortOrder": 0 },
+  { "weekday": 4, "type": "mobility", "title": "Mobility and recovery", "minutes": 15, "notes": "Hips, thoracic spine, shoulders, wrists and forearm stretches (climbing). Easy breathing at the end.", "sortOrder": 1 },
+  { "weekday": 5, "type": "strength", "title": "Strength C: full body + hinge", "minutes": 40, "notes": "Deadlift or hip thrust, lunge or step-up, press or dip, row, farmer carry or dead hang. Swap for a second bouldering session if the week allows and strength A and B were done.", "sortOrder": 0 },
+  { "weekday": 6, "type": "run", "title": "Easy run (zone 2)", "minutes": 40, "notes": "Conversational pace, 60 to 70% max HR. Should feel too easy. Walk breaks are fine.", "sortOrder": 0 }
+]

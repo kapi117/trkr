@@ -1,4 +1,748 @@
-import type { Tool } from "./registry";
+import { z } from "zod";
+import { and, asc, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { defineTool, isoDateTime, sourceInput, uuid, ToolError, type ToolContext } from "./registry";
+import { parseWhen } from "@/lib/time";
+import {
+  compactExercise,
+  createExercise as createLibraryExercise,
+  exercisesByIds,
+  findExercise,
+  findExerciseByName,
+  norm,
+  type Exercise,
+} from "@/lib/strength/exercises";
+import { bestSetOf, epley1RM, incrementFor, suggestNext, volumeOf } from "@/lib/strength/progression";
+import { recentSessions } from "@/lib/strength/history";
+import { estimateMinutes, generateWorkout, type TemplateItem } from "@/lib/strength/generate";
 
-// TODO: implemented by its owner, see docs/PLAN.md
-export default [] as Tool[];
+const sourceFor = (src: z.infer<typeof sourceInput>, ctx: ToolContext) =>
+  src ?? (ctx.channel === "app" ? "manual" : "agent");
+
+const exerciseRef = z
+  .string()
+  .min(1)
+  .describe("Exercise uuid, slug (e.g. barbell-squat) or name. Use search_exercises to find one.");
+
+async function requireExercise(ref: string, minScore = 70) {
+  const ex = await findExercise(ref, minScore);
+  if (!ex) throw new ToolError(`Exercise not found: ${ref}. Use search_exercises, or create_exercise to add it.`, 404);
+  return ex;
+}
+
+// ---------- Exercise library ----------
+
+export const searchExercises = defineTool({
+  name: "search_exercises",
+  description:
+    "Search the exercise library (about 880 exercises, curated ones have a 'purpose' explaining why they matter). Text query matches name, muscles, equipment and tags; filters narrow further. Tags include longevity, climbing, grip, posture, hinge, squat, lunge, push, pull, carry, core, calves, mobility, shoulder-health, running. Returns compact rows; use get_exercise for full instructions. With no input it lists the curated staples.",
+  readOnly: true,
+  input: z.object({
+    query: z.string().optional().describe("Free text, e.g. 'pull up', 'hamstring', 'grip'"),
+    muscle: z
+      .string()
+      .optional()
+      .describe("Primary or secondary muscle, e.g. lats, quadriceps, hamstrings, glutes, forearms, abdominals"),
+    equipment: z.string().optional().describe("e.g. barbell, dumbbell, kettlebells, cable, machine, bands, body only, pull-up bar"),
+    tag: z.string().optional().describe("e.g. longevity, climbing, grip, posture, hinge, squat, push, pull, carry, core"),
+    curatedOnly: z.boolean().optional().describe("Only exercises with trkr guidance (purpose and cues)"),
+    limit: z.number().int().min(1).max(100).default(20),
+  }),
+  async run(i) {
+    const e = schema.exercises;
+    const where: SQL[] = [];
+    for (const tok of norm(i.query ?? "").split(" ").filter(Boolean)) {
+      const p = `%${tok}%`;
+      where.push(
+        or(
+          ilike(e.name, p),
+          ilike(e.slug, p),
+          sql`array_to_string(${e.primaryMuscles} || ${e.secondaryMuscles}, ' ') ilike ${p}`,
+          sql`array_to_string(${e.tags}, ' ') ilike ${p}`,
+          ilike(e.equipment, p),
+        )!,
+      );
+    }
+    if (i.muscle) {
+      const p = `%${i.muscle}%`;
+      where.push(sql`array_to_string(${e.primaryMuscles} || ${e.secondaryMuscles}, ' ') ilike ${p}`);
+    }
+    if (i.equipment) where.push(ilike(e.equipment, `%${i.equipment}%`));
+    if (i.tag) where.push(sql`${i.tag.toLowerCase()} = any(${e.tags})`);
+    if (i.curatedOnly) where.push(sql`${e.purpose} is not null`);
+
+    // Curated first, then shorter names (closer to the query), then alphabetical
+    const rows = await db
+      .select()
+      .from(e)
+      .where(and(...where))
+      .orderBy(sql`(${e.purpose} is null)`, sql`length(${e.name})`, asc(e.name))
+      .limit(i.limit);
+    return rows.map(compactExercise);
+  },
+});
+
+export const getExercise = defineTool({
+  name: "get_exercise",
+  description:
+    "Get one exercise in full: instructions, purpose (why it matters), form cues, tags, images, plus your last session with it. Accepts a uuid, slug or name.",
+  readOnly: true,
+  input: z.object({ exercise: exerciseRef }),
+  async run({ exercise }) {
+    const ex = await requireExercise(exercise);
+    const [last] = await recentSessions(ex.id, 1);
+    return { ...ex, lastSession: last ?? null };
+  },
+});
+
+export const createExercise = defineTool({
+  name: "create_exercise",
+  description:
+    "Add a custom exercise to the library. If an exercise with the same name already exists it is returned instead (created=false). Check search_exercises first.",
+  input: z.object({
+    name: z.string().min(2),
+    equipment: z.string().optional().describe("barbell, dumbbell, kettlebells, cable, machine, bands, body only, pull-up bar..."),
+    primaryMuscles: z.array(z.string()).default([]),
+    secondaryMuscles: z.array(z.string()).default([]),
+    mechanic: z.enum(["compound", "isolation"]).optional(),
+    force: z.enum(["push", "pull", "static"]).optional(),
+    category: z.string().optional().describe("strength, stretching, plyometrics, cardio..."),
+    purpose: z.string().optional().describe("One or two plain sentences: what it is for and why it matters"),
+    cues: z.array(z.string()).default([]),
+    tags: z.array(z.string()).default([]),
+    instructions: z.array(z.string()).default([]),
+  }),
+  async run(i) {
+    const { exercise, created } = await createLibraryExercise({
+      ...i,
+      category: i.category ?? "strength",
+    });
+    return { created, exercise };
+  },
+});
+
+// ---------- Templates ----------
+
+const templateItem = z.object({
+  exerciseId: z.string().min(1).describe("Exercise uuid or slug"),
+  sets: z.number().int().min(1).max(20),
+  reps: z.number().int().min(1).max(200).describe("Target reps (lower end if repsMax is set). Use 1 for timed holds and carries."),
+  repsMax: z.number().int().min(1).max(200).optional().describe("Top of the rep range, for double progression"),
+  weightKg: z.number().nonnegative().optional().describe("Starting load in kg"),
+  restS: z.number().int().nonnegative().optional().describe("Rest between sets in seconds"),
+  notes: z.string().optional(),
+});
+
+/** Turn item refs (uuid or slug) into stored items with uuids. */
+async function normalizeItems(items: z.infer<typeof templateItem>[]) {
+  const out: TemplateItem[] = [];
+  for (const it of items) {
+    const ex = await requireExercise(it.exerciseId, 90);
+    out.push({ ...it, exerciseId: ex.id });
+  }
+  return out;
+}
+
+async function resolveTemplateItems(items: TemplateItem[]) {
+  const byId = await exercisesByIds(items.map((i) => i.exerciseId));
+  return items.map((it) => {
+    const e = byId.get(it.exerciseId);
+    return {
+      ...it,
+      name: e?.name ?? "(deleted exercise)",
+      slug: e?.slug ?? null,
+      equipment: e?.equipment ?? null,
+      primaryMuscles: e?.primaryMuscles ?? [],
+      purpose: e?.purpose ?? null,
+      cues: e?.cues ?? [],
+      image: e?.images[0] ?? null,
+    };
+  });
+}
+
+export const listWorkoutTemplates = defineTool({
+  name: "list_workout_templates",
+  description: "List saved workout templates (newest first) with exercise names. Archived ones are hidden unless includeArchived is set.",
+  readOnly: true,
+  input: z.object({ includeArchived: z.boolean().optional() }),
+  async run({ includeArchived }) {
+    const rows = await db
+      .select()
+      .from(schema.workoutTemplates)
+      .where(includeArchived ? undefined : eq(schema.workoutTemplates.archived, false))
+      .orderBy(desc(schema.workoutTemplates.updatedAt));
+    const items = rows.flatMap((r) => r.items as TemplateItem[]);
+    const byId = await exercisesByIds(items.map((i) => i.exerciseId));
+    return rows.map((r) => {
+      const its = r.items as TemplateItem[];
+      return {
+        id: r.id,
+        name: r.name,
+        goal: r.goal,
+        description: r.description,
+        estMinutes: r.estMinutes,
+        archived: r.archived,
+        itemCount: its.length,
+        exercises: its.map((i) => byId.get(i.exerciseId)?.name ?? "(deleted exercise)"),
+        updatedAt: r.updatedAt,
+      };
+    });
+  },
+});
+
+export const getWorkoutTemplate = defineTool({
+  name: "get_workout_template",
+  description: "Get one workout template with its items resolved to exercise names, purpose and cues.",
+  readOnly: true,
+  input: z.object({ id: uuid }),
+  async run({ id }) {
+    const t = await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, id) });
+    if (!t) throw new ToolError("Template not found", 404);
+    return { ...t, items: await resolveTemplateItems(t.items as TemplateItem[]) };
+  },
+});
+
+export const saveWorkoutTemplate = defineTool({
+  name: "save_workout_template",
+  description:
+    "Create or update a workout template. Pass id to update (omitted fields are kept; items, if given, replace the old list). Items are [{exerciseId (uuid or slug), sets, reps, repsMax?, weightKg?, restS?, notes?}]. estMinutes is computed if omitted. The output of generate_workout can be passed straight in as the 'template'.",
+  input: z.object({
+    id: uuid.optional().describe("Existing template id to update; omit to create"),
+    name: z.string().min(1).optional().describe("Required when creating"),
+    goal: z.string().optional().describe("strength, hypertrophy, longevity, climbing_support..."),
+    description: z.string().optional(),
+    estMinutes: z.number().int().positive().optional(),
+    items: z.array(templateItem).optional(),
+    source: sourceInput,
+  }),
+  async run(i, ctx) {
+    const items = i.items ? await normalizeItems(i.items) : undefined;
+    const estimate = async (its: TemplateItem[]) =>
+      estimateMinutes(its, await exercisesByIds(its.map((x) => x.exerciseId)));
+
+    if (!i.id) {
+      if (!i.name) throw new ToolError("name is required when creating a template", 422);
+      const [row] = await db
+        .insert(schema.workoutTemplates)
+        .values({
+          name: i.name,
+          goal: i.goal,
+          description: i.description,
+          estMinutes: i.estMinutes ?? (items?.length ? await estimate(items) : null),
+          items: items ?? [],
+          source: sourceFor(i.source, ctx),
+        })
+        .returning();
+      return { ...row, items: await resolveTemplateItems(items ?? []) };
+    }
+
+    const patch: Partial<typeof schema.workoutTemplates.$inferInsert> = { updatedAt: new Date() };
+    if (i.name !== undefined) patch.name = i.name;
+    if (i.goal !== undefined) patch.goal = i.goal;
+    if (i.description !== undefined) patch.description = i.description;
+    if (items) {
+      patch.items = items;
+      patch.estMinutes = i.estMinutes ?? (await estimate(items));
+    } else if (i.estMinutes !== undefined) patch.estMinutes = i.estMinutes;
+    const [row] = await db
+      .update(schema.workoutTemplates)
+      .set(patch)
+      .where(eq(schema.workoutTemplates.id, i.id))
+      .returning();
+    if (!row) throw new ToolError("Template not found", 404);
+    return { ...row, items: await resolveTemplateItems(row.items as TemplateItem[]) };
+  },
+});
+
+export const deleteWorkoutTemplate = defineTool({
+  name: "delete_workout_template",
+  description: "Archive a workout template. It is hidden from list_workout_templates but past workouts keep their link.",
+  input: z.object({ id: uuid }),
+  async run({ id }) {
+    const [row] = await db
+      .update(schema.workoutTemplates)
+      .set({ archived: true, updatedAt: new Date() })
+      .where(eq(schema.workoutTemplates.id, id))
+      .returning({ id: schema.workoutTemplates.id });
+    if (!row) throw new ToolError("Template not found", 404);
+    return { archived: id };
+  },
+});
+
+// ---------- Live workout ----------
+
+const setFields = {
+  reps: z.number().int().min(0).max(1000).optional(),
+  weightKg: z.number().nonnegative().optional().describe("Load in kg. Omit for bodyweight."),
+  durationS: z.number().int().positive().optional().describe("Seconds, for holds, hangs and carries"),
+  distanceM: z.number().nonnegative().optional().describe("Metres, for carries"),
+  rpe: z.number().min(1).max(10).optional().describe("Effort 1-10 (10 = no reps left)"),
+  isWarmup: z.boolean().optional().describe("Warm-up sets are excluded from volume and best-set maths"),
+  notes: z.string().optional(),
+};
+
+const setRow = (s: typeof schema.sets.$inferSelect) => ({
+  id: s.id,
+  exerciseId: s.exerciseId,
+  setIndex: s.setIndex,
+  reps: s.reps,
+  weightKg: s.weightKg,
+  durationS: s.durationS,
+  distanceM: s.distanceM,
+  rpe: s.rpe,
+  isWarmup: s.isWarmup,
+  completed: s.completed,
+  notes: s.notes,
+});
+
+/** Last-time values and a double-progression target for one exercise. */
+async function lastTime(ex: Exercise, range?: { repsMin?: number; repsMax?: number }) {
+  const [last] = await recentSessions(ex.id, 1);
+  if (!last) return { last: null, suggested: null };
+  return {
+    last: { date: last.date, sets: last.sets, bestSet: last.bestSet },
+    suggested: suggestNext(last.sets, { ...range, incrementKg: incrementFor(ex.primaryMuscles, ex.mechanic) }),
+  };
+}
+
+export const startWorkout = defineTool({
+  name: "start_workout",
+  description:
+    "Start a live strength session (creates an in_progress strength activity). Optionally pass templateId to preload its exercises. Returns the activity, plus 'items': each exercise with its target (from the template), last-time sets and a suggested next load (double progression), purpose and cues. If a strength session is already in progress (started in the last 12 h) it is resumed with its logged sets instead, unless forceNew is true. Then call log_set per set and finish_workout when done.",
+  input: z.object({
+    templateId: uuid.optional(),
+    title: z.string().optional(),
+    startedAt: isoDateTime.optional(),
+    forceNew: z.boolean().optional().describe("Start a new session even if one is already in progress"),
+    source: sourceInput,
+  }),
+  async run(i, ctx) {
+    const template = i.templateId
+      ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, i.templateId) })
+      : null;
+    if (i.templateId && !template) throw new ToolError("Template not found", 404);
+
+    let activity: typeof schema.activities.$inferSelect | undefined;
+    let resumed = false;
+    if (!i.forceNew) {
+      activity = await db.query.activities.findFirst({
+        where: and(
+          eq(schema.activities.type, "strength"),
+          eq(schema.activities.status, "in_progress"),
+          gte(schema.activities.startedAt, new Date(Date.now() - 12 * 3600 * 1000)),
+        ),
+        orderBy: desc(schema.activities.startedAt),
+      });
+      resumed = !!activity;
+    }
+    if (!activity) {
+      [activity] = await db
+        .insert(schema.activities)
+        .values({
+          type: "strength",
+          title: i.title ?? template?.name ?? "Strength",
+          startedAt: parseWhen(i.startedAt),
+          status: "in_progress",
+          templateId: template?.id,
+          source: sourceFor(i.source, ctx),
+        })
+        .returning();
+    }
+
+    const loggedSets = await db
+      .select()
+      .from(schema.sets)
+      .where(eq(schema.sets.activityId, activity.id))
+      .orderBy(asc(schema.sets.createdAt), asc(schema.sets.setIndex));
+
+    // Exercises to show: the template's, then any logged ad hoc
+    const tplId = template?.id ?? activity.templateId;
+    const tpl = template ?? (tplId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, tplId) }) : null);
+    const tplItems = (tpl?.items ?? []) as TemplateItem[];
+    const ids = [...new Set([...tplItems.map((t) => t.exerciseId), ...loggedSets.map((s) => s.exerciseId)])];
+    const byId = await exercisesByIds(ids);
+
+    const items = await Promise.all(
+      ids.map(async (id) => {
+        const ex = byId.get(id);
+        const target = tplItems.find((t) => t.exerciseId === id) ?? null;
+        if (!ex) return null;
+        const hist = await lastTime(ex, target ? { repsMin: target.reps, repsMax: target.repsMax ?? target.reps } : undefined);
+        // With no history, fall back to the template's own starting weight
+        const suggested =
+          hist.suggested ??
+          (target
+            ? { weightKg: target.weightKg ?? null, reps: target.reps, durationS: null, sets: target.sets, note: "No history yet. Start light and note the load." }
+            : null);
+        return {
+          exerciseId: ex.id,
+          slug: ex.slug,
+          name: ex.name,
+          equipment: ex.equipment,
+          primaryMuscles: ex.primaryMuscles,
+          purpose: ex.purpose,
+          cues: ex.cues,
+          image: ex.images[0] ?? null,
+          target,
+          last: hist.last,
+          suggested,
+          sets: loggedSets.filter((s) => s.exerciseId === id).map(setRow),
+        };
+      }),
+    );
+
+    return {
+      activity: { ...activity, raw: undefined },
+      resumed,
+      template: tpl ? { id: tpl.id, name: tpl.name, goal: tpl.goal, estMinutes: tpl.estMinutes } : null,
+      items: items.filter(Boolean),
+    };
+  },
+});
+
+async function requireActivity(id: string) {
+  const a = await db.query.activities.findFirst({ where: eq(schema.activities.id, id) });
+  if (!a) throw new ToolError("Activity not found", 404);
+  if (a.type !== "strength") throw new ToolError("Activity is not a strength session", 422);
+  return a;
+}
+
+export const logSet = defineTool({
+  name: "log_set",
+  description:
+    "Log one set in a strength session. Needs reps, durationS (holds, hangs) or distanceM (carries). setIndex is assigned automatically per exercise in the session. exercise accepts a uuid, slug or name. Returns the set, the matched exercise and the estimated 1RM (Epley) for the set.",
+  input: z.object({
+    activityId: uuid.describe("The in_progress activity from start_workout"),
+    exerciseId: exerciseRef,
+    ...setFields,
+  }),
+  async run({ activityId, exerciseId, ...f }) {
+    await requireActivity(activityId);
+    const ex = await requireExercise(exerciseId);
+    if (f.reps == null && f.durationS == null && f.distanceM == null) {
+      throw new ToolError("Provide reps, durationS or distanceM", 422);
+    }
+    const [{ n }] = await db
+      .select({ n: sql<number>`coalesce(max(${schema.sets.setIndex}), 0)::int` })
+      .from(schema.sets)
+      .where(and(eq(schema.sets.activityId, activityId), eq(schema.sets.exerciseId, ex.id)));
+    const [row] = await db
+      .insert(schema.sets)
+      .values({ activityId, exerciseId: ex.id, setIndex: n + 1, ...f })
+      .returning();
+    return {
+      set: setRow(row),
+      exercise: { id: ex.id, slug: ex.slug, name: ex.name },
+      estimated1RM: row.reps && row.weightKg && !row.isWarmup ? Math.round(epley1RM(row.weightKg, row.reps) * 10) / 10 : null,
+    };
+  },
+});
+
+export const updateSet = defineTool({
+  name: "update_set",
+  description: "Edit a logged set (reps, weight, duration, rpe, warm-up flag, notes, completed).",
+  input: z.object({ id: uuid, ...z.object(setFields).shape, completed: z.boolean().optional() }),
+  async run({ id, ...patch }) {
+    if (!Object.keys(patch).length) throw new ToolError("Nothing to update", 422);
+    const [row] = await db.update(schema.sets).set(patch).where(eq(schema.sets.id, id)).returning();
+    if (!row) throw new ToolError("Set not found", 404);
+    return setRow(row);
+  },
+});
+
+export const deleteSet = defineTool({
+  name: "delete_set",
+  description: "Delete a logged set.",
+  input: z.object({ id: uuid }),
+  async run({ id }) {
+    const rows = await db.delete(schema.sets).where(eq(schema.sets.id, id)).returning({ id: schema.sets.id });
+    if (!rows.length) throw new ToolError("Set not found", 404);
+    return { deleted: id };
+  },
+});
+
+async function sessionSummary(activityId: string) {
+  const rows = await db
+    .select({ set: schema.sets, name: schema.exercises.name })
+    .from(schema.sets)
+    .innerJoin(schema.exercises, eq(schema.sets.exerciseId, schema.exercises.id))
+    .where(eq(schema.sets.activityId, activityId))
+    .orderBy(asc(schema.sets.createdAt), asc(schema.sets.setIndex));
+  const byEx = new Map<string, { name: string; sets: typeof schema.sets.$inferSelect[] }>();
+  for (const r of rows) {
+    const g = byEx.get(r.set.exerciseId) ?? { name: r.name, sets: [] };
+    g.sets.push(r.set);
+    byEx.set(r.set.exerciseId, g);
+  }
+  const exercises = [...byEx.entries()].map(([exerciseId, g]) => ({
+    exerciseId,
+    name: g.name,
+    workingSets: g.sets.filter((s) => !s.isWarmup).length,
+    volumeKg: volumeOf(g.sets),
+    bestSet: bestSetOf(g.sets),
+  }));
+  return {
+    exercises,
+    totalSets: rows.filter((r) => !r.set.isWarmup).length,
+    totalVolumeKg: exercises.reduce((a, e) => a + e.volumeKg, 0),
+  };
+}
+
+export const finishWorkout = defineTool({
+  name: "finish_workout",
+  description:
+    "Finish a live strength session: marks it completed, sets endedAt (default now) and duration from the start time. Optional session rpe (1-10) and notes. Returns the activity and a summary (sets, volume, best set per exercise).",
+  input: z.object({
+    activityId: uuid,
+    rpe: z.number().min(1).max(10).optional().describe("Session effort 1-10"),
+    notes: z.string().optional(),
+    endedAt: isoDateTime.optional(),
+    durationMin: z.number().positive().optional().describe("Override the duration if you finished late"),
+  }),
+  async run(i) {
+    const a = await requireActivity(i.activityId);
+    const endedAt = parseWhen(i.endedAt);
+    const durationS = i.durationMin
+      ? Math.round(i.durationMin * 60)
+      : Math.max(0, Math.round((endedAt.getTime() - a.startedAt.getTime()) / 1000));
+    const [row] = await db
+      .update(schema.activities)
+      .set({
+        status: "completed",
+        endedAt: i.durationMin ? new Date(a.startedAt.getTime() + durationS * 1000) : endedAt,
+        durationS,
+        rpe: i.rpe ?? a.rpe,
+        notes: i.notes ?? a.notes,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.activities.id, a.id))
+      .returning();
+    return { activity: { ...row, raw: undefined }, summary: await sessionSummary(a.id) };
+  },
+});
+
+// ---------- One-shot logging for agents ----------
+
+const logExercise = z.object({
+  name: z.string().min(1).describe("Exercise name as spoken, e.g. 'squat', 'pull-ups', 'romanian deadlift'. Also accepts slug or uuid."),
+  sets: z.number().int().min(1).max(30).default(1).describe("Number of identical sets (3 for '3x5')"),
+  reps: z.number().int().min(0).max(1000).optional().describe("Reps per set (5 for '3x5')"),
+  weightKg: z.number().nonnegative().optional().describe("Load in kg; omit for bodyweight"),
+  durationS: z.number().int().positive().optional().describe("Seconds per set for holds and hangs"),
+  rpe: z.number().min(1).max(10).optional(),
+  notes: z.string().optional(),
+  setDetails: z
+    .array(
+      z.object({
+        reps: z.number().int().min(0).max(1000).optional(),
+        weightKg: z.number().nonnegative().optional(),
+        durationS: z.number().int().positive().optional(),
+        rpe: z.number().min(1).max(10).optional(),
+        isWarmup: z.boolean().optional(),
+      }),
+    )
+    .optional()
+    .describe("Use instead of sets/reps/weightKg when sets differ, e.g. a ramp or drop sets. One entry per set."),
+});
+
+export const logWorkout = defineTool({
+  name: "log_workout",
+  description:
+    "Log a whole completed strength session in one call, for talk-to-log. Example: 'did 3x5 squat at 100kg and 3x8 pull-ups' becomes exercises [{name:'squat',sets:3,reps:5,weightKg:100},{name:'pull-ups',sets:3,reps:8}]. Exercise names are fuzzy-matched to the library (aliases like 'bench', 'rdl', 'ohp' work); if nothing matches, a custom exercise is created. The result lists what each name matched so you can confirm. For a live session use start_workout instead.",
+  input: z.object({
+    exercises: z.array(logExercise).min(1),
+    title: z.string().optional(),
+    startedAt: isoDateTime.optional().describe("When it started; defaults to now minus durationMin"),
+    durationMin: z.number().positive().optional(),
+    rpe: z.number().min(1).max(10).optional().describe("Session effort 1-10"),
+    notes: z.string().optional(),
+    templateId: uuid.optional(),
+    source: sourceInput,
+  }),
+  async run(i, ctx) {
+    // Resolve (or create) every exercise before writing anything
+    const resolved: { ex: Exercise; created: boolean; score: number | null; input: (typeof i.exercises)[number] }[] = [];
+    for (const input of i.exercises) {
+      const direct = await findExercise(input.name, 101);
+      if (direct) {
+        resolved.push({ ex: direct, created: false, score: 100, input });
+        continue;
+      }
+      const m = await findExerciseByName(input.name);
+      if (m && m.score >= 70) {
+        resolved.push({ ex: m.exercise, created: false, score: Math.round(m.score), input });
+        continue;
+      }
+      const title = input.name.trim().replace(/\s+/g, " ");
+      const { exercise, created } = await createLibraryExercise({
+        name: title.charAt(0).toUpperCase() + title.slice(1),
+        category: "strength",
+        tags: ["custom"],
+      });
+      resolved.push({ ex: exercise, created, score: null, input });
+    }
+
+    const durationS = i.durationMin ? Math.round(i.durationMin * 60) : null;
+    const endedAt = i.startedAt ? null : new Date();
+    const startedAt = i.startedAt
+      ? parseWhen(i.startedAt)
+      : durationS && endedAt
+        ? new Date(endedAt.getTime() - durationS * 1000)
+        : new Date();
+
+    const result = await db.transaction(async (tx) => {
+      const [activity] = await tx
+        .insert(schema.activities)
+        .values({
+          type: "strength",
+          title: i.title ?? "Strength",
+          startedAt,
+          endedAt: durationS ? new Date(startedAt.getTime() + durationS * 1000) : null,
+          durationS,
+          rpe: i.rpe,
+          notes: i.notes,
+          status: "completed",
+          templateId: i.templateId,
+          source: sourceFor(i.source, ctx),
+        })
+        .returning();
+
+      // Distinct createdAt keeps get_activity ordering stable
+      const base = Date.now();
+      let tick = 0;
+      const counters = new Map<string, number>();
+      const values: (typeof schema.sets.$inferInsert)[] = [];
+      for (const { ex, input } of resolved) {
+        const details = input.setDetails?.length
+          ? input.setDetails
+          : Array.from({ length: input.sets }, () => ({
+              reps: input.reps,
+              weightKg: input.weightKg,
+              durationS: input.durationS,
+              rpe: input.rpe,
+              isWarmup: false,
+            }));
+        for (const d of details) {
+          const idx = (counters.get(ex.id) ?? 0) + 1;
+          counters.set(ex.id, idx);
+          values.push({
+            activityId: activity.id,
+            exerciseId: ex.id,
+            setIndex: idx,
+            reps: d.reps,
+            weightKg: d.weightKg,
+            durationS: d.durationS,
+            rpe: d.rpe,
+            isWarmup: d.isWarmup ?? false,
+            notes: idx === 1 ? input.notes : undefined,
+            createdAt: new Date(base + tick++),
+          });
+        }
+      }
+      await tx.insert(schema.sets).values(values);
+      return { activity, setCount: values.length };
+    });
+
+    return {
+      activity: { ...result.activity, raw: undefined },
+      exercises: resolved.map((r) => ({
+        requested: r.input.name,
+        matched: { id: r.ex.id, slug: r.ex.slug, name: r.ex.name },
+        createdCustom: r.created,
+        matchScore: r.score,
+        sets: r.input.setDetails?.length ?? r.input.sets,
+      })),
+      totalSets: result.setCount,
+      summary: await sessionSummary(result.activity.id),
+    };
+  },
+});
+
+// ---------- Progress ----------
+
+export const exerciseHistory = defineTool({
+  name: "exercise_history",
+  description:
+    "History for one exercise: the last N completed sessions with every set, best set and estimated 1RM (Epley, kg) per session, the all-time best estimated 1RM, and a suggested next target using double progression (hit the top of the rep range on every set, then add 2.5 kg, or 5 kg for big lower-body lifts). Pass repsMin/repsMax to set the rep range; otherwise it is inferred from the last session. Accepts a uuid, slug or name.",
+  readOnly: true,
+  input: z.object({
+    exercise: exerciseRef,
+    limit: z.number().int().min(1).max(50).default(5).describe("Number of recent sessions"),
+    repsMin: z.number().int().min(1).optional(),
+    repsMax: z.number().int().min(1).optional(),
+  }),
+  async run(i) {
+    const ex = await requireExercise(i.exercise);
+    const sessions = await recentSessions(ex.id, i.limit);
+    const [best] = await db
+      .select({
+        e1rm: sql<number | null>`max(${schema.sets.weightKg} * (1 + ${schema.sets.reps}::real / 30))`,
+        maxWeight: sql<number | null>`max(${schema.sets.weightKg})`,
+        maxDuration: sql<number | null>`max(${schema.sets.durationS})`,
+        sessions: sql<number>`count(distinct ${schema.sets.activityId})::int`,
+      })
+      .from(schema.sets)
+      .innerJoin(schema.activities, eq(schema.sets.activityId, schema.activities.id))
+      .where(
+        and(
+          eq(schema.sets.exerciseId, ex.id),
+          eq(schema.sets.isWarmup, false),
+          eq(schema.sets.completed, true),
+          eq(schema.activities.status, "completed"),
+        ),
+      );
+    const suggested = sessions[0]
+      ? suggestNext(sessions[0].sets, {
+          repsMin: i.repsMin,
+          repsMax: i.repsMax,
+          incrementKg: incrementFor(ex.primaryMuscles, ex.mechanic),
+        })
+      : null;
+    return {
+      exercise: { id: ex.id, slug: ex.slug, name: ex.name, purpose: ex.purpose },
+      totalSessions: best?.sessions ?? 0,
+      allTime: {
+        estimated1RM: best?.e1rm != null ? Math.round(best.e1rm * 10) / 10 : null,
+        maxWeightKg: best?.maxWeight ?? null,
+        maxDurationS: best?.maxDuration ?? null,
+      },
+      sessions,
+      suggested,
+    };
+  },
+});
+
+export const generateWorkoutTool = defineTool({
+  name: "generate_workout",
+  description:
+    "Propose a workout for a goal and time budget. Rule-based and deterministic: compound lifts first, then balanced push, pull, hinge, squat, single-leg, carry and core work chosen from the library, with sets, reps and rest per goal, sized to fit 'minutes' (a 5 min warm-up is assumed). Goals: strength (3-5 reps, long rests), hypertrophy (6-15 reps), longevity (balanced, moderate, includes carries and core), climbing_support (pulling, antagonist pushing, shoulder health, grip). Focus: full, upper, lower or pull. equipment lists what is available, e.g. ['barbell','dumbbell','pull-up bar','bands','bodyweight']; omit for a full gym. Timed exercises (carries, holds) use reps=1 per set with a note. Does NOT save: pass 'template' to save_workout_template, then start_workout.",
+  readOnly: true,
+  input: z.object({
+    goal: z.enum(["strength", "hypertrophy", "longevity", "climbing_support"]).default("longevity"),
+    minutes: z.number().int().min(10).max(180).default(45).describe("Total time available including warm-up"),
+    equipment: z.array(z.string()).optional(),
+    focus: z.enum(["full", "upper", "lower", "pull"]).default("full"),
+  }),
+  async run(i) {
+    const library = await db.select().from(schema.exercises).where(sql`${schema.exercises.purpose} is not null`);
+    return generateWorkout(library, i);
+  },
+});
+
+export default [
+  searchExercises,
+  getExercise,
+  createExercise,
+  listWorkoutTemplates,
+  getWorkoutTemplate,
+  saveWorkoutTemplate,
+  deleteWorkoutTemplate,
+  startWorkout,
+  logSet,
+  updateSet,
+  deleteSet,
+  finishWorkout,
+  logWorkout,
+  exerciseHistory,
+  generateWorkoutTool,
+];

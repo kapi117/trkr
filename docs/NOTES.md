@@ -25,7 +25,7 @@ What you asked for, pulled apart into the problem, the principles and the open q
 5. **You own the data.** It lives in your own Postgres, can be exported, and raw payloads are kept so nothing is lost when a parser improves.
 6. **Ask anything.** The database doubles as memory. "How did my sleep change since I started cycling to work?" should be answerable by querying the data directly.
 7. **Guidance, not just logging.** Each exercise says what it's for. Workouts can be generated for a goal and time budget. Plans follow the 1h/day constraint.
-8. **Beautiful and calm.** Pantone 2026 Color of the Year, *Cloud Dancer* (11-4201), is the canvas. It's a soft white, so it's the base, not an accent. Built with an opinionated design system (Impeccable) so it doesn't look like generic AI UI.
+8. **Beautiful, bold, functional.** Soft neobrutalism (you picked it): high contrast and chunky targets that work at the gym. Pantone 2026 Color of the Year, *Cloud Dancer* (11-4201), is the canvas. It's a soft white, so it's the base, not an accent. Built with an opinionated design system (Impeccable) so it doesn't look like generic AI UI.
 
 ## Things I interpreted
 
@@ -49,6 +49,9 @@ What you asked for, pulled apart into the problem, the principles and the open q
 - **Impeccable** (impeccable.style, pbakaus/impeccable): a design skill for Claude Code, Cursor and others. It's built on Anthropic's frontend-design skill and adds references for typography, color, spacing, motion and UX writing, plus /audit, /polish and an anti-pattern list (no Inter + purple gradients, no nested cards). This is probably the one you remember. **Using it.**
 - **Anthropic frontend-design skill**: the original Impeccable builds on.
 - **shadcn/ui**: components only, not a design opinion. Used underneath.
+- **typeui.sh neobrutalism**: the style you picked. Cream canvas, black borders, hard offset shadows, saturated flat accents. **Using it**, softened: loud on controls and cards, quiet on charts and long lists.
+- **Emil Kowalski's skills** (emilkowalski/skills): mostly motion, plus mobile-native polish (safe areas, tap states, input zoom). **Using it** for motion and phone feel.
+- **21st.dev**: a component marketplace, not a style. Pull individual components from it when one fits.
 
 ## Open questions (answer whenever)
 

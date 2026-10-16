@@ -1,26 +1,323 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * trkr design tokens. Soft neobrutalism on a Cloud Dancer canvas.
+ * See docs/DESIGN.md for the reasoning and contrast table.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f0eee9; /* Pantone Cloud Dancer 11-4201 */
+  --surface: #ffffff;
+  --sunken: #e6e3dc;
+
+  /* Ink and lines */
+  --ink: #141310;
+  --ink-muted: #57534b;
+  --line: #141310;
+  --hairline: #cdc9bf; /* quiet rules for dense data, decorative only */
+  --shadow-color: #141310;
+
+  /* Text that sits on accent fills is always this, in both themes */
+  --on-accent: #141310;
+
+  /* Interaction */
+  --focus: #2a3fd6;
+  --danger: #b42318;
+  --danger-fill: #ff8f80;
+
+  /* Activity accents (flat fills, always with ink border plus icon and label) */
+  --strength: #fbe54d;
+  --climb: #ee76a0;
+  --run: #ff9a3d;
+  --ride: #6ec1f1;
+  --sleep: #9b82ee;
+  --nutrition: #8fe3a8;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --canvas: #151411;
+    --surface: #1f1d19;
+    --sunken: #0f0e0c;
+    --ink: #f0eee9;
+    --ink-muted: #b3aea4;
+    --line: #f0eee9;
+    --hairline: #3a3731;
+    --shadow-color: #f0eee9;
+    --focus: #9db1ff;
+    --danger: #ff9a8d;
+    --danger-fill: #ff8f80;
   }
 }
 
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-hairline: var(--hairline);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-strength: var(--strength);
+  --color-climb: var(--climb);
+  --color-run: var(--run);
+  --color-ride: var(--ride);
+  --color-sleep: var(--sleep);
+  --color-nutrition: var(--nutrition);
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fixed rem type scale, ratio about 1.2. Display faces only for titles and numerals. */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-stat: 3.25rem;
+  --text-stat--line-height: 1;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Hard offset shadows, no blur. Pressed state collapses them. */
+  --shadow-nb: 4px 4px 0 0 var(--shadow-color);
+  --shadow-nb-sm: 2px 2px 0 0 var(--shadow-color);
+  --shadow-nb-lg: 6px 6px 0 0 var(--shadow-color);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Mobile-native baseline */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  background: var(--canvas);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+input,
+textarea,
+select {
+  font-size: 1rem;
+}
+
+button,
+a,
+[role="button"],
+summary {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Browser surfaces themed from the palette */
+::selection {
+  background: var(--strength);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+* {
+  scrollbar-color: var(--ink-muted) transparent;
+}
+
+/* Utilities */
+.nb-press {
+  transition:
+    transform 120ms var(--ease-out),
+    box-shadow 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+
+.nb-press:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 0 var(--shadow-color);
+}
+
+.nb-press-sm:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 0 var(--shadow-color);
+}
+
+.label-caps {
+  font-size: var(--text-label);
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Skeleton: calm pulse, no shimmer sweep */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* Sheet: native dialog, bottom sheet on mobile, centered on larger screens */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 2.5rem);
+  padding: 0;
+  border: 2px solid var(--line);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -4px 0 0 var(--shadow-color);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transform: translateY(0);
+  transition:
+    transform 320ms var(--ease-drawer),
+    overlay 320ms var(--ease-drawer) allow-discrete,
+    display 320ms var(--ease-drawer) allow-discrete;
+}
+
+dialog.sheet:not([open]) {
+  transform: translateY(100%);
+}
+
+@starting-style {
+  dialog.sheet[open] {
+    transform: translateY(100%);
+  }
+}
+
+dialog.sheet::backdrop {
+  background: rgb(20 19 16 / 0.45);
+  opacity: 1;
+  transition:
+    opacity 240ms var(--ease-out),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+
+dialog.sheet:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  dialog.sheet {
+    inset: 0;
+    margin: auto;
+    max-width: 32rem;
+    height: fit-content;
+    border: 2px solid var(--line);
+    border-radius: 1.25rem;
+    box-shadow: 6px 6px 0 0 var(--shadow-color);
+  }
+
+  dialog.sheet:not([open]) {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+
+  @starting-style {
+    dialog.sheet[open] {
+      transform: translateY(1rem);
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  dialog.sheet,
+  dialog.sheet::backdrop {
+    transition-duration: 1ms;
+  }
+
+  .nb-press {
+    transition-duration: 1ms;
+  }
 }
