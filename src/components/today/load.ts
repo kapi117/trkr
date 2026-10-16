@@ -1,0 +1,30 @@
+import type { CallTool, DayData, GoalProgress, PlanDay, SleepRow, WeekPlan } from "./types";
+
+export type TodayData = {
+  day: DayData;
+  plan: PlanDay | null;
+  goals: GoalProgress[];
+  /** Last night's sleep, or the most recent night when today's is not in yet. */
+  sleep: SleepRow | null;
+};
+
+/** The best sleep row for a wake date: Garmin (has a score) first, else the longest. */
+export function pickSleep(rows: SleepRow[]): SleepRow | null {
+  if (!rows.length) return null;
+  return [...rows].sort((a, b) => (b.score != null ? 1 : 0) - (a.score != null ? 1 : 0) || (b.durationS ?? 0) - (a.durationS ?? 0))[0];
+}
+
+/** Everything the Today screen shows. Works with serverTool (first render) and callTool (refresh). */
+export async function loadToday(call: CallTool): Promise<TodayData> {
+  const [day, plan, goals] = await Promise.all([
+    call<DayData>("get_day", {}),
+    call<WeekPlan>("get_week_plan", {}),
+    call<GoalProgress[]>("list_goals", {}),
+  ]);
+  let sleep = pickSleep(day.sleep);
+  if (!sleep) {
+    const recent = await call<SleepRow[]>("list_sleep", { limit: 3 });
+    sleep = pickSleep(recent.filter((r) => r.date === recent[0]?.date));
+  }
+  return { day, plan: plan.days.find((d) => d.isToday) ?? null, goals, sleep };
+}

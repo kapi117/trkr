@@ -1,0 +1,395 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
+import { Loader2, Mic, RotateCcw, SendHorizontal, Square } from "lucide-react";
+import { Button, Card, Chip, cn } from "@/components/ui";
+import { callTool } from "@/lib/api-client";
+import { receiptFor, type Receipt } from "@/lib/assistant/receipts";
+import { ReceiptRow, type UndoStatus } from "./receipt";
+import { useRecorder } from "./use-recorder";
+
+/**
+ * In-app assistant: type or talk, it logs or answers through the tool registry.
+ *
+ * Voice: tap the mic to record (MediaRecorder; webm on Chrome, mp4 on iOS Safari), tap again
+ * to stop. The audio goes to /api/chat/transcribe, the text lands in the input, and it is sent
+ * automatically after 1.5s unless you tap Edit or type. Nothing is sent before then.
+ *
+ * Other screens can refresh after a write by listening for the `trkr:data-changed` window event.
+ */
+export const DATA_CHANGED_EVENT = "trkr:data-changed";
+
+const STORAGE_KEY = "trkr-assistant-v1";
+const AUTO_SEND_MS = 1500;
+const SUGGESTIONS = [
+  { label: "Log a meal", fill: "Lunch was " },
+  { label: "How did I sleep this week?", send: "How did I sleep this week?" },
+  { label: "Generate a 45 min pull workout", send: "Generate a 45 min pull workout" },
+];
+
+type Stored = { messages: UIMessage[]; undone: Record<string, boolean> };
+
+function readStore(): Stored | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Stored) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStore(value: Stored | null) {
+  try {
+    if (value) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Private mode or blocked storage: the thread simply is not remembered.
+  }
+}
+
+function errorText(error: Error | undefined) {
+  if (!error) return null;
+  try {
+    const j = JSON.parse(error.message) as { error?: string };
+    if (j.error) return j.error;
+  } catch {
+    // not JSON
+  }
+  return error.message || "Something went wrong. Try again.";
+}
+
+function mmss(s: number) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+type Item =
+  | { kind: "receipt"; key: string; receipt: Receipt }
+  | { kind: "failure"; key: string; text: string }
+  | { kind: "text"; key: string; text: string };
+
+function itemsFor(message: UIMessage): Item[] {
+  const out: Item[] = [];
+  message.parts.forEach((part, idx) => {
+    if (part.type === "text") {
+      if (part.text.trim()) out.push({ kind: "text", key: `${message.id}-${idx}`, text: part.text });
+      return;
+    }
+    if (!isToolUIPart(part)) return;
+    const name = getToolName(part);
+    if (part.state === "output-error") {
+      out.push({ kind: "failure", key: part.toolCallId, text: "That did not go through. Nothing was saved." });
+      return;
+    }
+    if (part.state !== "output-available") return;
+    const output = part.output as Record<string, unknown> | undefined;
+    if (output && typeof output.error === "string") {
+      if (!name.startsWith("list_") && !name.startsWith("get_") && name !== "query_sql") {
+        out.push({ kind: "failure", key: part.toolCallId, text: `Could not save: ${output.error}` });
+      }
+      return;
+    }
+    const receipt = receiptFor(name, part.input, output);
+    if (receipt) out.push({ kind: "receipt", key: part.toolCallId, receipt });
+  });
+  return out;
+}
+
+export function Assistant({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const router = useRouter();
+  const { messages, setMessages, sendMessage, regenerate, status, error, clearError } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
+  });
+  const [input, setInput] = useState("");
+  const [pending, setPending] = useState(false); // voice text waiting out the undo window
+  const [transcribing, setTranscribing] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Record<string, UndoStatus>>({});
+  const inputRef = useRef<HTMLInputElement>(null);
+  const loaded = useRef(false);
+  const prevStatus = useRef(status);
+
+  const busy = status === "submitted" || status === "streaming";
+
+  // Restore the thread for this tab session
+  useEffect(() => {
+    const s = readStore();
+    if (s?.messages?.length) {
+      setMessages(s.messages);
+      // Restoring from sessionStorage can only happen after hydration
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUndo(Object.fromEntries(Object.keys(s.undone ?? {}).map((k) => [k, "done" as const])));
+    }
+    loaded.current = true;
+  }, [setMessages]);
+
+  // Persist when a turn settles; tell other screens when something may have been written
+  useEffect(() => {
+    const was = prevStatus.current;
+    prevStatus.current = status;
+    if (!loaded.current || busy) return;
+    const undone = Object.fromEntries(Object.entries(undo).filter(([, v]) => v === "done").map(([k]) => [k, true]));
+    writeStore(messages.length ? { messages: messages.slice(-12), undone } : null);
+    if (was !== "ready" && was !== "error" && status === "ready") {
+      const last = messages[messages.length - 1];
+      if (last?.role === "assistant" && itemsFor(last).some((i) => i.kind === "receipt")) {
+        window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT));
+        router.refresh();
+      }
+    }
+  }, [status, busy, messages, undo, router]);
+
+  const send = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || busy) return;
+      setVoiceError(null);
+      clearError();
+      setPending(false);
+      setInput("");
+      void sendMessage({ text });
+    },
+    [busy, sendMessage, clearError],
+  );
+
+  // Voice: transcript waits 1.5s in the input, then sends. Tap Edit or type to stop it.
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => sendRef.current(inputRef.current?.value ?? ""), AUTO_SEND_MS);
+    return () => clearTimeout(t);
+  }, [pending]);
+
+  const transcribe = useCallback(async (blob: Blob) => {
+    setTranscribing(true);
+    setVoiceError(null);
+    try {
+      const res = await fetch("/api/chat/transcribe", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": blob.type || "audio/webm" },
+        body: blob,
+      });
+      const body = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (!res.ok) throw new Error(body?.error || "Could not transcribe that. Try again or type it.");
+      const text = (body?.text ?? "").trim();
+      if (!text) {
+        setVoiceError("Did not catch anything. Try again a bit closer to the mic.");
+        return;
+      }
+      setInput(text);
+      setPending(true);
+    } catch (e) {
+      setVoiceError(e instanceof Error ? e.message : "Could not transcribe that. Try again or type it.");
+    } finally {
+      setTranscribing(false);
+    }
+  }, [router]);
+
+  const recorder = useRecorder(transcribe, setVoiceError);
+  const recording = recorder.state === "recording";
+
+  const onUndo = useCallback(async (callId: string, spec: { tool: string; id: string }) => {
+    setUndo((u) => ({ ...u, [callId]: "working" }));
+    try {
+      await callTool(spec.tool, { id: spec.id });
+      setUndo((u) => ({ ...u, [callId]: "done" }));
+      window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT));
+      router.refresh();
+    } catch {
+      setUndo((u) => ({ ...u, [callId]: "failed" }));
+    }
+  }, [router]);
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    send(input);
+  }
+
+  // Latest exchanges only: the last one when compact, the last three otherwise
+  const userIdx = messages.reduce<number[]>((a, m, i) => (m.role === "user" ? [...a, i] : a), []);
+  const from = userIdx.length ? userIdx[Math.max(0, userIdx.length - (compact ? 1 : 3))] : 0;
+  const visible = messages.slice(from);
+  const serverError = errorText(error);
+  const notConfigured = !!serverError && /not configured/i.test(serverError);
+
+  return (
+    <Card className={cn("flex flex-col gap-4", compact && "p-4", className)} aria-label="Assistant">
+      {visible.length > 0 ? (
+        <div className="flex flex-col gap-4" aria-live="polite">
+          {visible.map((m) =>
+            m.role === "user" ? (
+              <p key={m.id} className="ml-auto max-w-[85%] rounded-md bg-sunken px-4 py-2 text-base">
+                {m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
+              </p>
+            ) : (
+              <div key={m.id} className="flex flex-col items-start gap-2">
+                {itemsFor(m).map((item) =>
+                  item.kind === "receipt" ? (
+                    <ReceiptRow
+                      key={item.key}
+                      receipt={item.receipt}
+                      status={undo[item.key] ?? "idle"}
+                      onUndo={() => item.receipt.undo && onUndo(item.key, item.receipt.undo)}
+                    />
+                  ) : item.kind === "failure" ? (
+                    <p key={item.key} className="text-sm text-danger">
+                      {item.text}
+                    </p>
+                  ) : (
+                    <p key={item.key} className="max-w-prose whitespace-pre-wrap text-base">
+                      {item.text}
+                    </p>
+                  ),
+                )}
+              </div>
+            ),
+          )}
+          {busy ? (
+            <p className="flex items-center gap-2 text-sm text-ink-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Working on it
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {serverError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <p className={notConfigured ? "text-ink-muted" : "text-danger"}>{serverError}</p>
+          {!notConfigured ? (
+            <button
+              type="button"
+              onClick={() => {
+                clearError();
+                void regenerate();
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-pill px-2 font-bold text-ink underline decoration-2 underline-offset-4 hover:bg-sunken"
+            >
+              <RotateCcw className="size-4" aria-hidden />
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {messages.length === 0 && !busy ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Suggestions">
+          {(compact ? SUGGESTIONS.slice(0, 2) : SUGGESTIONS).map((s) => (
+            <Chip
+              key={s.label}
+              onClick={() => {
+                if ("send" in s && s.send) send(s.send);
+                else {
+                  setInput(s.fill ?? "");
+                  inputRef.current?.focus();
+                }
+              }}
+            >
+              {s.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      <form onSubmit={onSubmit} className="flex flex-col gap-2">
+        <label htmlFor="assistant-input" className="sr-only">
+          Tell trkr what you did, ate, or how you slept
+        </label>
+        <div className="flex items-stretch gap-2">
+          <input
+            ref={inputRef}
+            id="assistant-input"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (pending) setPending(false);
+            }}
+            placeholder="Tell trkr what you did, ate, or how you slept"
+            enterKeyHint="send"
+            autoComplete="off"
+            disabled={recording || transcribing}
+            className="min-h-14 min-w-0 flex-1 rounded-md border-2 border-line bg-surface px-4 text-base text-ink shadow-nb-sm transition-shadow duration-150 placeholder:text-ink-muted focus-visible:shadow-[0_0_0_3px_var(--canvas),0_0_0_6px_var(--focus)] focus-visible:outline-none disabled:opacity-60"
+          />
+          {recorder.supported ? (
+            <Button
+              variant={recording ? "danger" : "secondary"}
+              size="icon"
+              className="size-14 shrink-0"
+              onClick={() => (recording ? recorder.stop() : void recorder.start())}
+              disabled={transcribing || busy}
+              aria-label={recording ? "Stop recording" : "Record by voice"}
+              aria-pressed={recording}
+            >
+              {transcribing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : recording ? <Square className="size-5" aria-hidden /> : <Mic className="size-5" aria-hidden />}
+            </Button>
+          ) : null}
+          <Button
+            type="submit"
+            size="icon"
+            className="size-14 shrink-0"
+            disabled={!input.trim() || busy || recording || transcribing}
+            aria-label="Send"
+          >
+            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <SendHorizontal className="size-5" aria-hidden />}
+          </Button>
+        </div>
+
+        <div className="min-h-5 text-sm" aria-live="polite">
+          {recording ? (
+            <p className="flex items-center gap-2 font-bold">
+              <span className="size-2.5 rounded-full bg-danger-fill ring-2 ring-line" aria-hidden />
+              Recording {mmss(recorder.elapsed)}. Tap the square to stop.
+            </p>
+          ) : transcribing ? (
+            <p className="text-ink-muted">Transcribing</p>
+          ) : pending ? (
+            <p className="flex items-center gap-2 text-ink-muted">
+              Sending in a moment
+              <button
+                type="button"
+                onClick={() => {
+                  setPending(false);
+                  inputRef.current?.focus();
+                }}
+                className="inline-flex min-h-10 items-center rounded-pill px-3 font-bold text-ink underline decoration-2 underline-offset-4 hover:bg-sunken"
+              >
+                Edit
+              </button>
+            </p>
+          ) : voiceError ? (
+            <p role="alert" className="text-danger">
+              {voiceError}
+            </p>
+          ) : null}
+        </div>
+      </form>
+
+      {messages.length > 0 && !busy ? (
+        <div className="-mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              setMessages([]);
+              setUndo({});
+              clearError();
+              writeStore(null);
+            }}
+            className="inline-flex min-h-10 items-center rounded-pill px-3 text-sm font-bold text-ink-muted underline decoration-2 underline-offset-4 hover:bg-sunken"
+          >
+            Clear chat
+          </button>
+        </div>
+      ) : null}
+    </Card>
+  );
+}

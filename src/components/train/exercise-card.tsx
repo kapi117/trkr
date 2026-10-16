@@ -1,0 +1,235 @@
+"use client";
+
+import { ChevronDown, Info, Pencil } from "lucide-react";
+import { useState } from "react";
+import { Button, Card, Chip, cn } from "@/components/ui";
+import { callTool } from "@/lib/api-client";
+import { ExerciseImage } from "./exercise-image";
+import { fmtLocalDate, fmtNum, fmtSet, fmtTarget, isTimedItem } from "./format";
+import { Stepper } from "./stepper";
+import type { SetEntry, WorkoutItem } from "./types";
+
+type Props = {
+  item: WorkoutItem;
+  open: boolean;
+  onToggle: () => void;
+  activityId: string;
+  onSets: (exerciseId: string, update: (sets: SetEntry[]) => SetEntry[]) => void;
+  /** Called right after a set is logged so the screen can start rest and advance. */
+  onLogged: (item: WorkoutItem, isWarmup: boolean, workingCount: number) => void;
+  onInfo: () => void;
+  onEditSet: (item: WorkoutItem, set: SetEntry) => void;
+};
+
+function prefill(item: WorkoutItem, timed: boolean) {
+  const prev = [...item.sets].reverse().find((s) => !s.isWarmup);
+  if (prev) return { w: prev.weightKg, a: timed ? prev.durationS : prev.reps };
+  const s = item.suggested;
+  const l = item.last?.bestSet;
+  const t = item.target;
+  const w = s?.weightKg ?? l?.weightKg ?? t?.weightKg ?? null;
+  const a = timed ? (s?.durationS ?? 30) : (s?.reps ?? t?.reps ?? l?.reps ?? 8);
+  return { w, a };
+}
+
+let tmpCounter = 0;
+
+export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onEditSet }: Props) {
+  const timed = isTimedItem(item);
+  const init = prefill(item, timed);
+  const [weight, setWeight] = useState(init.w ? fmtNum(init.w) : "");
+  const [amount, setAmount] = useState(init.a != null ? String(init.a) : "");
+  const [warm, setWarm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const working = item.sets.filter((s) => !s.isWarmup).length;
+  const planned = item.target?.sets ?? item.suggested?.sets ?? null;
+  const showWeight = !timed || Boolean(init.w);
+  const Chevron = ChevronDown;
+
+  async function log() {
+    const a = Number.parseInt(amount, 10);
+    if (!Number.isFinite(a) || a < 1) {
+      setError(timed ? "Enter the hold time in seconds." : "Enter the reps.");
+      return;
+    }
+    const w = Number.parseFloat(weight.replace(",", "."));
+    const weightKg = Number.isFinite(w) && w > 0 ? w : undefined;
+    setError(null);
+
+    const tmp: SetEntry = {
+      id: `tmp-${++tmpCounter}`,
+      exerciseId: item.exerciseId,
+      setIndex: item.sets.length + 1,
+      reps: timed ? 1 : a,
+      weightKg: weightKg ?? null,
+      durationS: timed ? a : null,
+      distanceM: null,
+      rpe: null,
+      isWarmup: warm,
+      completed: true,
+      notes: null,
+    };
+    onSets(item.exerciseId, (s) => [...s, tmp]);
+    onLogged(item, warm, warm ? working : working + 1);
+    if (warm) setWarm(false);
+
+    try {
+      const res = await callTool<{ set: SetEntry }>("log_set", {
+        activityId,
+        exerciseId: item.exerciseId,
+        ...(timed ? { reps: 1, durationS: a } : { reps: a }),
+        ...(weightKg ? { weightKg } : {}),
+        isWarmup: warm,
+      });
+      onSets(item.exerciseId, (s) => s.map((x) => (x.id === tmp.id ? res.set : x)));
+    } catch (e) {
+      onSets(item.exerciseId, (s) => s.filter((x) => x.id !== tmp.id));
+      setError(e instanceof Error ? `${e.message} The set was not saved.` : "The set was not saved. Try again.");
+    }
+  }
+
+  const status =
+    item.sets.length === 0
+      ? planned
+        ? `${planned} sets planned`
+        : "No sets yet"
+      : planned
+        ? `${working} of ${planned} sets`
+        : `${working} ${working === 1 ? "set" : "sets"}`;
+  const complete = planned != null && working >= planned;
+
+  return (
+    <Card as="section" padded={false} aria-label={item.name}>
+      <div className="flex items-center gap-2 p-3">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-md text-left"
+        >
+          <ExerciseImage src={item.image} alt="" className="size-14" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display text-lg font-bold leading-tight">{item.name}</span>
+            <span className="mt-0.5 flex items-center gap-2 text-sm text-ink-muted">
+              {complete ? <Chip className="min-h-6 px-2 text-xs">Done</Chip> : null}
+              <span className="tabular-nums">{status}</span>
+            </span>
+          </span>
+          <Chevron className={cn("size-5 shrink-0 transition-transform duration-200", open && "rotate-180")} aria-hidden />
+        </button>
+        <Button variant="ghost" size="icon" aria-label={`About ${item.name}`} onClick={onInfo}>
+          <Info className="size-5" aria-hidden />
+        </Button>
+      </div>
+
+      {open ? (
+        <div className="flex flex-col gap-4 border-t-2 border-hairline p-4">
+          {item.purpose ? <p className="max-w-prose text-sm text-ink-muted">{item.purpose}</p> : null}
+
+          {item.cues.length ? (
+            <details className="group -my-1">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-bold">
+                Cues
+                <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+              </summary>
+              <ul className="flex flex-col gap-1.5 pb-2 text-sm">
+                {item.cues.map((c) => (
+                  <li key={c} className="flex gap-3">
+                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            {item.last ? (
+              <>
+                <dt className="label-caps self-center text-ink-muted">Last time</dt>
+                <dd className="tabular-nums">
+                  <span className="text-ink-muted">{fmtLocalDate(item.last.date)}</span>{" "}
+                  {item.last.sets
+                    .filter((s) => !s.isWarmup)
+                    .map((s) => fmtSet({ reps: s.reps, weightKg: s.weightKg, durationS: s.durationS ?? null }))
+                    .join(", ")}
+                </dd>
+              </>
+            ) : null}
+            {item.target || item.suggested ? (
+              <>
+                <dt className="label-caps self-center text-ink-muted">Target</dt>
+                <dd>
+                  {item.target ? <span className="font-bold tabular-nums">{fmtTarget(item.target, timed)}</span> : null}
+                  {item.suggested?.note ? (
+                    <span className="block text-ink-muted">{item.suggested.note}</span>
+                  ) : item.target?.notes ? (
+                    <span className="block text-ink-muted">{item.target.notes}</span>
+                  ) : null}
+                </dd>
+              </>
+            ) : null}
+          </dl>
+
+          {item.sets.length ? (
+            <ol aria-label="Logged sets" className="flex flex-col">
+              {item.sets.map((s, i) => {
+                const pending = s.id.startsWith("tmp-");
+                return (
+                  <li key={s.id} className="border-t border-hairline first:border-t-0">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => onEditSet(item, s)}
+                      aria-label={`Edit set ${i + 1}: ${fmtSet(s)}`}
+                      className="flex min-h-12 w-full items-center gap-3 text-left active:bg-sunken disabled:opacity-60"
+                    >
+                      <span className="grid size-7 shrink-0 place-items-center rounded-pill border-2 border-line bg-strength text-sm font-bold tabular-nums text-on-accent">
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 font-display text-lg font-bold tabular-nums">{fmtSet(s)}</span>
+                      {s.isWarmup ? <span className="text-sm text-ink-muted">Warm-up</span> : null}
+                      {s.rpe ? <span className="text-sm text-ink-muted">RPE {fmtNum(s.rpe)}</span> : null}
+                      <Pencil className="size-4 shrink-0 text-ink-muted" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+
+          <div className="flex flex-col gap-4 border-t-2 border-hairline pt-4">
+            <p className="label-caps">
+              Set {item.sets.length + 1}
+              {planned && !warm ? <span className="text-ink-muted"> of {planned}</span> : null}
+            </p>
+            {showWeight ? (
+              <Stepper label="Weight" unit="kg" value={weight} onChange={setWeight} step={2.5} decimal placeholder="BW" />
+            ) : null}
+            <Stepper
+              label={timed ? "Seconds" : "Reps"}
+              value={amount}
+              onChange={setAmount}
+              step={timed ? 5 : 1}
+              min={1}
+            />
+            {error ? (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {error}
+              </p>
+            ) : null}
+            <div className="flex items-center gap-3">
+              <Chip selected={warm} onClick={() => setWarm((w) => !w)}>
+                Warm-up
+              </Chip>
+              <Button size="lg" className="flex-1" onClick={log}>
+                Log set
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+}

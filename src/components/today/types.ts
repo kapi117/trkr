@@ -1,0 +1,152 @@
+export type Source = "manual" | "agent" | "garmin" | "import";
+
+export const ACTIVITY_TYPES = [
+  "strength",
+  "climb",
+  "run",
+  "ride",
+  "walk",
+  "hike",
+  "swim",
+  "mobility",
+  "yoga",
+  "sport",
+  "other",
+] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+export type Activity = {
+  id: string;
+  type: ActivityType;
+  title: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  durationS: number | null;
+  distanceM: number | null;
+  elevationGainM: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  calories: number | null;
+  rpe: number | null;
+  isCommute: boolean;
+  notes: string | null;
+  status: string;
+  source: Source;
+  setCount?: number;
+  climbCount?: number;
+};
+
+export type Meal = {
+  id: string;
+  eatenAt: string;
+  name: string | null;
+  description: string;
+  calories: number | null;
+  proteinG: number | null;
+  dozen: Record<string, number>;
+  source: Source;
+};
+
+export type SleepRow = {
+  id: string;
+  date: string;
+  bedtime: string | null;
+  wakeTime: string | null;
+  durationS: number | null;
+  score: number | null;
+  avgHrv: number | null;
+  restingHr: number | null;
+  quality: number | null;
+  notes: string | null;
+  source: Source;
+};
+
+export type Metric = {
+  id: string;
+  kind: string;
+  value: number;
+  unit: string | null;
+  recordedAt: string;
+  notes: string | null;
+  source: Source;
+};
+
+export type Note = {
+  id: string;
+  at: string;
+  text: string;
+  tags: string[];
+  mood: number | null;
+  energy: number | null;
+  focus: number | null;
+  source: Source;
+};
+
+export type DozenCategory = {
+  key: string;
+  label: string;
+  target: number;
+  servings: number;
+  pct: number;
+  auto: boolean;
+};
+
+export type DozenDay = {
+  date: string;
+  categories: DozenCategory[];
+  pct: number;
+  totalServings: number;
+  mealCount: number;
+  proteinG: number;
+  activityMinutes: number;
+};
+
+export type DayData = {
+  date: string;
+  activities: Activity[];
+  meals: Meal[];
+  dozen: DozenDay;
+  sleep: SleepRow[];
+  metrics: Metric[];
+  notes: Note[];
+};
+
+export type Goal = {
+  id: string;
+  title: string;
+  metric: string;
+  target: number;
+  unit: string | null;
+  period: "day" | "week" | "month";
+  direction: "at_least" | "at_most";
+  filter: { type?: string; isCommute?: boolean; kind?: string };
+  why: string | null;
+  active: boolean;
+};
+
+export type GoalProgress = {
+  goal: Goal;
+  current: number | null;
+  target: number;
+  pct: number | null;
+  met: boolean;
+  period: { name: string; from: string; to: string };
+};
+
+export type PlanItem = {
+  id: string;
+  weekday: number;
+  type: ActivityType;
+  title: string;
+  minutes: number | null;
+  templateId: string | null;
+  notes: string | null;
+  sortOrder: number;
+  done: boolean;
+  activityId: string | null;
+};
+
+export type PlanDay = { weekday: number; date: string; isToday: boolean; items: PlanItem[] };
+export type WeekPlan = { weekStart: string; weekEnd: string; days: PlanDay[] };
+
+export type CallTool = <T = unknown>(name: string, input?: unknown) => Promise<T>;

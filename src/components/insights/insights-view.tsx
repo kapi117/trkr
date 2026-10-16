@@ -1,0 +1,34 @@
+import { ClimbingSection, type ClimbingData } from "./climbing-section";
+import { GoalsSection, type MetricOption } from "./goals-section";
+import { PlanEditor } from "./plan-editor";
+import { TrendsSection, type TrendSeries } from "./trends-section";
+import { WeekSummary, type WeekSummaryData } from "./week-summary";
+import type { GoalProgress, WeekPlan } from "@/components/today/types";
+
+export function InsightsView({
+  today,
+  week,
+  trends,
+  goals,
+  metrics,
+  climbing,
+  plan,
+}: {
+  today: string;
+  week: WeekSummaryData;
+  trends: TrendSeries[];
+  goals: GoalProgress[];
+  metrics: MetricOption[];
+  climbing: ClimbingData;
+  plan: WeekPlan;
+}) {
+  return (
+    <div className="flex flex-col gap-12">
+      <WeekSummary initial={week} currentWeek={week.weekStart} />
+      <TrendsSection initial={trends} />
+      <GoalsSection initial={goals} metrics={metrics} />
+      <ClimbingSection data={climbing} />
+      <PlanEditor initial={plan} />
+    </div>
+  );
+}

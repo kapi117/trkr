@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
 import { isActive, SETTINGS, TABS, type NavItem } from "./nav";
@@ -58,10 +59,60 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+// Pathname-dependent pieces live in their own components behind Suspense, so the
+// shell itself stays static under cacheComponents (usePathname is dynamic).
+function RailNav() {
   const pathname = usePathname();
-  const settingsActive = isActive(pathname, SETTINGS.href);
+  return (
+    <>
+      <nav aria-label="Main" className="flex flex-col gap-2">
+        {TABS.map((t) => (
+          <RailLink key={t.href} item={t} pathname={pathname} />
+        ))}
+      </nav>
+      <div className="mt-auto">
+        <RailLink item={SETTINGS} pathname={pathname} />
+      </div>
+    </>
+  );
+}
 
+function SettingsButton({ pathname }: { pathname: string }) {
+  const settingsActive = isActive(pathname, SETTINGS.href);
+  return (
+    <Link
+      href={SETTINGS.href}
+      aria-label="Settings"
+      aria-current={settingsActive ? "page" : undefined}
+      className={cn(
+        "grid size-12 place-items-center rounded-pill border-2",
+        settingsActive ? "border-line bg-strength text-on-accent" : "border-transparent",
+      )}
+    >
+      <SETTINGS.icon className="size-6" aria-hidden />
+    </Link>
+  );
+}
+
+function ActiveSettingsButton() {
+  return <SettingsButton pathname={usePathname()} />;
+}
+
+function TabBar({ pathname }: { pathname: string }) {
+  return (
+    <>
+      {TABS.map((t) => (
+        <TabLink key={t.href} item={t} pathname={pathname} />
+      ))}
+    </>
+  );
+}
+
+function ActiveTabBar() {
+  return <TabBar pathname={usePathname()} />;
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       {/* Desktop rail */}
@@ -69,31 +120,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="px-4">
           <Wordmark />
         </div>
-        <nav aria-label="Main" className="flex flex-col gap-2">
-          {TABS.map((t) => (
-            <RailLink key={t.href} item={t} pathname={pathname} />
-          ))}
-        </nav>
-        <div className="mt-auto">
-          <RailLink item={SETTINGS} pathname={pathname} />
-        </div>
+        <Suspense fallback={null}>
+          <RailNav />
+        </Suspense>
       </aside>
 
       <div className="min-w-0">
         {/* Mobile top bar */}
         <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
           <Wordmark />
-          <Link
-            href={SETTINGS.href}
-            aria-label="Settings"
-            aria-current={settingsActive ? "page" : undefined}
-            className={cn(
-              "grid size-12 place-items-center rounded-pill border-2",
-              settingsActive ? "border-line bg-strength text-on-accent" : "border-transparent",
-            )}
-          >
-            <SETTINGS.icon className="size-6" aria-hidden />
-          </Link>
+          <Suspense fallback={<SettingsButton pathname="" />}>
+            <ActiveSettingsButton />
+          </Suspense>
         </div>
 
         <main className="mx-auto w-full max-w-4xl px-4 pb-32 md:px-10 md:pb-16">{children}</main>
@@ -104,9 +142,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Main"
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex border-t-2 border-line bg-surface md:hidden"
       >
-        {TABS.map((t) => (
-          <TabLink key={t.href} item={t} pathname={pathname} />
-        ))}
+        <Suspense fallback={<TabBar pathname="" />}>
+          <ActiveTabBar />
+        </Suspense>
       </nav>
     </div>
   );

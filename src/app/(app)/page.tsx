@@ -1,13 +1,34 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { Suspense } from "react";
+import { loadToday } from "@/components/today/load";
+import { serverTool } from "@/components/today/server";
+import { TodayView } from "@/components/today/today-view";
+import { PageHeader, Skeleton } from "@/components/ui";
+import { TZ } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Today" };
 
+async function TodayData() {
+  const initial = await loadToday(serverTool);
+  return <TodayView initial={initial} tz={TZ} />;
+}
+
 export default function Page() {
   return (
-    <>
-      <PageHeader title="Today" />
-      <EmptyState title="Nothing logged yet" description="Tell Claude what you did, or log it here." />
-    </>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Today" />
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-16" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-40" />
+            <Skeleton className="h-56" />
+          </div>
+        </>
+      }
+    >
+      <TodayData />
+    </Suspense>
   );
 }

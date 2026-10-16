@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { TrainHome } from "@/components/train/train-home";
 
 export const metadata: Metadata = { title: "Train" };
 
 export default function Page() {
-  return (
-    <>
-      <PageHeader title="Train" />
-      <EmptyState title="No workouts yet" description="Templates and generated sessions will show up here." />
-    </>
-  );
+  return <TrainHome />;
 }
