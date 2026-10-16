@@ -15,13 +15,13 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 
 | Area | State |
 |---|---|
-| Today | Assistant (text + mic) on top, today's plan, timeline, Daily Dozen taps, sleep, weekly goals |
+| Today | Assistant (text + mic), morning brief (sleep, recovery vs baseline, load, a readiness suggestion, one-tap Log sleep), today's plan with Start for Strength A/B/C, timeline, Daily Dozen taps, weekly goals |
 | Train | Generate a workout, templates, live session (sets, steppers, rest timer, last time + suggested target, what each exercise is for), history and est. 1RM |
-| Log / Food / Insights / Settings | Timeline with edit/delete, Daily Dozen grid, trends and goals editor, Garmin status, agent URLs, supplement stack |
-| Agents | 59 tools over REST (`/api/v1/openapi.json`) and MCP. Read-only SQL for "ask anything". |
+| Log / Food / Insights / Settings | Timeline with edit/delete, weekly review (plan vs done, best moments, next-week suggestion), Daily Dozen grid, trends and goals editor, Garmin status, agent URLs, supplement stack |
+| Agents | 63 tools over REST (`/api/v1/openapi.json`) and MCP. Read-only SQL for "ask anything". |
 | Exercise library | 883 exercises, 73 with curated purpose/cues/tags for climbing and longevity |
 | Research | `docs/research/` protocol, nutrition, supplements, fact-checked against primary sources (evidence log in each) |
-| Seeded | Weekly plan (~7h), 8 goals, supplement stack (B12, D3 Oct-Mar, algae omega-3, creatine, iodine; iron/zinc/Mg/choline after bloodwork) |
+| Seeded | Weekly plan (~7h), 8 goals, supplement stack (B12, D3 Oct-Mar, algae omega-3, creatine, iodine; iron/zinc/Mg/choline after bloodwork), workout templates Strength A/B/C |
 
 ## Garmin
 
@@ -42,7 +42,7 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 - The claude.ai custom connector (secret URL). The server side answers correctly on prod (52 tools), but I can't add a connector to your Claude account from here. The bearer-header route (Claude Code) is verified on prod.
 - Voice recording on real iOS Safari, vibrate and screen wake lock at the gym.
 - Copy buttons, sign out, and some sheet form saves were tested via the API, not tapped in a browser.
-- Light mode at phone width (agents checked dark mode only). Being checked overnight, see below.
+- The morning brief and weekly review cards were checked in light-mode screenshots, not tapped.
 - The assistant's "move Thursday to climbing" prompt fix.
 
 ## Housekeeping
@@ -57,3 +57,10 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 - 23:35 Light-mode screenshots at 390px and desktop: all screens render, no console errors.
 - 23:40 Seeded workout templates Strength A (lower + push), B (pull + press, climbing support), C (full body + hinge), linked to the weekly plan so "Start" on Today opens the right session.
 - 23:45 Production assistant answered from your real data: "8 runs since July, longest 10.16 km on 12 July".
+- 23:55 Added morning brief, weekly review, note/metric editing, Start-from-plan. Redeployed; 63 tools, all pages 200 on prod.
+
+## Suggested first day
+
+1. Sync the watch in Garmin Connect, then open trkr Settings: Garmin should show today.
+2. Add the Claude connector and try: "Breakfast was oats, berries and flax" and "I'll do Strength A tonight".
+3. Book the bloodwork panel in `docs/research/supplements.md` before changing doses.
