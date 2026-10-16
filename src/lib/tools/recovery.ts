@@ -127,6 +127,36 @@ export const logMetric = defineTool({
   },
 });
 
+export const updateMetric = defineTool({
+  name: "update_metric",
+  description:
+    "Edit one metric point by id. Send only the fields to change: kind, value, unit, recordedAt, notes (null clears notes). Changing kind without a unit applies that kind's default unit only if the point has none.",
+  input: z.object({
+    id: uuid,
+    kind: z.string().min(1).optional(),
+    value: z.number().optional(),
+    unit: z.string().nullable().optional(),
+    recordedAt: isoDateTime.optional(),
+    notes: z.string().nullable().optional(),
+  }),
+  async run({ id, ...i }) {
+    const patch: Partial<typeof schema.metrics.$inferInsert> = {};
+    if (i.kind) patch.kind = i.kind.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (i.value !== undefined) patch.value = i.value;
+    if (i.unit !== undefined) patch.unit = i.unit?.trim() || null;
+    if (i.recordedAt) patch.recordedAt = parseWhen(i.recordedAt);
+    if (i.notes !== undefined) patch.notes = i.notes?.trim() || null;
+    if (!Object.keys(patch).length) throw new ToolError("Nothing to update", 422);
+    if (patch.kind && patch.unit === undefined) {
+      const [cur] = await db.select({ unit: schema.metrics.unit }).from(schema.metrics).where(eq(schema.metrics.id, id));
+      if (cur && !cur.unit && DEFAULT_UNITS[patch.kind]) patch.unit = DEFAULT_UNITS[patch.kind];
+    }
+    const [row] = await db.update(schema.metrics).set(patch).where(eq(schema.metrics.id, id)).returning();
+    if (!row) throw new ToolError("Metric not found", 404);
+    return stripRaw(row);
+  },
+});
+
 export const listMetrics = defineTool({
   name: "list_metrics",
   description:
@@ -164,4 +194,4 @@ export const deleteMetric = defineTool({
   },
 });
 
-export default [logSleep, listSleep, deleteSleep, logMetric, listMetrics, deleteMetric];
+export default [logSleep, listSleep, deleteSleep, logMetric, updateMetric, listMetrics, deleteMetric];

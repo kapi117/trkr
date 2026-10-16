@@ -2,6 +2,7 @@ import { ClimbingSection, type ClimbingData } from "./climbing-section";
 import { GoalsSection, type MetricOption } from "./goals-section";
 import { PlanEditor } from "./plan-editor";
 import { TrendsSection, type TrendSeries } from "./trends-section";
+import { WeeklyReviewSection } from "./weekly-review";
 import { WeekSummary, type WeekSummaryData } from "./week-summary";
 import type { GoalProgress, WeekPlan } from "@/components/today/types";
 
@@ -24,6 +25,7 @@ export function InsightsView({
 }) {
   return (
     <div className="flex flex-col gap-12">
+      <WeeklyReviewSection currentWeek={week.weekStart} />
       <WeekSummary initial={week} currentWeek={week.weekStart} />
       <TrendsSection initial={trends} />
       <GoalsSection initial={goals} metrics={metrics} />

@@ -36,6 +36,31 @@ export const logNote = defineTool({
   },
 });
 
+export const updateNote = defineTool({
+  name: "update_note",
+  description:
+    "Edit a journal note by id. Send only the fields to change: text, tags (replaces all tags), mood, energy, focus (1-5, or null to clear) and at (when it happened).",
+  input: z.object({
+    id: uuid,
+    text: z.string().min(1).optional(),
+    tags: z.array(z.string()).optional().describe("Replaces the existing tags"),
+    mood: rating.nullable().optional().describe("1-5, or null to clear"),
+    energy: rating.nullable().optional().describe("1-5, or null to clear"),
+    focus: rating.nullable().optional().describe("1-5, or null to clear"),
+    at: isoDateTime.optional(),
+  }),
+  async run({ id, at, tags, ...rest }) {
+    const patch: Partial<typeof schema.journal.$inferInsert> = {};
+    for (const [k, v] of Object.entries(rest)) if (v !== undefined) (patch as Record<string, unknown>)[k] = v;
+    if (tags) patch.tags = tags.map((t) => t.trim().toLowerCase()).filter(Boolean);
+    if (at) patch.at = parseWhen(at);
+    if (!Object.keys(patch).length) throw new ToolError("Nothing to update", 422);
+    const [row] = await db.update(schema.journal).set(patch).where(eq(schema.journal.id, id)).returning();
+    if (!row) throw new ToolError("Note not found", 404);
+    return row;
+  },
+});
+
 export const listNotes = defineTool({
   name: "list_notes",
   description:
@@ -74,4 +99,4 @@ export const deleteNote = defineTool({
   },
 });
 
-export default [logNote, listNotes, deleteNote];
+export default [logNote, updateNote, listNotes, deleteNote];

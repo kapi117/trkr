@@ -13,7 +13,7 @@ const TITLES = {
   note: "Note",
 } as const;
 
-/** Edit or delete one timeline entry. Metrics and notes have no update tool, so they are delete-only. */
+/** Edit or delete one timeline entry. Metrics and notes save through update_metric and update_note. */
 export function EditSheet({
   entry,
   open,

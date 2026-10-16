@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Moon, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACTIVITY, Button, Card, EmptyState, Meter, PageHeader, Stat, toActivityKind } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
@@ -12,6 +13,7 @@ import { buildEntries, entryKind, entryLabel, entrySummary, type Entry } from "@
 import { KindMark } from "@/components/log/fields";
 import { capitalize, formatDuration, formatLongDate, formatShortDate, formatTime, round1 } from "@/components/log/format";
 import { AssistantSlot } from "./assistant-slot";
+import { BriefCard } from "./brief-card";
 import { DozenCompact } from "./dozen-compact";
 import { loadToday, type TodayData } from "./load";
 import type { DozenDay, GoalProgress, PlanItem } from "./types";
@@ -25,8 +27,25 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
   const [defaults, setDefaults] = useState<ActivityDefaults | undefined>();
   const [editing, setEditing] = useState<Entry | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [starting, setStarting] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const alive = useRef(true);
+  const router = useRouter();
   const today = data.day.date;
+
+  /** Start (or resume) the linked template and open the session. Train handles resume. */
+  async function startPlanned(item: PlanItem) {
+    if (!item.templateId) return;
+    setStarting(item.id);
+    setStartError(null);
+    try {
+      const res = await callTool<{ activity: { id: string } }>("start_workout", { templateId: item.templateId });
+      router.push(`/train/session/${res.activity.id}`);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "Could not start the workout. Try again.");
+      setStarting(null);
+    }
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -79,6 +98,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
     <>
       <PageHeader title="Today" description={formatLongDate(today)} />
       <AssistantSlot />
+      <BriefCard version={data} onSleepLogged={() => void refresh()} />
 
       <div className="mt-8 grid gap-8 md:grid-cols-[3fr_2fr] md:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
@@ -86,6 +106,11 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
             <h2 id="plan-h" className="font-display text-xl font-extrabold tracking-tight">
               Today&rsquo;s plan
             </h2>
+            {startError ? (
+              <p role="alert" className="mt-1 text-sm font-medium text-danger">
+                {startError}
+              </p>
+            ) : null}
             {data.plan && data.plan.items.length ? (
               <ul className="mt-2 divide-y divide-hairline border-t-2 border-line">
                 {data.plan.items.map((it) => {
@@ -105,6 +130,10 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                           <Check className="size-5" aria-hidden />
                           Done
                         </span>
+                      ) : it.type === "strength" && it.templateId ? (
+                        <Button size="sm" loading={starting === it.id} onClick={() => void startPlanned(it)}>
+                          Start
+                        </Button>
                       ) : it.type === "strength" ? (
                         <Button href="/train" size="sm">
                           Start

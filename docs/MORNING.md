@@ -54,3 +54,6 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 ## Overnight log
 
 - 23:20 Deployed, smoke-tested (auth 401/200, 59 tools, MCP, cron), Garmin backfilled, local sync installed.
+- 23:35 Light-mode screenshots at 390px and desktop: all screens render, no console errors.
+- 23:40 Seeded workout templates Strength A (lower + push), B (pull + press, climbing support), C (full body + hinge), linked to the weekly plan so "Start" on Today opens the right session.
+- 23:45 Production assistant answered from your real data: "8 runs since July, longest 10.16 km on 12 July".

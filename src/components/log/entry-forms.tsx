@@ -5,7 +5,7 @@ import { Button, Chip, Input, Textarea } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { ACTIVITY_TYPES, type Activity, type Metric, type Note, type SleepRow } from "@/components/today/types";
 import { DeleteButton, FormError, SelectField } from "./fields";
-import { capitalize, formatDuration, fromLocalInput, humanize, num, round1, toLocalInput } from "./format";
+import { capitalize, formatDuration, fromLocalInput, num, round1, toLocalInput } from "./format";
 import { useAsync } from "./use-async";
 
 const typeOptions = ACTIVITY_TYPES.map((t) => ({ value: t, label: capitalize(t) }));
@@ -225,37 +225,25 @@ export function MetricForm({ metric, tz, onDone }: { metric?: Metric; tz: string
       return;
     }
     const ok = await run(() =>
-      callTool("log_metric", {
-        kind,
-        value: v,
-        unit: unit.trim() || undefined,
-        recordedAt: fromLocalInput(when, tz),
-        notes: notes.trim() || undefined,
-      }),
+      metric
+        ? callTool("update_metric", {
+            id: metric.id,
+            kind,
+            value: v,
+            // Only send the unit when it changed, so a new kind can pick up its default unit.
+            ...(unit.trim() !== (metric.unit ?? "") ? { unit: unit.trim() || null } : {}),
+            recordedAt: fromLocalInput(when, tz),
+            notes: notes.trim() || null,
+          })
+        : callTool("log_metric", {
+            kind,
+            value: v,
+            unit: unit.trim() || undefined,
+            recordedAt: fromLocalInput(when, tz),
+            notes: notes.trim() || undefined,
+          }),
     );
     if (ok) onDone();
-  }
-
-  if (metric) {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="font-display text-3xl font-extrabold tabular-nums">
-          {metric.value}
-          {metric.unit ? <span className="ml-1 text-base font-bold text-ink-muted">{metric.unit}</span> : null}
-        </p>
-        <p className="text-ink-muted">
-          {humanize(metric.kind)}, source {metric.source}. Measurements are not edited in place: delete this one and add
-          the corrected value.
-        </p>
-        <FormError message={error} />
-        <DeleteButton
-          busy={busy}
-          onConfirm={async () => {
-            if (await run(() => callTool("delete_metric", { id: metric.id }))) onDone();
-          }}
-        />
-      </div>
-    );
   }
 
   return (
@@ -281,9 +269,19 @@ export function MetricForm({ metric, tz, onDone }: { metric?: Metric; tz: string
       <Input label="When" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
       <Textarea label="Notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <FormError message={error} />
-      <Button type="submit" size="lg" loading={busy} className="self-start">
-        Add metric
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <Button type="submit" size="lg" loading={busy}>
+          {metric ? "Save metric" : "Add metric"}
+        </Button>
+        {metric ? (
+          <DeleteButton
+            busy={busy}
+            onConfirm={async () => {
+              if (await run(() => callTool("delete_metric", { id: metric.id }))) onDone();
+            }}
+          />
+        ) : null}
+      </div>
     </form>
   );
 }
@@ -292,10 +290,10 @@ const RATING = [{ value: "", label: "Not set" }, ...[1, 2, 3, 4, 5].map((n) => (
 
 export function NoteForm({ note, tz, onDone }: { note?: Note; tz: string; onDone: () => void }) {
   const [text, setText] = useState(note?.text ?? "");
-  const [tags, setTags] = useState("");
-  const [mood, setMood] = useState("");
-  const [energy, setEnergy] = useState("");
-  const [focus, setFocus] = useState("");
+  const [tags, setTags] = useState(note?.tags.join(", ") ?? "");
+  const [mood, setMood] = useState(note?.mood != null ? String(note.mood) : "");
+  const [energy, setEnergy] = useState(note?.energy != null ? String(note.energy) : "");
+  const [focus, setFocus] = useState(note?.focus != null ? String(note.focus) : "");
   const { busy, error, run, setError } = useAsync();
   void tz;
 
@@ -305,45 +303,18 @@ export function NoteForm({ note, tz, onDone }: { note?: Note; tz: string; onDone
       setError("Write a note first.");
       return;
     }
+    const tagList = tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    // Editing sends null for a cleared rating; adding just leaves it out.
+    const rate = (v: string) => (v ? Number(v) : note ? null : undefined);
     const ok = await run(() =>
-      callTool("log_note", {
-        text: text.trim(),
-        tags: tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        mood: mood ? Number(mood) : undefined,
-        energy: energy ? Number(energy) : undefined,
-        focus: focus ? Number(focus) : undefined,
-      }),
+      note
+        ? callTool("update_note", { id: note.id, text: text.trim(), tags: tagList, mood: rate(mood), energy: rate(energy), focus: rate(focus) })
+        : callTool("log_note", { text: text.trim(), tags: tagList, mood: rate(mood), energy: rate(energy), focus: rate(focus) }),
     );
     if (ok) onDone();
-  }
-
-  if (note) {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="whitespace-pre-wrap">{note.text}</p>
-        {note.tags.length ? <p className="text-sm text-ink-muted">Tags: {note.tags.join(", ")}</p> : null}
-        <p className="text-sm text-ink-muted">
-          {[
-            note.mood != null ? `Mood ${note.mood}` : null,
-            note.energy != null ? `Energy ${note.energy}` : null,
-            note.focus != null ? `Focus ${note.focus}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "No ratings"}
-          . Notes are not edited in place: delete and write it again.
-        </p>
-        <FormError message={error} />
-        <DeleteButton
-          busy={busy}
-          onConfirm={async () => {
-            if (await run(() => callTool("delete_note", { id: note.id }))) onDone();
-          }}
-        />
-      </div>
-    );
   }
 
   return (
@@ -363,9 +334,19 @@ export function NoteForm({ note, tz, onDone }: { note?: Note; tz: string; onDone
       </div>
       <Input label="Tags" value={tags} onChange={(e) => setTags(e.target.value)} hint="Comma separated, e.g. sleep, travel" autoCapitalize="none" />
       <FormError message={error} />
-      <Button type="submit" size="lg" loading={busy} className="self-start">
-        Add note
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <Button type="submit" size="lg" loading={busy}>
+          {note ? "Save note" : "Add note"}
+        </Button>
+        {note ? (
+          <DeleteButton
+            busy={busy}
+            onConfirm={async () => {
+              if (await run(() => callTool("delete_note", { id: note.id }))) onDone();
+            }}
+          />
+        ) : null}
+      </div>
     </form>
   );
 }
