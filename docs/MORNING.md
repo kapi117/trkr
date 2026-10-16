@@ -39,11 +39,10 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 
 ## Not verified yet (honest list)
 
-- The claude.ai custom connector (secret URL). The server side answers correctly on prod (52 tools), but I can't add a connector to your Claude account from here. The bearer-header route (Claude Code) is verified on prod.
+- The claude.ai custom connector (secret URL). The server side answers correctly on prod (56 tools), but I can't add a connector to your Claude account from here. The bearer-header route (Claude Code) is verified on prod.
 - Voice recording on real iOS Safari, vibrate and screen wake lock at the gym.
 - Copy buttons, sign out, and some sheet form saves were tested via the API, not tapped in a browser.
 - The morning brief and weekly review cards were checked in light-mode screenshots, not tapped.
-- The assistant's "move Thursday to climbing" prompt fix.
 
 ## Housekeeping
 
@@ -58,6 +57,9 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 - 23:40 Seeded workout templates Strength A (lower + push), B (pull + press, climbing support), C (full body + hinge), linked to the weekly plan so "Start" on Today opens the right session.
 - 23:45 Production assistant answered from your real data: "8 runs since July, longest 10.16 km on 12 July".
 - 23:55 Added morning brief, weekly review, note/metric editing, Start-from-plan. Redeployed; 63 tools, all pages 200 on prod.
+- 00:10 Clicked Start on a Strength A plan item in a real browser: opens the session with its exercises. Barbell lifts now default to the 20 kg bar instead of bodyweight.
+- 00:20 Talk-to-log test (local): a workout with sets, "two V4s and a V5 project", a commute ride (it updated the existing one instead of duplicating), a meal with Daily Dozen and protein estimates, sleep, "move Thursday to climbing", editing breakfast, and a goals question all landed correctly. Fixed: naming a template now links the session to it, and dumbbell weights are stored per hand.
+- Note: production has one assistant chat in its log from my read-only test ("how many runs since July").
 
 ## Suggested first day
 
