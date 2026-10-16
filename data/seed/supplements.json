@@ -5,7 +5,7 @@
     "unit": "mcg",
     "timing": "Daily, morning, ideally empty stomach (or 2000 mcg once weekly)",
     "reason": "No reliable unfortified plant source. Deficiency harms nerves, blood and cognition and can be silent for years.",
-    "evidence": "Strong. Consensus for anyone eating vegan (NutritionFacts, Vegan Society, NIH ODS).",
+    "evidence": "Strong. Consensus for anyone eating vegan (NutritionFacts, Vegan Society, NIH ODS). 50 mcg/day matched 2000 mcg/week in an RCT (Del Bo 2019).",
     "active": true,
     "notes": "Pick one regimen: 50 mcg daily or 2000 mcg weekly. Retest B12 plus MMA after 3 months, then yearly."
   },
@@ -15,9 +15,9 @@
     "unit": "IU",
     "timing": "Daily with a meal containing fat, October to March (UK latitude)",
     "reason": "Little sun synthesis in the UK winter and almost no vegan dietary source. Bone, muscle and immune function.",
-    "evidence": "Strong for preventing deficiency, weak for disease prevention in replete people (VITAL).",
+    "evidence": "Strong for preventing deficiency, weak for disease prevention in replete people (VITAL 2019, Endocrine Society 2024). NHS baseline is 400 IU; 2000 IU is the VITAL dose.",
     "active": true,
-    "notes": "Stop or drop to 1000 IU in summer if you are outdoors a lot. Check 25(OH)D at the end of winter. Upper limit 4000 IU/day without medical advice."
+    "notes": "Stop or drop to 1000 IU in summer if you are outdoors a lot. Check 25(OH)D at the end of winter: 50 nmol/L or more is sufficient, above 125 may be harmful. Upper limit 4000 IU/day without medical advice."
   },
   {
     "name": "Algae omega-3 (EPA + DHA)",
@@ -27,15 +27,15 @@
     "reason": "Vegans have a low omega-3 index. Plant ALA converts poorly to EPA and DHA. DHA is a structural brain lipid.",
     "evidence": "Moderate. Clear effect on blood levels, outcome evidence (heart, cognition) is mixed.",
     "active": true,
-    "notes": "250 mg combined is the Greger minimum. 500 mg is a sensible training and brain dose. Choose a product stating combined EPA+DHA, not 'algae oil 1000 mg'. Optional: omega-3 index test to confirm 8%+."
+    "notes": "250 mg combined is the Greger minimum. 500 mg is a sensible training and brain dose. Choose a product stating combined EPA+DHA, not 'algae oil 1000 mg'. Atrial fibrillation risk rises above 1 g/day, so stay at or under 1 g. Optional: omega-3 index test to confirm 8%+."
   },
   {
     "name": "Creatine monohydrate",
     "dose": 5,
     "unit": "g",
     "timing": "Daily, any time, with food or a drink",
-    "reason": "Best-supported performance supplement. Vegans start with lower muscle stores so respond well. Small memory and cognition benefits, mainly when sleep-deprived.",
-    "evidence": "Strong for strength and lean mass (ISSN 2017). Moderate to weak for cognition.",
+    "reason": "Best-supported performance supplement. Vegans start with lower muscle stores so respond well. Small memory benefit, mainly in older adults and when sleep-deprived.",
+    "evidence": "Strong for strength and lean mass (ISSN 2017). Weak for cognition (meta-analyses 2023, 2024: small memory effect, mostly older adults).",
     "active": true,
     "notes": "No loading needed. Expect 1 to 2 kg water weight gain. Raises serum creatinine without harming kidneys: tell your doctor, use cystatin C for kidney checks."
   },
@@ -47,37 +47,37 @@
     "reason": "Dairy and fish are the main UK sources. Vegans often fall short, and thyroid hormone drives energy and metabolism.",
     "evidence": "Moderate. Intake studies show vegans at risk, but direct outcome trials are limited.",
     "active": true,
-    "notes": "Skip if you reliably use iodised salt or eat a sea vegetable serving daily. Avoid kelp tablets (huge, variable doses). Upper limit 1100 mcg/day. Check TSH once to be safe."
+    "notes": "Skip if you reliably use iodised salt or eat a sea vegetable serving daily. Avoid kelp tablets (huge, variable doses). Upper limit 600 mcg/day (EFSA; US 1100). Check TSH once to be safe."
   },
   {
     "name": "Iron",
-    "dose": 18,
+    "dose": 40,
     "unit": "mg",
     "timing": "Alternate days, morning, away from tea and coffee, with vitamin C",
     "reason": "Plant iron is less absorbed, and endurance training and bouldering impact raise needs.",
     "evidence": "Strong, but only if you are actually low. Unneeded iron is harmful.",
     "active": false,
-    "notes": "Only if ferritin is below roughly 30 ug/L (or low Hb/MCV). Retest after 8 to 12 weeks. Never supplement blind."
+    "notes": "Only if ferritin is below roughly 30 ug/L (or low Hb/MCV). Alternate-day dosing absorbs better. RCTs used 60 to 100 mg under clinician guidance, EFSA safe level is 40 mg/day, so agree the dose with your GP. Retest after 8 to 12 weeks. Never supplement blind."
   },
   {
     "name": "Zinc",
     "dose": 10,
     "unit": "mg",
     "timing": "Evening with food",
-    "reason": "Phytates in legumes and grains reduce zinc absorption. Vegetarian needs may be up to 50% higher.",
+    "reason": "Phytates in legumes and grains reduce zinc absorption. Absorption is lower on plant diets, so needs may be higher.",
     "evidence": "Moderate. Serum zinc is an imperfect marker.",
     "active": false,
     "notes": "Consider if intake of pumpkin seeds, legumes and tofu is low or serum zinc is below range. Over 25 mg/day long-term depletes copper."
   },
   {
     "name": "Magnesium glycinate",
-    "dose": 300,
+    "dose": 250,
     "unit": "mg",
     "timing": "Evening",
     "reason": "Possible small help with sleep onset and cramps. Many people are borderline low.",
-    "evidence": "Weak to moderate. Small trials in older adults, low certainty.",
+    "evidence": "Weak. Small trials in older adults, low to very low certainty (2021 meta-analysis, 2026 systematic review).",
     "active": false,
-    "notes": "Try only if sleep or cramps are an issue and diet is low in greens, beans and nuts. Serum magnesium is not very sensitive. Stop if loose stools."
+    "notes": "Try only if sleep or cramps are an issue and diet is low in greens, beans and nuts. Serum magnesium is not very sensitive. Ceilings from supplements: EFSA 250 mg, US 350 mg, NHS 400 mg. Stop if loose stools."
   },
   {
     "name": "Choline",
