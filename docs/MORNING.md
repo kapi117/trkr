@@ -1,0 +1,55 @@
+# Good morning: trkr status
+
+Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier). Nothing in Letty, Cinnamon, Tribe or any Supabase.
+
+## Start here (2 minutes)
+
+1. **Log in:** password is `TRKR_PASSWORD` in `.env.secrets.production` (repo root, gitignored, mode 600).
+2. **Connect Claude (phone + desktop):** claude.ai, Settings, Connectors, Add custom connector:
+   - URL: open trkr Settings > Agent access and copy the connector URL (it's `https://trkr-sable.vercel.app/api/mcp/<TRKR_MCP_PATH_SECRET>`).
+   - Then in any chat: "Log: 5x5 squats at 90kg" or "How did I sleep this week?"
+   - Claude Code: `claude mcp add --transport http trkr https://trkr-sable.vercel.app/api/mcp --header "Authorization: Bearer <TRKR_API_TOKEN>"`
+3. **Add to home screen** on your phone (Safari, Share, Add to Home Screen). It runs like an app.
+
+## What's there
+
+| Area | State |
+|---|---|
+| Today | Assistant (text + mic) on top, today's plan, timeline, Daily Dozen taps, sleep, weekly goals |
+| Train | Generate a workout, templates, live session (sets, steppers, rest timer, last time + suggested target, what each exercise is for), history and est. 1RM |
+| Log / Food / Insights / Settings | Timeline with edit/delete, Daily Dozen grid, trends and goals editor, Garmin status, agent URLs, supplement stack |
+| Agents | 59 tools over REST (`/api/v1/openapi.json`) and MCP. Read-only SQL for "ask anything". |
+| Exercise library | 883 exercises, 73 with curated purpose/cues/tags for climbing and longevity |
+| Research | `docs/research/` protocol, nutrition, supplements, fact-checked against primary sources (evidence log in each) |
+| Seeded | Weekly plan (~7h), 8 goals, supplement stack (B12, D3 Oct-Mar, algae omega-3, creatine, iodine; iron/zinc/Mg/choline after bloodwork) |
+
+## Garmin
+
+- Logged in with your credentials (no MFA needed), tokens stored encrypted. **Your Garmin password has been removed from `.env.gemini`.** Only the email remains there.
+- Backfilled 180 days: 17 activities, 3 nights of sleep, 227 daily metrics (resting HR, steps, stress, VO2max ~51.5).
+- Your watch (vívoactive 3) last synced 27 Sep, and almost never recorded sleep. **Open Garmin Connect on your phone to sync the watch**, and wear it at night if you want automatic sleep. Otherwise just tell the assistant "slept 7h, felt ok".
+- Sync runs: every 3h from your Mac (LaunchAgent, log `~/Library/Logs/trkr-garmin.log`, remove with `scripts/garmin/install-launchd.sh --uninstall`), plus daily at 05:00 from Vercel (verified it can reach Garmin).
+- Unofficial API, against Garmin ToS, can break. If it does: `uv run scripts/garmin/login.py`. Details in `docs/GARMIN.md`.
+
+## Keys and secrets (all gitignored)
+
+- `.env.secrets.production`: app password, API token, MCP path secret, encryption key (also set in Vercel).
+- `~/.config/trkr/env`: URL + API token for the sync script. `~/.config/trkr/garmin_tokens.json`: Garmin session.
+- Gemini key from `.env.gemini` powers the in-app assistant and voice transcription (Vercel env `GOOGLE_GENERATIVE_AI_API_KEY`).
+
+## Not verified yet (honest list)
+
+- Voice recording on real iOS Safari, vibrate and screen wake lock at the gym.
+- Copy buttons, sign out, and some sheet form saves were tested via the API, not tapped in a browser.
+- Light mode at phone width (agents checked dark mode only). Being checked overnight, see below.
+- The assistant's "move Thursday to climbing" prompt fix.
+
+## Housekeeping
+
+- Repo is local only (`~/Programming/trkr`), no git remote. Push to GitHub when you want.
+- `.claude/settings.local.json` now has bypass permissions plus Impeccable's design hooks; `.claude/skills/impeccable` is committed. Remove either if unwanted.
+- Timezone: Europe/London (from your Garmin profile and Mac).
+
+## Overnight log
+
+- 23:20 Deployed, smoke-tested (auth 401/200, 59 tools, MCP, cron), Garmin backfilled, local sync installed.
