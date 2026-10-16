@@ -2,6 +2,7 @@
 // Idempotent: replaces plan items, upserts goals and supplements by title/name.
 //   pnpm db:seed                                        (local)
 //   pnpm tsx --env-file=.env.local scripts/seed.ts      (production)
+// Resets plan items, so run scripts/seed-templates.ts afterwards to relink templates.
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db, pg, schema } from "../src/db";

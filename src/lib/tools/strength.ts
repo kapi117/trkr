@@ -548,7 +548,7 @@ const logExercise = z.object({
 export const logWorkout = defineTool({
   name: "log_workout",
   description:
-    "Log a whole completed strength session in one call, for talk-to-log. Example: 'did 3x5 squat at 100kg and 3x8 pull-ups' becomes exercises [{name:'squat',sets:3,reps:5,weightKg:100},{name:'pull-ups',sets:3,reps:8}]. Exercise names are fuzzy-matched to the library (aliases like 'bench', 'rdl', 'ohp' work); if nothing matches, a custom exercise is created. The result lists what each name matched so you can confirm. For a live session use start_workout instead.",
+    "Log a whole completed strength session in one call, for talk-to-log. Example: 'did 3x5 squat at 100kg and 3x8 pull-ups' becomes exercises [{name:'squat',sets:3,reps:5,weightKg:100},{name:'pull-ups',sets:3,reps:8}]. Exercise names are fuzzy-matched to the library (aliases like 'bench', 'rdl', 'ohp' work); if nothing matches, a custom exercise is created. The result lists what each name matched so you can confirm. If the user names one of their templates ('did Strength A'), pass it as template (name or id) so the session links to it. Dumbbell weights are per hand. For a live session use start_workout instead.",
   input: z.object({
     exercises: z.array(logExercise).min(1),
     title: z.string().optional(),
@@ -557,9 +557,27 @@ export const logWorkout = defineTool({
     rpe: z.number().min(1).max(10).optional().describe("Session effort 1-10"),
     notes: z.string().optional(),
     templateId: uuid.optional(),
+    template: z.string().optional().describe("Template name (e.g. 'Strength A') or id; resolved to templateId"),
     source: sourceInput,
   }),
   async run(i, ctx) {
+    if (!i.templateId && i.template) {
+      const q = i.template.trim();
+      const [t] = await db
+        .select({ id: schema.workoutTemplates.id, name: schema.workoutTemplates.name })
+        .from(schema.workoutTemplates)
+        .where(
+          and(
+            eq(schema.workoutTemplates.archived, false),
+            /^[0-9a-f-]{36}$/i.test(q) ? eq(schema.workoutTemplates.id, q) : ilike(schema.workoutTemplates.name, `${q}%`),
+          ),
+        )
+        .limit(1);
+      if (t) {
+        i.templateId = t.id;
+        i.title ??= t.name;
+      }
+    }
     // Resolve (or create) every exercise before writing anything
     const resolved: { ex: Exercise; created: boolean; score: number | null; input: (typeof i.exercises)[number] }[] = [];
     for (const input of i.exercises) {

@@ -27,7 +27,9 @@ function prefill(item: WorkoutItem, timed: boolean) {
   const s = item.suggested;
   const l = item.last?.bestSet;
   const t = item.target;
-  const w = s?.weightKg ?? l?.weightKg ?? t?.weightKg ?? null;
+  // With no history, a barbell lift starts at the empty bar rather than bodyweight.
+  const bar = item.equipment?.toLowerCase().includes("barbell") ? 20 : null;
+  const w = s?.weightKg ?? l?.weightKg ?? t?.weightKg ?? bar;
   const a = timed ? (s?.durationS ?? 30) : (s?.reps ?? t?.reps ?? l?.reps ?? 8);
   return { w, a };
 }
