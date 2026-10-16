@@ -28,7 +28,7 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 - Logged in with your credentials (no MFA needed), tokens stored encrypted. **Your Garmin password has been removed from `.env.gemini`.** Only the email remains there.
 - Backfilled 180 days: 17 activities, 3 nights of sleep, 227 daily metrics (resting HR, steps, stress, VO2max ~51.5).
 - Your watch (vívoactive 3) last synced 27 Sep, and almost never recorded sleep. **Open Garmin Connect on your phone to sync the watch**, and wear it at night if you want automatic sleep. Otherwise just tell the assistant "slept 7h, felt ok".
-- Sync runs: every 3h from your Mac (LaunchAgent, log `~/Library/Logs/trkr-garmin.log`, remove with `scripts/garmin/install-launchd.sh --uninstall`), plus daily at 05:00 from Vercel (verified it can reach Garmin).
+- Sync runs: every 3h from your Mac (LaunchAgent, log `~/Library/Logs/trkr-garmin.log`, remove with `scripts/garmin/install-launchd.sh --uninstall`), plus daily at 05:00 UTC from Vercel (verified it can reach Garmin).
 - Unofficial API, against Garmin ToS, can break. If it does: `uv run scripts/garmin/login.py`. Details in `docs/GARMIN.md`.
 
 ## Keys and secrets (all gitignored)
@@ -39,6 +39,7 @@ Live at **https://trkr-sable.vercel.app** (your personal Vercel, Neon free tier)
 
 ## Not verified yet (honest list)
 
+- The claude.ai custom connector (secret URL). The server side answers correctly on prod (52 tools), but I can't add a connector to your Claude account from here. The bearer-header route (Claude Code) is verified on prod.
 - Voice recording on real iOS Safari, vibrate and screen wake lock at the gym.
 - Copy buttons, sign out, and some sheet form saves were tested via the API, not tapped in a browser.
 - Light mode at phone width (agents checked dark mode only). Being checked overnight, see below.

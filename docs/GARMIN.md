@@ -131,3 +131,7 @@ TRKR_TODAY=2026-10-16 TRKR_URL=http://localhost:3077 TRKR_API_TOKEN=dev-token \
 ```
 
 Fixture mode skips the Garmin login, token handling and status recording. The payload shapes in the fixtures follow python-garminconnect 0.3.19 and Garmin's usual responses, but they were written without a live account, so the first real `--dry-run -v` is the real check.
+
+## Watch item: two runners
+
+Both the Mac LaunchAgent (every 3h) and the Vercel cron (daily, 05:00 UTC) refresh and save tokens. If one run reports `reauth_required` right after the other succeeded, they are overwriting each other's tokens. Fix: only save tokens back when the long-lived part changed, or disable one runner.

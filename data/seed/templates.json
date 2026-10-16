@@ -1,0 +1,43 @@
+[
+  {
+    "planTitle": "Strength A: lower focus + push",
+    "name": "Strength A: lower + push",
+    "goal": "strength",
+    "description": "Squat pattern, single-leg work and a horizontal press, plus tibialis and trunk. 1 to 3 reps in reserve.",
+    "items": [
+      { "exerciseId": "barbell-squat", "sets": 4, "reps": 5, "repsMax": 8, "restS": 150 },
+      { "exerciseId": "split-squat-with-dumbbells", "sets": 3, "reps": 8, "repsMax": 10, "restS": 90, "notes": "Per leg" },
+      { "exerciseId": "barbell-bench-press-medium-grip", "sets": 3, "reps": 5, "repsMax": 8, "restS": 150 },
+      { "exerciseId": "tibialis-raise", "sets": 2, "reps": 15, "repsMax": 20, "restS": 60 },
+      { "exerciseId": "pallof-press", "sets": 2, "reps": 10, "repsMax": 12, "restS": 60, "notes": "Per side" }
+    ]
+  },
+  {
+    "planTitle": "Strength B: upper pull + press",
+    "name": "Strength B: pull + press",
+    "goal": "climbing_support",
+    "description": "Vertical and horizontal pulling, overhead press, shoulder health and grip. Supports climbing.",
+    "items": [
+      { "exerciseId": "pullups", "sets": 3, "reps": 6, "repsMax": 10, "restS": 120 },
+      { "exerciseId": "barbell-shoulder-press", "sets": 3, "reps": 6, "repsMax": 10, "restS": 120 },
+      { "exerciseId": "one-arm-dumbbell-row", "sets": 3, "reps": 8, "repsMax": 12, "restS": 90, "notes": "Per arm" },
+      { "exerciseId": "face-pull", "sets": 3, "reps": 12, "repsMax": 15, "restS": 60 },
+      { "exerciseId": "hammer-curls", "sets": 2, "reps": 10, "repsMax": 12, "restS": 60 },
+      { "exerciseId": "farmers-walk", "sets": 3, "reps": 1, "restS": 90, "notes": "40 m or 40 s, heavy" }
+    ]
+  },
+  {
+    "planTitle": "Strength C: full body + hinge",
+    "name": "Strength C: full body + hinge",
+    "goal": "longevity",
+    "description": "Hinge, single-leg, press, row and a hang. Swap for a second bouldering session when you prefer.",
+    "items": [
+      { "exerciseId": "trap-bar-deadlift", "sets": 3, "reps": 5, "repsMax": 8, "restS": 150 },
+      { "exerciseId": "dumbbell-step-ups", "sets": 3, "reps": 8, "repsMax": 10, "restS": 90, "notes": "Per leg" },
+      { "exerciseId": "dips-triceps-version", "sets": 3, "reps": 6, "repsMax": 10, "restS": 90 },
+      { "exerciseId": "inverted-row", "sets": 3, "reps": 8, "repsMax": 12, "restS": 90 },
+      { "exerciseId": "nordic-curl", "sets": 2, "reps": 4, "repsMax": 6, "restS": 90 },
+      { "exerciseId": "dead-hang", "sets": 3, "reps": 1, "restS": 60, "notes": "30 to 45 s" }
+    ]
+  }
+]

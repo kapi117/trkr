@@ -49,7 +49,9 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
     window.addEventListener("focus", onChanged);
     // The assistant announces its writes with this event.
     window.addEventListener("trkr:data-changed", onChanged);
-    const timer = window.setInterval(onVisible, 30_000);
+    // Slow on purpose: focus and assistant events cover most refreshes, and a
+    // frequent poll would keep the Neon free-tier compute from suspending.
+    const timer = window.setInterval(onVisible, 10 * 60_000);
     return () => {
       alive.current = false;
       document.removeEventListener("visibilitychange", onVisible);
