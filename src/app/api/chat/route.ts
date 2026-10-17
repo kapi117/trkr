@@ -12,19 +12,23 @@ import { db, schema } from "@/db";
 import { isAuthorized } from "@/lib/auth";
 import { buildChatTools } from "@/lib/assistant/tools";
 import { buildInstructions } from "@/lib/assistant/context";
+import { countImages, imagesForLastTurnOnly } from "@/lib/assistant/images";
 
 export const maxDuration = 60;
 
 const MODEL = "gemini-3.5-flash";
 const MAX_HISTORY = 16; // UI messages sent to the model; older ones are dropped
 
-function lastUserText(messages: UIMessage[]) {
+/** Text of the newest user message plus an image count. Image data is never logged. */
+function lastUserInput(messages: UIMessage[]) {
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i].role !== "user") continue;
-    return messages[i].parts
+    const text = messages[i].parts
       .map((p) => (p.type === "text" ? p.text : ""))
       .join("")
       .trim();
+    const n = countImages(messages[i]);
+    return n ? `${text} [${n} image${n === 1 ? "" : "s"}]`.trim() : text;
   }
   return "";
 }
@@ -49,9 +53,11 @@ export async function POST(req: Request) {
   }
 
   const body = (await req.json().catch(() => null)) as { messages?: UIMessage[] } | null;
-  const messages = Array.isArray(body?.messages) ? body.messages : [];
-  if (!messages.length) return Response.json({ error: "No messages" }, { status: 400 });
-  const input = lastUserText(messages);
+  const raw = Array.isArray(body?.messages) ? body.messages : [];
+  if (!raw.length) return Response.json({ error: "No messages" }, { status: 400 });
+  // Only the newest user turn may carry image data; older turns keep a text placeholder
+  const messages = imagesForLastTurnOnly(raw);
+  const input = lastUserInput(messages);
 
   const result = streamText({
     model: google(MODEL),

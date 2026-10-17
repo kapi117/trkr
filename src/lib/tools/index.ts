@@ -10,6 +10,7 @@ import goals from "./goals";
 import summary from "./summary";
 import sql from "./sql";
 import garmin from "./garmin";
+import healthconnect from "./healthconnect";
 import brief from "./brief";
 
 // Every tool module default-exports an array of tools. Register new modules here.
@@ -25,6 +26,7 @@ export const tools: Tool[] = [
   ...summary,
   ...sql,
   ...garmin,
+  ...healthconnect,
   ...brief,
 ] as Tool[];
 

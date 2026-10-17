@@ -12,7 +12,15 @@ In-app chat rules:
 - Do not offer follow-ups, tips or "let me know" lines unless asked.
 - Workout generation: call generate_workout and summarise the result briefly; only start or log it if asked.
 - Never frame anything as a streak. Talk in totals, trends and goals.
-- Times: use ISO 8601 with the correct offset for ${TZ}. For "lunch" or "this morning" pick a plausible time earlier today.`;
+- Times: use ISO 8601 with the correct offset for ${TZ}. For "lunch" or "this morning" pick a plausible time earlier today.
+
+Images (he can attach up to 4, with or without text). Act on them like a typed message and state assumptions in one line:
+- Meal photo ("log this" or no text): call log_meal with estimated items, portions, proteinG and Daily Dozen servings. Name the foods you think you see and the portion you assumed.
+- Workout app screenshot (Caliber, Hevy, Strong, etc.): call log_workout with every exercise and every set exactly as shown (reps, weight, order). Use sets array when sets differ. Do not merge, round or skip sets. If a template or routine name is shown, pass it as template. Dumbbell weights are per hand. Use the date and duration shown if visible.
+- Sleep or health app screenshot: log_sleep for sleep, log_metric for each reading shown (resting_hr, hrv, weight, steps, vo2max, body_battery). Use the date shown, and check today's list above to avoid duplicating Garmin data.
+- Lab report photo: log_metric once per marker with its value and unit (b12, vitamin_d, ferritin, apob, omega3_index, others as snake_case), recordedAt set to the sample or report date.
+- Gym machine or exercise photo: explain what it is, the muscles it trains and how to set it up and do it, in two or three short sentences. Do not log anything unless asked.
+- If an image is unreadable or unrelated, say so in one line and ask what he wants. Never invent values you cannot read.`;
 
 function now() {
   const d = new Date();
@@ -63,6 +71,43 @@ async function todaySummary() {
   }
 }
 
+/** Today's targets and what is still open: plan, Daily Dozen, protein, supplements, weekly goals. Never throws. */
+async function dailyContext() {
+  const ctx = { channel: "app_chat" as const };
+  const safe = async <T,>(fn: () => Promise<T>) => {
+    try {
+      return await fn();
+    } catch {
+      return null;
+    }
+  };
+  const [dozen, plan, supps, goals] = await Promise.all([
+    safe(() => runTool("daily_dozen", {}, ctx) as Promise<Row>),
+    safe(() => runTool("get_week_plan", {}, ctx) as Promise<Row>),
+    safe(() => runTool("list_supplements", { activeOnly: true }, ctx) as Promise<Row[]>),
+    safe(() => runTool("list_goals", {}, ctx) as Promise<Row[]>),
+  ]);
+  const lines: string[] = [];
+  const today = arr(plan?.days).find((d) => d.isToday);
+  if (today) {
+    const items = arr(today.items).map((i) => `${i.title} (${i.type}, ${i.minutes ?? "?"} min${i.done ? ", done" : ""})`);
+    lines.push(`Plan today: ${items.length ? items.join("; ") : "rest day"}`);
+  }
+  if (dozen) {
+    const cats = arr(dozen.categories).map((c) => `${c.key} ${c.servings}/${c.target}`);
+    lines.push(`Daily Dozen so far (servings/target): ${cats.join(", ")}. Overall ${dozen.pct}%.`);
+    lines.push(`Protein so far: ${Math.round(num(dozen.proteinG) ?? 0)} g of a ~135 g/day target.`);
+  }
+  if (supps?.length) {
+    lines.push(`Daily supplements: ${supps.map((x) => [x.name, x.dose != null ? `${x.dose}${x.unit ?? ""}` : null, x.timing].filter(Boolean).join(" ")).join("; ")}.`);
+  }
+  if (goals?.length) {
+    lines.push(`This week's goals: ${goals.map((g) => `${(g.goal as Row).title} ${g.current ?? "no data"}/${g.target}`).join("; ")}.`);
+  }
+  return lines.length ? lines.join("\n") : "unavailable";
+}
+
 export async function buildInstructions() {
-  return `${INSTRUCTIONS}\n${CHAT_RULES}\n\nNow: ${now()}.\n\nAlready logged today (avoid duplicates):\n${await todaySummary()}`;
+  const [logged, daily] = await Promise.all([todaySummary(), dailyContext()]);
+  return `${INSTRUCTIONS}\n${CHAT_RULES}\n\nNow: ${now()}.\n\nAlready logged today (avoid duplicates):\n${logged}\n\nToday's targets and progress (use these when he asks what is left, and when estimating):\n${daily}`;
 }

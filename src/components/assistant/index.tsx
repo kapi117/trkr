@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
-import { Loader2, Mic, RotateCcw, SendHorizontal, Square } from "lucide-react";
+import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
+import { ImagePlus, Image as ImageIcon, Loader2, Mic, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 import { Button, Card, Chip, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
+import { IMAGE_PLACEHOLDER, MAX_IMAGES, imagesForLastTurnOnly, stripImages } from "@/lib/assistant/images";
 import { receiptFor, type Receipt } from "@/lib/assistant/receipts";
+import { prepareImage } from "./image-input";
 import { ReceiptRow, type UndoStatus } from "./receipt";
 import { useRecorder } from "./use-recorder";
 
@@ -17,6 +19,10 @@ import { useRecorder } from "./use-recorder";
  * Voice: tap the mic to record (MediaRecorder; webm on Chrome, mp4 on iOS Safari), tap again
  * to stop. The audio goes to /api/chat/transcribe, the text lands in the input, and it is sent
  * automatically after 1.5s unless you tap Edit or type. Nothing is sent before then.
+ *
+ * Images: the attach button takes up to 4 photos or screenshots (camera or gallery). They are
+ * downscaled and re-encoded in the browser, sent as file parts, and only the newest user turn
+ * carries image data. Persisted threads keep an "[image]" placeholder instead of the pixels.
  *
  * Other screens can refresh after a write by listening for the `trkr:data-changed` window event.
  */
@@ -29,6 +35,14 @@ const SUGGESTIONS = [
   { label: "How did I sleep this week?", send: "How did I sleep this week?" },
   { label: "Generate a 45 min pull workout", send: "Generate a 45 min pull workout" },
 ];
+
+type PendingImage = { id: string; url: string };
+
+// Only the newest user turn goes out with image data (keeps the request body small)
+const transport = new DefaultChatTransport({
+  api: "/api/chat",
+  prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: imagesForLastTurnOnly(messages) } }),
+});
 
 type Stored = { messages: UIMessage[]; undone: Record<string, boolean> };
 
@@ -97,12 +111,44 @@ function itemsFor(message: UIMessage): Item[] {
   return out;
 }
 
+/** Sent message: image thumbnails (or an "Image" chip for restored placeholders) above the text. */
+function UserBubble({ message }: { message: UIMessage }) {
+  const thumbs = message.parts.filter((p): p is FileUIPart => p.type === "file" && p.mediaType.startsWith("image/"));
+  const texts = message.parts.map((p) => (p.type === "text" ? p.text : ""));
+  const placeholders = texts.filter((t) => t === IMAGE_PLACEHOLDER).length;
+  const text = texts.filter((t) => t !== IMAGE_PLACEHOLDER).join("").trim();
+  return (
+    <div className="ml-auto flex max-w-[85%] flex-col items-end gap-2">
+      {thumbs.length > 0 || placeholders > 0 ? (
+        <div className="flex flex-wrap justify-end gap-2">
+          {thumbs.map((p, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={i} src={p.url} alt={`Sent image ${i + 1}`} className="size-16 rounded-sm border-2 border-line object-cover" />
+          ))}
+          {Array.from({ length: placeholders }, (_, i) => (
+            <span
+              key={`ph-${i}`}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border-2 border-line bg-surface px-3 text-sm font-bold"
+            >
+              <ImageIcon className="size-4" aria-hidden />
+              Image
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {text ? <p className="rounded-md bg-sunken px-4 py-2 text-base">{text}</p> : null}
+    </div>
+  );
+}
+
 export function Assistant({ compact = false, className }: { compact?: boolean; className?: string }) {
   const router = useRouter();
-  const { messages, setMessages, sendMessage, regenerate, status, error, clearError } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
-  });
+  const { messages, setMessages, sendMessage, regenerate, status, error, clearError } = useChat({ transport });
   const [input, setInput] = useState("");
+  const [images, setImages] = useState<PendingImage[]>([]);
+  const [preparing, setPreparing] = useState(0);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false); // voice text waiting out the undo window
   const [transcribing, setTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -131,7 +177,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
     prevStatus.current = status;
     if (!loaded.current || busy) return;
     const undone = Object.fromEntries(Object.entries(undo).filter(([, v]) => v === "done").map(([k]) => [k, true]));
-    writeStore(messages.length ? { messages: messages.slice(-12), undone } : null);
+    writeStore(messages.length ? { messages: stripImages(messages.slice(-12)), undone } : null);
     if (was !== "ready" && was !== "error" && status === "ready") {
       const last = messages[messages.length - 1];
       if (last?.role === "assistant" && itemsFor(last).some((i) => i.kind === "receipt")) {
@@ -144,14 +190,47 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
   const send = useCallback(
     (raw: string) => {
       const text = raw.trim();
-      if (!text || busy) return;
+      if ((!text && !images.length) || busy || preparing) return;
       setVoiceError(null);
+      setImageError(null);
       clearError();
       setPending(false);
       setInput("");
-      void sendMessage({ text });
+      const files: FileUIPart[] = images.map((im, i) => ({
+        type: "file",
+        mediaType: "image/jpeg",
+        filename: `image-${i + 1}.jpg`,
+        url: im.url,
+      }));
+      setImages([]);
+      void sendMessage(files.length ? (text ? { text, files } : { files }) : { text });
     },
-    [busy, sendMessage, clearError],
+    [busy, preparing, images, sendMessage, clearError],
+  );
+
+  const onPickImages = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const picked = Array.from(e.target.files ?? []);
+      e.target.value = "";
+      if (!picked.length) return;
+      setImageError(null);
+      const room = Math.max(0, MAX_IMAGES - images.length);
+      const take = picked.slice(0, room);
+      if (picked.length > room) setImageError(`Up to ${MAX_IMAGES} images per message.`);
+      if (!take.length) return;
+      setPreparing(take.length);
+      const results = await Promise.allSettled(take.map((f) => prepareImage(f)));
+      const ok: PendingImage[] = [];
+      let failed: string | null = null;
+      for (const r of results) {
+        if (r.status === "fulfilled") ok.push({ id: crypto.randomUUID(), url: r.value });
+        else failed = r.reason instanceof Error ? r.reason.message : "Could not read that image.";
+      }
+      setImages((cur) => [...cur, ...ok].slice(0, MAX_IMAGES));
+      if (failed) setImageError(failed);
+      setPreparing(0);
+    },
+    [images.length],
   );
 
   // Voice: transcript waits 1.5s in the input, then sends. Tap Edit or type to stop it.
@@ -228,9 +307,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
         <div className="flex flex-col gap-4" aria-live="polite">
           {visible.map((m) =>
             m.role === "user" ? (
-              <p key={m.id} className="ml-auto max-w-[85%] rounded-md bg-sunken px-4 py-2 text-base">
-                {m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
-              </p>
+              <UserBubble key={m.id} message={m} />
             ) : (
               <div key={m.id} className="flex flex-col items-start gap-2">
                 {itemsFor(m).map((item) =>
@@ -305,7 +382,38 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
         <label htmlFor="assistant-input" className="sr-only">
           Tell trkr what you did, ate, or how you slept
         </label>
-        <div className="flex items-stretch gap-2">
+        {images.length > 0 || preparing > 0 ? (
+          <ul className="flex flex-wrap gap-3 pt-2" aria-label="Attached images">
+            {images.map((im, i) => (
+              <li key={im.id} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={im.url}
+                  alt={`Attached image ${i + 1}`}
+                  className="size-20 rounded-sm border-2 border-line object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setImages((cur) => cur.filter((x) => x.id !== im.id))}
+                  aria-label={`Remove image ${i + 1}`}
+                  className="nb-press absolute -right-3 -top-3 inline-flex size-10 items-center justify-center rounded-pill border-2 border-line bg-surface text-ink shadow-nb-sm hover:bg-sunken"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+            {Array.from({ length: preparing }, (_, i) => (
+              <li
+                key={`prep-${i}`}
+                className="flex size-20 items-center justify-center rounded-sm border-2 border-line bg-sunken"
+                aria-label="Preparing image"
+              >
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="flex items-center gap-2">
           <input
             ref={inputRef}
             id="assistant-input"
@@ -318,13 +426,33 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
             enterKeyHint="send"
             autoComplete="off"
             disabled={recording || transcribing}
-            className="min-h-14 min-w-0 flex-1 rounded-md border-2 border-line bg-surface px-4 text-base text-ink shadow-nb-sm transition-shadow duration-150 placeholder:text-ink-muted focus-visible:shadow-[0_0_0_3px_var(--canvas),0_0_0_6px_var(--focus)] focus-visible:outline-none disabled:opacity-60"
+            className="min-h-14 min-w-0 flex-1 self-stretch rounded-md border-2 border-line bg-surface px-4 text-base text-ink shadow-nb-sm transition-shadow duration-150 placeholder:text-ink-muted focus-visible:shadow-[0_0_0_3px_var(--canvas),0_0_0_6px_var(--focus)] focus-visible:outline-none disabled:opacity-60"
           />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => void onPickImages(e)}
+            aria-hidden
+            tabIndex={-1}
+          />
+          <Button
+            variant="secondary"
+            size="icon"
+            className="shrink-0"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy || recording || transcribing || preparing > 0 || images.length >= MAX_IMAGES}
+            aria-label="Attach images"
+          >
+            <ImagePlus className="size-5" aria-hidden />
+          </Button>
           {recorder.supported ? (
             <Button
               variant={recording ? "danger" : "secondary"}
               size="icon"
-              className="size-14 shrink-0"
+              className="shrink-0"
               onClick={() => (recording ? recorder.stop() : void recorder.start())}
               disabled={transcribing || busy}
               aria-label={recording ? "Stop recording" : "Record by voice"}
@@ -337,7 +465,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
             type="submit"
             size="icon"
             className="size-14 shrink-0"
-            disabled={!input.trim() || busy || recording || transcribing}
+            disabled={(!input.trim() && !images.length) || busy || recording || transcribing || preparing > 0}
             aria-label="Send"
           >
             {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <SendHorizontal className="size-5" aria-hidden />}
@@ -366,9 +494,9 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
                 Edit
               </button>
             </p>
-          ) : voiceError ? (
+          ) : voiceError || imageError ? (
             <p role="alert" className="text-danger">
-              {voiceError}
+              {voiceError ?? imageError}
             </p>
           ) : null}
         </div>
