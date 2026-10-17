@@ -65,6 +65,10 @@ async function todaySummary() {
       lines.push(`sleep: ${h}${s.quality ? `, quality ${s.quality}/5` : ""}, src ${s.source}`);
     }
     for (const n of arr(day.notes)) lines.push(`note: ${String(n.text ?? n.body ?? "").slice(0, 80)}`);
+    for (const e of arr(day.entries)) {
+      const t = e.tracker as Row;
+      lines.push(`tracker ${t.key}: ${e.value ?? ""}${t.unit ? ` ${t.unit}` : ""}${e.note ? `, ${String(e.note).slice(0, 60)}` : ""}`);
+    }
     return lines.length ? lines.join("\n") : "nothing logged yet today";
   } catch {
     return "unavailable";

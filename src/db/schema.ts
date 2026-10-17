@@ -322,3 +322,62 @@ export const integrations = pgTable("integrations", {
   lastError: text("last_error"),
   updatedAt: updatedAt(),
 });
+
+// ---------- Custom trackers & reminders ----------
+
+// User-defined things to log: reading, water, poop, headaches, meditation...
+export const trackers = pgTable("trackers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(), // slug, e.g. "reading", "poop"
+  name: text("name").notNull(),
+  description: text("description"),
+  // count: tally per entry (default 1); duration: minutes; scale: 1..scaleMax;
+  // boolean: did it or not; number: free value with unit; text: note only
+  kind: text("kind").notNull().default("count"),
+  unit: text("unit"),
+  scaleMax: integer("scale_max"),
+  // Extra structured fields: [{ key, label, type: number|scale|text|choice, options?, min?, max? }]
+  fields: jsonb("fields").notNull().default([]),
+  // Optional soft target per period, shown as a weekly total, never as a streak
+  target: real("target"),
+  targetPeriod: text("target_period"), // day | week | month
+  icon: text("icon"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const trackerEntries = pgTable(
+  "tracker_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trackerId: uuid("tracker_id")
+      .notNull()
+      .references(() => trackers.id, { onDelete: "cascade" }),
+    at: ts("at").notNull(),
+    value: real("value"), // count, minutes, scale score, 0/1, or number
+    data: jsonb("data").notNull().default({}), // values for the tracker's extra fields
+    note: text("note"),
+    source: sourceEnum("source").notNull().default("manual"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("tracker_entries_tracker_at_idx").on(t.trackerId, t.at)],
+);
+
+// Notifications the phone schedules locally (AlarmManager), synced from here.
+export const reminders = pgTable("reminders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  body: text("body"),
+  // daily: time on given weekdays (1 = Monday ... 7 = Sunday); once: a single instant
+  repeat: text("repeat").notNull().default("daily"), // daily | once
+  time: text("time"), // "21:30" local, for daily
+  weekdays: integer("weekdays").array().notNull().default([1, 2, 3, 4, 5, 6, 7]),
+  at: ts("at"), // for once
+  // "Done" on the notification logs an entry to this tracker; also used by skipIfLogged
+  trackerKey: text("tracker_key"),
+  skipIfLogged: boolean("skip_if_logged").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

@@ -105,3 +105,14 @@ Bridge additions: `status()` adds `activityGranted`, `backgroundLocationGranted`
   "autoUpdate": true
 }
 ```
+
+## Reminders (0.4.0)
+
+`GET /api/app/reminders` (Bearer) returns `{ tz, now, reminders: [{ id, title, body, repeat: "daily"|"once", time: "21:30"|null, weekdays: [1..7] (1 = Monday), at: ISO|null, trackerKey, skipIfLogged, updatedAt }] }`. The app fetches it on every sync, on app start, and when the web page calls `TrkrAndroid.refreshReminders()` (the assistant does this after it changes a reminder), and schedules each one as an exact alarm (AlarmManager.setExactAndAllowWhileIdle) for its next occurrence in `tz`, cancelling alarms whose reminder disappeared. Alarms are re-armed after they fire, on boot and on app update.
+
+When an alarm fires the app calls `POST /api/app/reminders/{id}/check` (Bearer, 5 s timeout) which returns `{ fire: true, title, body, trackerKey }` or `{ fire: false, reason: "inactive"|"already_logged" }`. Offline or on error it fires with the cached title. The notification (channel "Reminders", high importance) has actions:
+- **Done** (only when trackerKey is set): `POST /api/v1/tools/log_entry {"tracker": trackerKey, "source": "phone"}`, then the notification changes to "Logged".
+- **Snooze 15 min**: re-posts in 15 minutes locally.
+Tapping it opens the app.
+
+Trackers and reminders are plain tools (`list_trackers`, `log_entry`, `tracker_summary`, `list_reminders`, `save_reminder`, ...), so agents manage them like everything else.

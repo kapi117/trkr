@@ -19,14 +19,14 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export const getDay = defineTool({
   name: "get_day",
   description:
-    "Everything for one local day (default today): activities (each with setCount and climbCount), meals, the Daily Dozen result (same shape as daily_dozen), sleep rows for that wake-up date, metrics recorded that day, and journal notes. Use this for 'what did I do/eat on X' and for the Today screen.",
+    "Everything for one local day (default today): activities (each with setCount and climbCount), meals, the Daily Dozen result (same shape as daily_dozen), sleep rows for that wake-up date, metrics recorded that day, journal notes, and custom tracker entries (reading, water, poop...). Use this for 'what did I do/eat on X' and for the Today screen.",
   readOnly: true,
   input: z.object({ date: isoDate.optional().describe("Local day, default today") }),
   async run({ date: d }) {
     const date = d ?? localDate();
     const start = startOfLocalDay(date);
     const end = startOfLocalDay(addDays(date, 1));
-    const [activities, meals, dozen, sleep, metrics, notes] = await Promise.all([
+    const [activities, meals, dozen, sleep, metrics, notes, entries] = await Promise.all([
       db
         .select()
         .from(schema.activities)
@@ -49,6 +49,15 @@ export const getDay = defineTool({
         .from(schema.journal)
         .where(and(gte(schema.journal.at, start), lt(schema.journal.at, end)))
         .orderBy(asc(schema.journal.at)),
+      db
+        .select({
+          entry: schema.trackerEntries,
+          tracker: { key: schema.trackers.key, name: schema.trackers.name, kind: schema.trackers.kind, unit: schema.trackers.unit },
+        })
+        .from(schema.trackerEntries)
+        .innerJoin(schema.trackers, eq(schema.trackerEntries.trackerId, schema.trackers.id))
+        .where(and(gte(schema.trackerEntries.at, start), lt(schema.trackerEntries.at, end)))
+        .orderBy(asc(schema.trackerEntries.at)),
     ]);
     const ids = activities.map((a) => a.id);
     const setCounts = new Map<string, number>();
@@ -81,6 +90,7 @@ export const getDay = defineTool({
       sleep: sleep.map(stripRaw),
       metrics: metrics.map(stripRaw),
       notes,
+      entries: entries.map((e) => ({ ...e.entry, tracker: e.tracker })),
     };
   },
 });
