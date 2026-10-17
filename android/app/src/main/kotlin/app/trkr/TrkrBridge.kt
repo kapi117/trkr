@@ -50,6 +50,8 @@ class TrkrBridge(
         // The cache is synchronous; kick a refresh so the next poll is current.
         activity.refreshGrantedAsync()
         val granted = store.grantedCache
+        val movement = MovementStore(activity)
+        val activityGranted = Detection.hasActivityPermission(activity)
         val syncing = store.syncingSince.let { it > 0 && System.currentTimeMillis() - it < 10 * 60_000 }
         return JSONObject()
             .put("connected", store.token != null)
@@ -60,6 +62,17 @@ class TrkrBridge(
             .put("lastSyncAt", store.lastSyncAt ?: JSONObject.NULL)
             .put("lastResult", store.lastResult ?: JSONObject.NULL)
             .put("syncing", syncing)
+            .put("activityGranted", activityGranted)
+            .put("locationGranted", Detection.hasLocationPermission(activity))
+            .put("backgroundLocationGranted", Detection.hasBackgroundLocation(activity))
+            .put("detecting", activityGranted && movement.registered)
+            .put("queuedSegments", movement.queuedCount())
+            .put(
+                "lastSegment",
+                movement.lastType?.let { JSONObject().put("type", it).put("end", movement.lastEnd ?: JSONObject.NULL) }
+                    ?: JSONObject.NULL,
+            )
+            .put("batteryUnrestricted", batteryUnrestricted())
             .put("version", BuildConfig.VERSION_NAME)
             .toString()
     }
@@ -76,4 +89,20 @@ class TrkrBridge(
         if (!trusted()) return
         main.post { activity.requestHealthPermissions() }
     }
+
+    @JavascriptInterface
+    fun openActivityPermissions() {
+        if (!trusted()) return
+        main.post { activity.startActivityPermissionFlow() }
+    }
+
+    @JavascriptInterface
+    fun openBatterySettings() {
+        if (!trusted()) return
+        main.post { activity.openBatterySettings() }
+    }
+
+    private fun batteryUnrestricted(): Boolean =
+        (activity.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)
+            .isIgnoringBatteryOptimizations(activity.packageName)
 }

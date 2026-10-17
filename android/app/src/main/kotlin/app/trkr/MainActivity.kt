@@ -2,15 +2,20 @@ package app.trkr
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -71,6 +76,34 @@ class MainActivity : ComponentActivity() {
             val req = pendingAudio ?: return@registerForActivityResult
             pendingAudio = null
             if (granted) req.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else req.deny()
+        }
+
+    // Activity detection onboarding, one step at a time: physical activity, location, all the time.
+    private val activityLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) continueActivityFlow() else {
+                refreshDetection()
+                Toast.makeText(this, "Physical activity is needed to notice walks and rides.", Toast.LENGTH_LONG).show()
+            }
+        }
+
+    private val locationLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            refreshDetection()
+            if (Detection.hasLocationPermission(this)) continueActivityFlow()
+        }
+
+    private val backgroundLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshDetection() }
+
+    private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
+
+    private val geoLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val p = pendingGeo ?: return@registerForActivityResult
+            pendingGeo = null
+            p.second.invoke(p.first, Detection.hasLocationPermission(this), false)
+            refreshDetection()
         }
 
     private val healthLauncher =
@@ -176,6 +209,31 @@ class MainActivity : ComponentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            // The Settings page reads the current location to set Home and Office.
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                runOnUiThread {
+                    val host = Uri.parse(origin).host
+                    if (host != baseUri.host) {
+                        callback.invoke(origin, false, false)
+                        return@runOnUiThread
+                    }
+                    if (Detection.hasLocationPermission(this@MainActivity)) {
+                        callback.invoke(origin, true, false)
+                    } else {
+                        pendingGeo?.let { it.second.invoke(it.first, false, false) }
+                        pendingGeo = origin to callback
+                        geoLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        )
+                    }
+                }
+            }
+
+            override fun onGeolocationPermissionsHidePrompt() {
+                pendingGeo?.let { it.second.invoke(it.first, false, false) }
+                pendingGeo = null
+            }
+
             override fun onShowFileChooser(
                 view: WebView,
                 callback: ValueCallback<Array<Uri>>,
@@ -278,6 +336,76 @@ class MainActivity : ComponentActivity() {
         healthLauncher.launch(Hc.ALL_PERMISSIONS)
     }
 
+    /** Registers transitions in the background when the permission is there. */
+    private fun refreshDetection() {
+        if (Detection.hasActivityPermission(this)) Hc.scope.launch { Detection.register(applicationContext) }
+    }
+
+    /** Bridge entry: walks Physical activity, then Location, then "Allow all the time". */
+    fun startActivityPermissionFlow() = continueActivityFlow()
+
+    private fun continueActivityFlow() {
+        if (!Detection.hasActivityPermission(this)) {
+            activityLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+            return
+        }
+        refreshDetection()
+        if (!Detection.hasLocationPermission(this)) {
+            locationLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            )
+            return
+        }
+        if (!Detection.hasBackgroundLocation(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Location all the time")
+                .setMessage(
+                    "To notice walks and rides while trkr is closed, Android needs location set to " +
+                        "\"Allow all the time\". On the next screen, open Location and choose that option.",
+                )
+                .setPositiveButton("Continue") { _, _ -> requestBackgroundLocation() }
+                .setNegativeButton("Not now", null)
+                .show()
+            return
+        }
+        Toast.makeText(this, "Activity detection is on.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun requestBackgroundLocation() {
+        val movement = MovementStore(this)
+        // Android 11+ sends the user to the app's location settings; after the first ask go there directly.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && movement.backgroundAsked) {
+            openAppSettings()
+            return
+        }
+        movement.backgroundAsked = true
+        backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    }
+
+    private fun openAppSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Open Settings, Apps, trkr, Permissions, Location.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Battery optimisation exemption: ColorOS and OxygenOS stop background work without it. */
+    @SuppressLint("BatteryLife")
+    fun openBatterySettings() {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName)) {
+            Toast.makeText(this, "Battery is already unrestricted for trkr.", Toast.LENGTH_SHORT).show()
+            openAppSettings()
+            return
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            openAppSettings()
+        }
+    }
+
     fun refreshGrantedAsync() {
         Hc.scope.launch { Hc.refreshGranted(applicationContext) }
     }
@@ -286,6 +414,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         webView.onResume()
         refreshGrantedAsync()
+        refreshDetection()
     }
 
     override fun onPause() {

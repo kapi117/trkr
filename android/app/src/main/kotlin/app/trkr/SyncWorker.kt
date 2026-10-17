@@ -51,6 +51,16 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         val store = Store(ctx)
         val token = store.token ?: return Result.success()
 
+        // Activity detection rides on the hourly run: register again (cheap) and flush queued segments.
+        try {
+            Detection.register(ctx)
+            MovementSync.flush(ctx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Movement problems must not fail the Health Connect sync; its own worker retries uploads.
+        }
+
         if (!Hc.available(ctx)) {
             store.recordResult("Health Connect is not available on this phone.", false)
             return Result.success()

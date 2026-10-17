@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 import { AndroidApp } from "@/components/settings/android-app";
 import { CopyField } from "@/components/settings/copy-field";
+import { Places } from "@/components/settings/places";
 import { SignOutButton } from "@/components/settings/sign-out";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
 import { serverTool } from "@/components/today/server";
@@ -122,6 +123,8 @@ async function SettingsData() {
       </section>
 
       <Supplements initial={supplements} />
+
+      <Places />
 
       <AndroidApp apiToken={process.env.TRKR_API_TOKEN} />
 

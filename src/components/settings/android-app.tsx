@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, HeartPulse, RefreshCw, Smartphone } from "lucide-react";
+import { BatteryCharging, Download, HeartPulse, Navigation, RefreshCw, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Card, Chip } from "@/components/ui";
 
@@ -14,6 +14,13 @@ type BridgeStatus = {
   lastResult: string | null;
   syncing?: boolean;
   version: string;
+  // Added in 0.2.0; absent on older builds.
+  activityGranted?: boolean;
+  backgroundLocationGranted?: boolean;
+  detecting?: boolean;
+  queuedSegments?: number;
+  lastSegment?: { type: string; end: string | null } | null;
+  batteryUnrestricted?: boolean;
 };
 
 type Bridge = {
@@ -21,6 +28,8 @@ type Bridge = {
   status(): string;
   syncNow(): void;
   openHealthPermissions(): void;
+  openActivityPermissions?(): void;
+  openBatterySettings?(): void;
 };
 
 declare global {
@@ -49,6 +58,17 @@ function ago(iso: string) {
   const h = Math.round(mins / 60);
   if (h < 48) return `${h} h ago`;
   return `${Math.round(h / 24)} days ago`;
+}
+
+const SEGMENT_NAME: Record<string, string> = { walk: "Walk", run: "Run", ride: "Ride", vehicle: "Vehicle" };
+
+function Line({ ok, label, value }: { ok: boolean; label: string; value: string }) {
+  return (
+    <li className="flex items-center justify-between gap-3 border-b border-hairline py-2 last:border-b-0">
+      <span>{label}</span>
+      <span className={ok ? "font-bold" : "text-ink-muted"}>{value}</span>
+    </li>
+  );
 }
 
 export function AndroidApp({ apiToken }: { apiToken?: string }) {
@@ -92,6 +112,18 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
   function permissions() {
     window.TrkrAndroid?.openHealthPermissions();
     setNote(null);
+  }
+
+  function enableDetection() {
+    window.TrkrAndroid?.openActivityPermissions?.();
+    setNote(null);
+    window.setTimeout(refresh, 1500);
+  }
+
+  function battery() {
+    window.TrkrAndroid?.openBatterySettings?.();
+    setNote(null);
+    window.setTimeout(refresh, 1500);
   }
 
   function sync() {
@@ -160,6 +192,69 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
           <p className="min-h-5 text-sm text-ink-muted" aria-live="polite">
             {note}
           </p>
+          <div className="flex flex-col gap-4 border-t-2 border-hairline pt-5">
+            <div>
+              <h3 className="font-display text-xl font-bold tracking-tight">Detection</h3>
+              <p className="mt-1 max-w-prose text-ink-muted">
+                The phone notices walks, runs and rides on its own and adds them as activities. Set Home and Office in
+                Places to tag commutes.
+              </p>
+            </div>
+            {status && window.TrkrAndroid?.openActivityPermissions ? (
+              <ul className="flex flex-col">
+                <Line
+                  ok={Boolean(status.activityGranted)}
+                  label="Physical activity"
+                  value={status.activityGranted ? "Allowed" : "Not allowed"}
+                />
+                <Line
+                  ok={Boolean(status.backgroundLocationGranted)}
+                  label="Location all the time"
+                  value={status.backgroundLocationGranted ? "Allowed" : "Not allowed"}
+                />
+                <Line
+                  ok={Boolean(status.batteryUnrestricted)}
+                  label="Battery unrestricted"
+                  value={status.batteryUnrestricted ? "Yes" : "No"}
+                />
+                <Line ok={Boolean(status.detecting)} label="Detecting" value={status.detecting ? "On" : "Off"} />
+                <Line
+                  ok={(status.queuedSegments ?? 0) === 0}
+                  label="Waiting to upload"
+                  value={`${status.queuedSegments ?? 0} ${status.queuedSegments === 1 ? "segment" : "segments"}`}
+                />
+                <Line
+                  ok={Boolean(status.lastSegment)}
+                  label="Last detected"
+                  value={
+                    status.lastSegment
+                      ? `${SEGMENT_NAME[status.lastSegment.type] ?? status.lastSegment.type}${
+                          status.lastSegment.end ? `, ${ago(status.lastSegment.end)}` : ""
+                        }`
+                      : "Nothing yet"
+                  }
+                />
+              </ul>
+            ) : status ? (
+              <p className="text-ink-muted">This app version has no activity detection. Install the latest trkr.apk.</p>
+            ) : null}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant={status?.detecting && status?.backgroundLocationGranted ? "secondary" : "primary"}
+                onClick={enableDetection}
+              >
+                <Navigation className="size-5" aria-hidden />
+                Enable detection
+              </Button>
+              <Button variant={status?.batteryUnrestricted ? "secondary" : "primary"} onClick={battery}>
+                <BatteryCharging className="size-5" aria-hidden />
+                Battery: allow background
+              </Button>
+            </div>
+            <p className="text-sm text-ink-muted">
+              On OnePlus and Oppo phones, allowing background battery use keeps detection running with the screen off.
+            </p>
+          </div>
         </Card>
       ) : (
         <Card className="mt-4 flex flex-col gap-5">
