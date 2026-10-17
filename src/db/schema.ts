@@ -417,3 +417,24 @@ export const dayTasks = pgTable(
   },
   (t) => [index("day_tasks_date_idx").on(t.date, t.sortOrder), uniqueIndex("day_tasks_todoist_id_idx").on(t.todoistId)],
 );
+
+// ---------- Location history ----------
+
+// GPS fixes from the phone (sampled during movement and about once a minute otherwise),
+// for daily maps and "where was I" questions. Kept on his own server only.
+export const locationPoints = pgTable(
+  "location_points",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: ts("at").notNull(),
+    lat: real("lat").notNull(),
+    lng: real("lng").notNull(),
+    accuracyM: real("accuracy_m"),
+    speedKmh: real("speed_kmh"),
+    // "moving" while a walk/ride/run segment is open, else "idle"
+    mode: text("mode"),
+    deviceId: text("device_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("location_points_at_device_idx").on(t.at, t.deviceId), index("location_points_at_idx").on(t.at)],
+);

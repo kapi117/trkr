@@ -15,6 +15,9 @@ export const APP_SETTINGS_DEFAULTS = {
   minRideMinutes: 5,
   syncIntervalMinutes: 60,
   autoUpdate: true,
+  // Location history: upload GPS fixes for daily maps; 0 keeps them forever
+  locationHistory: true,
+  keepLocationDays: 365,
 };
 export type AppSettings = typeof APP_SETTINGS_DEFAULTS;
 
@@ -26,7 +29,7 @@ export async function getAppSettings(): Promise<AppSettings> {
 export const getAppSettingsTool = defineTool({
   name: "get_app_settings",
   description:
-    "Settings of the trkr Android app: automatic walk/ride detection on or off, notifications for detected activity, minimum walk and ride length, background sync interval, automatic app updates.",
+    "Settings of the trkr Android app: automatic walk/ride detection on or off, notifications for detected activity, minimum walk and ride length, background sync interval, automatic app updates, location history on/off and how many days to keep it.",
   readOnly: true,
   input: z.object({}),
   run: getAppSettings,
@@ -43,6 +46,8 @@ export const saveAppSettings = defineTool({
     minRideMinutes: z.number().int().min(2).max(120).optional(),
     syncIntervalMinutes: z.number().int().min(15).max(360).optional(),
     autoUpdate: z.boolean().optional(),
+    locationHistory: z.boolean().optional(),
+    keepLocationDays: z.number().int().min(0).max(3650).optional(),
   }),
   async run(patch) {
     const next = { ...(await getAppSettings()), ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) };

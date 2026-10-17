@@ -138,3 +138,7 @@ Trackers and reminders are plain tools (`list_trackers`, `log_entry`, `tracker_s
 - Home-screen widget "Talk to trkr". The mic opens the system speech dialog (en-GB), then the phone sends `POST /api/assistant/quick {"text"}` (Bearer) in an expedited background job and shows the returned `reply` as a notification (channel "Assistant"). The Type button opens the app at `/?compose=1`; the web app should focus the chat input when it sees `compose=1` (a native `voice=1` variant exists for later). Not connected: the app opens at `/settings`.
 - Bridge: `setTheme("light" | "dark")` colours the status and navigation bars. The web app should call `window.TrkrAndroid?.setTheme?.(resolved)` whenever the effective theme changes.
 - The launcher icon is an adaptive version of `src/app/icon.svg` with a themed (monochrome) layer.
+
+## Location history (0.7.0)
+
+When the remote setting `locationHistory` is true, the app keeps every GPS fix it already takes (about every 30 s during a walk/ride/run, about every 60 s otherwise) in a local queue and uploads them on each sync to `POST /api/ingest/locations` (Bearer): `{ deviceId, points: [{ at: ISO, lat, lng, accuracyM, speedKmh, mode: "moving"|"idle" }] }`, at most 2000 per request, removing them from the queue on 2xx. Duplicate timestamps are ignored server-side; the server enforces `keepLocationDays` retention. Tool `location_history` (date) returns the day's points, movement, distance and time at Home/Office for maps and questions.

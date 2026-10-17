@@ -20,6 +20,7 @@ import weather from "./weather";
 import geo from "./geo";
 import web from "./web";
 import sync from "./sync";
+import locations from "./locations";
 import brief from "./brief";
 import todoist from "./todoist";
 
@@ -46,6 +47,7 @@ export const tools: Tool[] = [
   ...geo,
   ...web,
   ...sync,
+  ...locations,
   ...brief,
   ...todoist,
 ] as Tool[];
