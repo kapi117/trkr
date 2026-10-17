@@ -16,7 +16,7 @@ import {
 // Single-user app: no user_id columns. Every table keeps `source` and `raw`
 // so agent/Garmin payloads can be re-parsed later without loss.
 
-export const sourceEnum = pgEnum("source", ["manual", "agent", "garmin", "import", "health_connect"]);
+export const sourceEnum = pgEnum("source", ["manual", "agent", "garmin", "import", "health_connect", "phone"]);
 
 export const activityTypeEnum = pgEnum("activity_type", [
   "strength",

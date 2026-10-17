@@ -3,6 +3,7 @@ import { count, eq, max, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, isoDate, isoDateTime, ToolError } from "./registry";
 import { encrypt, decrypt } from "@/lib/crypto";
+import { removePhoneOverlaps } from "./movement";
 
 // Garmin Connect sync plumbing. The sync itself runs in Python (scripts/garmin,
 // api/garmin/sync.py) and talks to these tools over REST. Only garmin_status is
@@ -221,8 +222,10 @@ export const garminUpsertActivities = defineTool({
           // title, notes, rpe and isCommute stay as the user left them
           set: { ...values, title: sql`coalesce(${schema.activities.title}, excluded.title)`, updatedAt: new Date() },
         })
-        .returning({ inserted: wasInserted });
+        .returning({ inserted: wasInserted, id: schema.activities.id });
       out.push(row);
+      // The watch has better data than phone activity detection for the same window
+      await removePhoneOverlaps(startedAt, values.endedAt, row.id);
     }
     return tally(out);
   },

@@ -3,6 +3,7 @@ import { and, count, eq, lt, max, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool } from "./registry";
 import { localDate, startOfLocalDay } from "@/lib/time";
+import { removePhoneOverlaps } from "./movement";
 
 // Health Connect ingest. The trkr Android app (android/) reads Health Connect and
 // posts batches to POST /api/ingest/health-connect, which runs health_connect_ingest.
@@ -163,6 +164,7 @@ async function ingestSession(r: Rec, skipGarmin: boolean, t: Tally) {
         and(
           eq(schema.activities.type, type),
           ne(schema.activities.source, "health_connect"),
+          ne(schema.activities.source, "phone"),
           lt(schema.activities.startedAt, endedAt),
           sql`coalesce(${schema.activities.endedAt}, ${schema.activities.startedAt} + interval '1 minute') > ${startedAt.toISOString()}::timestamptz`,
         ),
@@ -193,9 +195,10 @@ async function ingestSession(r: Rec, skipGarmin: boolean, t: Tally) {
       // title, notes, rpe and isCommute stay as the user left them
       set: { ...values, updatedAt: new Date() },
     })
-    .returning({ inserted: sql<boolean>`(xmax = 0)` });
+    .returning({ inserted: sql<boolean>`(xmax = 0)`, id: schema.activities.id });
   if (row.inserted) t.inserted++;
   else t.updated++;
+  await removePhoneOverlaps(startedAt, endedAt, row.id);
 }
 
 const ASLEEP = new Set([2, 4, 5, 6]);

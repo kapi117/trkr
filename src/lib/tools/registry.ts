@@ -46,6 +46,6 @@ export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Calenda
 export const uuid = z.string().uuid();
 
 export const sourceInput = z
-  .enum(["manual", "agent", "garmin", "import", "health_connect"])
+  .enum(["manual", "agent", "garmin", "import", "health_connect", "phone"])
   .optional()
   .describe("Where the data came from. Agents should send 'agent'.");

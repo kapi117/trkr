@@ -54,3 +54,35 @@ Server rules:
 - JS bridge `window.TrkrAndroid` (only for the trkr origin): `setToken(token)`, `status()` (JSON), `syncNow()`, `openHealthPermissions()`.
 - Health Connect read permissions for the types above, plus `READ_HEALTH_DATA_IN_BACKGROUND` and `READ_HEALTH_DATA_HISTORY`. WorkManager syncs hourly; first run backfills 180 days.
 - Install: download `/trkr.apk` from the logged-in site, allow "Install unknown apps" for Chrome, open it.
+
+## Activity detection (0.2.0)
+
+The app listens to Android's Activity Recognition Transition API (Google Play services) for WALKING, RUNNING, ON_BICYCLE and IN_VEHICLE enter/exit events. A finished movement (enter, then exit of the same type) becomes a segment with its start/end location (fused location, rounded to 4 decimals) and step count from Health Connect over the window. Segments queue locally and upload with the next sync (and immediately after an exit when online).
+
+`POST /api/ingest/movement`, header `Authorization: Bearer <TRKR_API_TOKEN>`:
+
+```jsonc
+{
+  "deviceId": "cph2399-7601",
+  "segments": [
+    {
+      "id": "uuid-generated-on-device",
+      "type": "walk",                 // walk | run | ride | vehicle
+      "start": "2026-10-17T07:41:00Z",
+      "end": "2026-10-17T08:03:00Z",
+      "startLoc": { "lat": 51.5321, "lng": -0.1053, "accuracyM": 25 },   // optional
+      "endLoc": { "lat": 51.5079, "lng": -0.0877, "accuracyM": 30 },     // optional
+      "steps": 2410,                  // optional, from Health Connect
+      "confidence": 80                // optional
+    }
+  ]
+}
+```
+
+Server rules (src/lib/tools/movement.ts):
+- Minimum length: walk 10 min, run 5 min, ride 5 min. Vehicle segments are not activities; they are dropped.
+- Places: `home` and `office` (Settings > Places, saved with save_places). A ride or walk that starts within 300 m of one and ends within 300 m of the other is a commute (`isCommute`, title "Commute ride" / "Commute walk"). Other titles: "Walk", "Ride", "Run".
+- Skips anything overlapping an existing activity (watch, Caliber, manual). When a watch activity arrives later and overlaps a phone-detected one, the phone one is removed (the watch has better data).
+- Idempotent on `phone:<id>`, source `phone`.
+
+Bridge additions: `status()` adds `activityGranted`, `backgroundLocationGranted`, `detecting`, `queuedSegments`; new `openActivityPermissions()` walks through Physical activity, then Location, then "Allow all the time".
