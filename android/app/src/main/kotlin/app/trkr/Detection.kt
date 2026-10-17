@@ -89,6 +89,11 @@ object Detection {
     suspend fun register(ctx: Context): Boolean {
         val app = ctx.applicationContext
         val store = MovementStore(app)
+        if (!AppSettings.current(app).detectionEnabled) {
+            // Turned off remotely: make sure nothing stays registered.
+            if (store.registered) unregister(app)
+            return false
+        }
         if (!hasActivityPermission(app)) {
             store.registered = false
             store.registerError = "Physical activity permission is missing."
@@ -116,6 +121,22 @@ object Detection {
         }
     }
 
+    /** Stops transition updates (detection turned off in the remote settings). */
+    suspend fun unregister(ctx: Context) {
+        val app = ctx.applicationContext
+        val store = MovementStore(app)
+        try {
+            ActivityRecognition.getClient(app).removeActivityTransitionUpdates(pendingIntent(app)).awaitResult()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Already gone or Play services busy; the flag below keeps register() from undoing it.
+        }
+        store.registered = false
+        store.registerError = "Detection is turned off in app settings."
+        store.open = null
+    }
+
     private fun expireStale(store: MovementStore, nowMs: Long = System.currentTimeMillis()) {
         val open = store.open
         if (open != null && nowMs - open.startMs > STALE_MS) store.open = null
@@ -126,6 +147,7 @@ object Detection {
     suspend fun handle(ctx: Context, events: List<ActivityTransitionEvent>) = lock.withLock {
         val app = ctx.applicationContext
         val store = MovementStore(app)
+        if (!AppSettings.current(app).detectionEnabled) return@withLock
         for (e in events.sortedBy { it.elapsedRealTimeNanos }) {
             val type = typeName(e.activityType) ?: continue
             val ageMs = ((SystemClock.elapsedRealtimeNanos() - e.elapsedRealTimeNanos) / 1_000_000).coerceAtLeast(0)

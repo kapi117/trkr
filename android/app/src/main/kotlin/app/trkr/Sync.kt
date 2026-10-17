@@ -18,12 +18,21 @@ object Sync {
 
     private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
+    /**
+     * Keeps the periodic worker alive. The interval comes from the remote settings (15..360 min);
+     * the existing work is replaced (UPDATE) only when the interval changed, else left alone (KEEP).
+     */
     fun schedulePeriodic(ctx: Context) {
-        val req = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
+        val app = ctx.applicationContext
+        val minutes = AppSettings.current(app).syncIntervalMinutes.coerceIn(15, 360)
+        val changed = minutes != AppSettings.scheduledInterval(app)
+        val req = PeriodicWorkRequestBuilder<SyncWorker>(minutes.toLong(), TimeUnit.MINUTES)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
             .build()
-        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+        val policy = if (changed) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
+        WorkManager.getInstance(app).enqueueUniquePeriodicWork(PERIODIC, policy, req)
+        if (changed) AppSettings.setScheduledInterval(app, minutes)
     }
 
     fun syncNow(ctx: Context) {

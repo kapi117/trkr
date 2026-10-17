@@ -40,6 +40,7 @@ class BootReceiver : BroadcastReceiver() {
                     Sync.schedulePeriodic(app)
                     if (MovementStore(app).queuedCount() > 0) MovementSync.enqueueUpload(app)
                 }
+                if (action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.cleanupIfCurrent(app)
                 withTimeoutOrNull(8_000) { Detection.register(app) }
             } catch (_: Exception) {
             } finally {

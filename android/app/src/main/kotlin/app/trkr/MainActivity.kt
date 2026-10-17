@@ -96,6 +96,17 @@ class MainActivity : ComponentActivity() {
     private val backgroundLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshDetection() }
 
+    // Notification permission as one step of the detection flow (continues with location afterwards).
+    private var notifAskedThisFlow = false
+    private val notifFlowLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { continueActivityFlow() }
+
+    // Notification permission on its own (the Settings toggle).
+    private val notifLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) openNotificationSettings()
+        }
+
     private var pendingGeo: Pair<String, GeolocationPermissions.Callback>? = null
 
     private val geoLauncher =
@@ -157,10 +168,37 @@ class MainActivity : ComponentActivity() {
         })
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
-        if (webView.url == null) webView.loadUrl(BuildConfig.BASE_URL)
+        val openUrl = openUrlFrom(intent)
+        if (openUrl != null) webView.loadUrl(openUrl) else if (webView.url == null) webView.loadUrl(BuildConfig.BASE_URL)
 
-        // Keep the hourly sync alive across app updates.
-        if (Store(this).token != null) Sync.schedulePeriodic(this)
+        Notifier.ensureChannels(this)
+        if (Store(this).token != null) {
+            // Keep periodic sync alive across app updates, then pick up remote settings and updates.
+            Sync.schedulePeriodic(this)
+            val app = applicationContext
+            Hc.scope.launch {
+                try {
+                    AppSettings.refresh(app)
+                    Updater.cleanupIfCurrent(app)
+                    Updater.autoUpdate(app, throttled = true)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openUrlFrom(intent)?.let { webView.loadUrl(it) }
+    }
+
+    /** Notification actions pass a path on the trkr origin. Anything else is ignored. */
+    private fun openUrlFrom(intent: Intent?): String? {
+        val path = intent?.getStringExtra(Notifier.EXTRA_OPEN_PATH) ?: return null
+        if (!path.startsWith("/") || path.startsWith("//")) return null
+        intent.removeExtra(Notifier.EXTRA_OPEN_PATH)
+        return BuildConfig.BASE_URL + path
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -342,7 +380,43 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Bridge entry: walks Physical activity, then Location, then "Allow all the time". */
-    fun startActivityPermissionFlow() = continueActivityFlow()
+    fun startActivityPermissionFlow() {
+        notifAskedThisFlow = false
+        continueActivityFlow()
+    }
+
+    /** Bridge entry for the notifications toggle. */
+    fun requestNotifications() {
+        if (Notifier.canNotify(this)) {
+            Toast.makeText(this, "Notifications are on.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !Notifier.hasPermission(this)
+        if (canAsk && (!Notifier.askedPermission(this) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            Notifier.setAskedPermission(this)
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openNotificationSettings()
+        }
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            startActivity(Notifier.notificationSettingsIntent(this))
+        } catch (_: Exception) {
+            openAppSettings()
+        }
+    }
+
+    /** "Install unknown apps" for trkr, needed once before it can update itself. */
+    fun openInstallPermission() {
+        try {
+            startActivity(Notifier.installPermissionIntent(this))
+            Toast.makeText(this, "Allow trkr to install updates, then tap Update again.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            openAppSettings()
+        }
+    }
 
     private fun continueActivityFlow() {
         if (!Detection.hasActivityPermission(this)) {
@@ -350,6 +424,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         refreshDetection()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifAskedThisFlow && !Notifier.hasPermission(this)) {
+            notifAskedThisFlow = true
+            Notifier.setAskedPermission(this)
+            notifFlowLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
         if (!Detection.hasLocationPermission(this)) {
             locationLauncher.launch(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
@@ -410,6 +490,11 @@ class MainActivity : ComponentActivity() {
         Hc.scope.launch { Hc.refreshGranted(applicationContext) }
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppState.foreground = true
+    }
+
     override fun onResume() {
         super.onResume()
         webView.onResume()
@@ -424,6 +509,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        AppState.foreground = false
         CookieManager.getInstance().flush()
         super.onStop()
     }

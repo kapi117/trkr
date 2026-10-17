@@ -38,18 +38,24 @@ object MovementSync {
         val store = Store(ctx)
         val token = store.token ?: return
         val movement = MovementStore(ctx)
-        val queue = movement.queue()
-        for (batch in queue.chunked(BATCH)) {
+        val settings = AppSettings.current(ctx)
+        val notify = settings.notifyDetected
+        // Segments shorter than the remote minimums would be dropped by the server anyway.
+        val (keep, tooShort) = movement.queue().partition { wantedByRules(it, settings) }
+        if (tooShort.isNotEmpty()) movement.remove(tooShort.map { it.optString("id") })
+        for (batch in keep.chunked(BATCH)) {
             try {
-                post(token, store.deviceId, batch)
+                val body = post(token, store.deviceId, batch)
                 movement.remove(batch.map { it.optString("id") })
+                if (notify) announce(ctx, body)
             } catch (e: ServerException) {
                 // A rejected batch must not block the rest: retry its segments one by one.
                 if (e.code in listOf(400, 413, 422) && batch.size > 1) {
                     for (one in batch) {
                         try {
-                            post(token, store.deviceId, listOf(one))
+                            val body = post(token, store.deviceId, listOf(one))
                             movement.remove(listOf(one.optString("id")))
+                            if (notify) announce(ctx, body)
                         } catch (_: ServerException) {
                             // Stays queued and ages out after 14 days.
                         }
@@ -63,7 +69,37 @@ object MovementSync {
         }
     }
 
-    private fun post(token: String, deviceId: String, segments: List<JSONObject>) {
+    private fun wantedByRules(seg: JSONObject, s: AppSettingsData): Boolean {
+        val min = when (seg.optString("type")) {
+            "walk" -> s.minWalkMinutes
+            "ride" -> s.minRideMinutes
+            else -> return true
+        }
+        return try {
+            val ms = java.time.Instant.parse(seg.optString("end")).toEpochMilli() -
+                java.time.Instant.parse(seg.optString("start")).toEpochMilli()
+            ms >= min * 60_000L
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    /** One notification per newly inserted item of the movement response. */
+    private fun announce(ctx: Context, body: String) {
+        try {
+            val items = Http.unwrap(JSONObject(body), "items").optJSONArray("items") ?: return
+            for (i in 0 until items.length()) {
+                val it = items.optJSONObject(i) ?: continue
+                val id = it.opt("activityId")?.toString()?.takeIf { v -> v.isNotBlank() && v != "null" } ?: continue
+                Notifier.detected(ctx, id, it.optString("title", "Activity"), it.optInt("minutes"))
+            }
+        } catch (_: Exception) {
+            // A notification must never fail the upload.
+        }
+    }
+
+    /** Returns the response body. */
+    private fun post(token: String, deviceId: String, segments: List<JSONObject>): String {
         val body = JSONObject().put("deviceId", deviceId).put("segments", JSONArray(segments)).toString()
         val conn = URL(BuildConfig.BASE_URL + "/api/ingest/movement").openConnection() as HttpURLConnection
         try {
@@ -81,7 +117,7 @@ object MovementSync {
                 val msg = (conn.errorStream ?: conn.inputStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
                 throw ServerException(code, "Server answered $code ${msg.take(160)}".trim())
             }
-            conn.inputStream.close()
+            return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }

@@ -1,15 +1,14 @@
 # trkr Android
 
-A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync and (0.2.0) automatic activity detection. Spec and ingest contract: `docs/ANDROID.md`.
+A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings. Spec and ingest contract: `docs/ANDROID.md`.
 
-## Build
+## Build and release
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
-cd android
-./gradlew assembleRelease
-cp app/build/outputs/apk/release/app-release.apk ../public/trkr.apk
+android/scripts/release.sh "What changed in this version"
 ```
+
+The script builds `assembleRelease` (JDK 17 and the Android SDK are found at the Homebrew paths, override with `JAVA_HOME` and `ANDROID_HOME`), checks that the signing certificate is the expected one and matches the current `public/trkr.apk`, copies the APK to `public/trkr.apk`, and rewrites `src/lib/app-version.ts` (version from `app/build.gradle.kts`, the notes argument, sha256, size). Then commit and deploy the site. Phones update themselves.
 
 `public/trkr.apk` is committed and served behind the site login. Toolchain: Gradle 8.11.1 (wrapper), AGP 8.9.1, Kotlin 2.0.21, JDK 17.
 
@@ -28,7 +27,7 @@ The keystore and properties file are gitignored. The passwords are also in `.env
 
 ## Bump the version
 
-In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`. Rebuild, copy the APK to `public/trkr.apk`, deploy the site. The app installs over the old one.
+In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`, then run `android/scripts/release.sh "notes"` (see above). The app installs over the old one.
 
 ## How sync works
 
@@ -47,6 +46,13 @@ In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`. Reb
 - Bridge: `openActivityPermissions()` walks Physical activity, Location, then a short explanation and "Allow all the time". `openBatterySettings()` asks for the battery optimisation exemption (fallback: app details). `status()` adds `activityGranted`, `locationGranted`, `backgroundLocationGranted`, `detecting`, `queuedSegments`, `lastSegment` and `batteryUnrestricted`.
 - The WebView grants geolocation to the trkr origin once the runtime location permission is held, so Settings > Places can set Home and Office.
 - Play services pulls in an old Fragment that fails the ActivityResult lint check, so `androidx.fragment` is pinned.
+
+## Updates, notifications, remote settings (0.3.0)
+
+- `Updater` calls `GET /api/app/latest` (Bearer) and compares `versionCode` with `BuildConfig.VERSION_CODE`. A newer build is downloaded from `/trkr.apk` with the same Bearer header (OkHttp, streamed to `cacheDir/update`), checked against the sha256, and installed through a `PackageInstaller` session (`USER_ACTION_NOT_REQUIRED` on Android 12+). `InstallReceiver` gets the status: when Android wants a tap it shows the confirmation if the app is open, otherwise a notification "trkr X ready, tap to update". It checks on app start (at most every 30 min) and in every `SyncWorker` run, only when the remote `autoUpdate` is true. Needs "Install unknown apps" for trkr once (`REQUEST_INSTALL_PACKAGES`); the Settings Update button and the notification open that screen when it is off.
+- After a movement upload, each newly inserted item in the response `items` becomes a notification "Commute ride, 22 min, logged" (channel "Detected activity") with Undo (a Worker calls `delete_activity`, then the text becomes "Removed") and Open (the app at `/log`). Channel "Updates" carries update notifications. `POST_NOTIFICATIONS` is requested as a step of `openActivityPermissions()` and by `openNotificationPermission()`.
+- `AppSettings` fetches `GET /api/app/settings` at the start of every sync and at app start, caches it in prefs and applies it: `detectionEnabled` (unregisters or registers transitions), `syncIntervalMinutes` (clamped 15..360, the periodic work is replaced with `UPDATE` only when it changed), `minWalkMinutes` and `minRideMinutes` (segments below them are dropped before upload), `notifyDetected`, `autoUpdate`.
+- Bridge additions: `status()` adds `updateAvailable` (`{versionName, notes}` or null), `canInstallPackages`, `updating`, `updateError`, `notificationsGranted` and `settings`; new `checkForUpdate()`, `installUpdate()` and `openNotificationPermission()`.
 
 ## Phone setup
 

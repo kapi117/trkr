@@ -22,8 +22,8 @@ android {
         applicationId = "app.trkr"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         buildConfigField("String", "BASE_URL", "\"https://trkr-sable.vercel.app\"")
     }
 
@@ -68,6 +68,7 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.security:security-crypto:1.1.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     // Play services pulls in an old Fragment; ActivityResult needs 1.3.0 or newer.
     implementation("androidx.fragment:fragment:1.8.5")

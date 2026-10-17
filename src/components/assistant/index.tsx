@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type FileUIPart, type UIMessage } from "ai";
 import { ImagePlus, Image as ImageIcon, Loader2, Mic, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
-import { Button, Card, Chip, cn } from "@/components/ui";
+import { Button, Card, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { IMAGE_PLACEHOLDER, MAX_IMAGES, imagesForLastTurnOnly, stripImages } from "@/lib/assistant/images";
 import { receiptFor, type Receipt } from "@/lib/assistant/receipts";
@@ -30,11 +30,6 @@ export const DATA_CHANGED_EVENT = "trkr:data-changed";
 
 const STORAGE_KEY = "trkr-assistant-v1";
 const AUTO_SEND_MS = 1500;
-const SUGGESTIONS = [
-  { label: "Log a meal", fill: "Lunch was " },
-  { label: "How did I sleep this week?", send: "How did I sleep this week?" },
-  { label: "Generate a 45 min pull workout", send: "Generate a 45 min pull workout" },
-];
 
 type PendingImage = { id: string; url: string };
 
@@ -153,7 +148,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
   const [transcribing, setTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [undo, setUndo] = useState<Record<string, UndoStatus>>({});
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const loaded = useRef(false);
   const prevStatus = useRef(status);
 
@@ -301,8 +296,12 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
   const serverError = errorText(error);
   const notConfigured = !!serverError && /not configured/i.test(serverError);
 
+  // With no conversation yet, the composer stands alone instead of sitting in a card
+  const bare = visible.length === 0 && !serverError;
+  const Shell = bare ? "section" : Card;
+
   return (
-    <Card className={cn("flex flex-col gap-4", compact && "p-4", className)} aria-label="Assistant">
+    <Shell className={cn("flex flex-col gap-4", !bare && compact && "p-4", className)} aria-label="Assistant">
       {visible.length > 0 ? (
         <div className="flex flex-col gap-4" aria-live="polite">
           {visible.map((m) =>
@@ -359,25 +358,6 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
         </div>
       ) : null}
 
-      {messages.length === 0 && !busy ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Suggestions">
-          {(compact ? SUGGESTIONS.slice(0, 2) : SUGGESTIONS).map((s) => (
-            <Chip
-              key={s.label}
-              onClick={() => {
-                if ("send" in s && s.send) send(s.send);
-                else {
-                  setInput(s.fill ?? "");
-                  inputRef.current?.focus();
-                }
-              }}
-            >
-              {s.label}
-            </Chip>
-          ))}
-        </div>
-      ) : null}
-
       <form onSubmit={onSubmit} className="flex flex-col gap-2">
         <label htmlFor="assistant-input" className="sr-only">
           Tell trkr what you did, ate, or how you slept
@@ -413,20 +393,30 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
             ))}
           </ul>
         ) : null}
-        <div className="flex items-center gap-2">
-          <input
+        <div className="rounded-card border-2 border-line bg-surface shadow-nb transition-shadow duration-150 focus-within:shadow-[0_0_0_3px_var(--canvas),0_0_0_6px_var(--focus)]">
+          <textarea
             ref={inputRef}
             id="assistant-input"
             value={input}
+            rows={2}
             onChange={(e) => {
               setInput(e.target.value);
               if (pending) setPending(false);
+              // Grow with the text, up to about six lines
+              e.target.style.height = "auto";
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 168)}px`;
             }}
-            placeholder="Tell trkr what you did, ate, or how you slept"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            placeholder="What did you do, eat, or how did you sleep?"
             enterKeyHint="send"
             autoComplete="off"
             disabled={recording || transcribing}
-            className="min-h-14 min-w-0 flex-1 self-stretch rounded-md border-2 border-line bg-surface px-4 text-base text-ink shadow-nb-sm transition-shadow duration-150 placeholder:text-ink-muted focus-visible:shadow-[0_0_0_3px_var(--canvas),0_0_0_6px_var(--focus)] focus-visible:outline-none disabled:opacity-60"
+            className="block max-h-42 min-h-16 w-full resize-none bg-transparent px-4 pt-3.5 text-base leading-snug text-ink placeholder:text-ink-muted focus-visible:outline-none! disabled:opacity-60"
           />
           <input
             ref={fileRef}
@@ -438,41 +428,41 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
             aria-hidden
             tabIndex={-1}
           />
-          <Button
-            variant="secondary"
-            size="icon"
-            className="shrink-0"
-            onClick={() => fileRef.current?.click()}
-            disabled={busy || recording || transcribing || preparing > 0 || images.length >= MAX_IMAGES}
-            aria-label="Attach images"
-          >
-            <ImagePlus className="size-5" aria-hidden />
-          </Button>
-          {recorder.supported ? (
+          <div className="flex items-center gap-1 px-2 pb-2">
             <Button
-              variant={recording ? "danger" : "secondary"}
+              variant="ghost"
               size="icon"
-              className="shrink-0"
-              onClick={() => (recording ? recorder.stop() : void recorder.start())}
-              disabled={transcribing || busy}
-              aria-label={recording ? "Stop recording" : "Record by voice"}
-              aria-pressed={recording}
+              onClick={() => fileRef.current?.click()}
+              disabled={busy || recording || transcribing || preparing > 0 || images.length >= MAX_IMAGES}
+              aria-label="Attach images"
             >
-              {transcribing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : recording ? <Square className="size-5" aria-hidden /> : <Mic className="size-5" aria-hidden />}
+              <ImagePlus className="size-5" aria-hidden />
             </Button>
-          ) : null}
-          <Button
-            type="submit"
-            size="icon"
-            className="size-14 shrink-0"
-            disabled={(!input.trim() && !images.length) || busy || recording || transcribing || preparing > 0}
-            aria-label="Send"
-          >
-            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <SendHorizontal className="size-5" aria-hidden />}
-          </Button>
+            {recorder.supported ? (
+              <Button
+                variant={recording ? "danger" : "ghost"}
+                size="icon"
+                onClick={() => (recording ? recorder.stop() : void recorder.start())}
+                disabled={transcribing || busy}
+                aria-label={recording ? "Stop recording" : "Record by voice"}
+                aria-pressed={recording}
+              >
+                {transcribing ? <Loader2 className="size-5 animate-spin" aria-hidden /> : recording ? <Square className="size-5" aria-hidden /> : <Mic className="size-5" aria-hidden />}
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              size="icon"
+              className="ml-auto"
+              disabled={(!input.trim() && !images.length) || busy || recording || transcribing || preparing > 0}
+              aria-label="Send"
+            >
+              {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <SendHorizontal className="size-5" aria-hidden />}
+            </Button>
+          </div>
         </div>
 
-        <div className="min-h-5 text-sm" aria-live="polite">
+        <div className="text-sm empty:hidden" aria-live="polite">
           {recording ? (
             <p className="flex items-center gap-2 font-bold">
               <span className="size-2.5 rounded-full bg-danger-fill ring-2 ring-line" aria-hidden />
@@ -518,6 +508,6 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
           </button>
         </div>
       ) : null}
-    </Card>
+    </Shell>
   );
 }

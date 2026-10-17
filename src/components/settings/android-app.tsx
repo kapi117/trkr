@@ -1,8 +1,9 @@
 "use client";
 
-import { BatteryCharging, Download, HeartPulse, Navigation, RefreshCw, Smartphone } from "lucide-react";
+import { BatteryCharging, Bell, Download, HeartPulse, Navigation, RefreshCw, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Card, Chip } from "@/components/ui";
+import { callTool } from "@/lib/api-client";
 
 type BridgeStatus = {
   connected: boolean;
@@ -21,6 +22,12 @@ type BridgeStatus = {
   queuedSegments?: number;
   lastSegment?: { type: string; end: string | null } | null;
   batteryUnrestricted?: boolean;
+  // Added in 0.3.0; absent on older builds.
+  updateAvailable?: { versionName: string; notes: string } | null;
+  canInstallPackages?: boolean;
+  updating?: boolean;
+  updateError?: string | null;
+  notificationsGranted?: boolean;
 };
 
 type Bridge = {
@@ -30,6 +37,9 @@ type Bridge = {
   openHealthPermissions(): void;
   openActivityPermissions?(): void;
   openBatterySettings?(): void;
+  checkForUpdate?(): void;
+  installUpdate?(): void;
+  openNotificationPermission?(): void;
 };
 
 declare global {
@@ -81,6 +91,7 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
   const mode = inApp === null ? "checking" : inApp ? "app" : "browser";
   const [status, setStatus] = useState<BridgeStatus | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [notifyDetected, setNotifyDetected] = useState<boolean | null>(null);
 
   const refresh = useCallback(() => {
     if (!window.TrkrAndroid) return;
@@ -98,6 +109,40 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
       window.clearInterval(id);
     };
   }, [inApp, refresh]);
+
+  // Look for a newer build once when Settings opens, and read the server-side notification setting.
+  useEffect(() => {
+    if (!inApp) return;
+    window.TrkrAndroid?.checkForUpdate?.();
+    let cancelled = false;
+    callTool<{ notifyDetected?: boolean }>("get_app_settings", {})
+      .then((s) => {
+        if (!cancelled) setNotifyDetected(Boolean(s.notifyDetected));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [inApp]);
+
+  async function toggleNotify() {
+    const next = !notifyDetected;
+    setNotifyDetected(next);
+    try {
+      await callTool("save_app_settings", { notifyDetected: next });
+      if (next && status && status.notificationsGranted === false) window.TrkrAndroid?.openNotificationPermission?.();
+      setNote(null);
+    } catch (e) {
+      setNotifyDetected(!next);
+      setNote(e instanceof Error ? e.message : "Could not save the setting.");
+    }
+  }
+
+  function update() {
+    window.TrkrAndroid?.installUpdate?.();
+    setNote("Downloading the update. Android may ask you to confirm.");
+    window.setTimeout(refresh, 600);
+  }
 
   function connect() {
     if (!apiToken) {
@@ -171,6 +216,34 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
                 {status.lastResult ? <p className="text-sm text-ink-muted">{status.lastResult}</p> : null}
                 <p className="text-sm text-ink-muted">App version {status.version}</p>
               </div>
+              {window.TrkrAndroid?.installUpdate ? (
+                <ul className="flex flex-col">
+                  <Line
+                    ok={!status.updateAvailable}
+                    label="Update"
+                    value={status.updateAvailable ? `${status.updateAvailable.versionName} available` : "Up to date"}
+                  />
+                </ul>
+              ) : null}
+              {status.updateAvailable ? (
+                <div className="flex flex-col gap-2">
+                  {status.updateAvailable.notes ? (
+                    <p className="text-sm text-ink-muted">{status.updateAvailable.notes}</p>
+                  ) : null}
+                  {status.canInstallPackages === false ? (
+                    <p className="text-sm text-ink-muted">
+                      Android needs your OK once: Update opens the setting, allow it, then tap Update again.
+                    </p>
+                  ) : null}
+                  {status.updateError ? <p className="text-sm text-ink-muted">{status.updateError}</p> : null}
+                  <div>
+                    <Button onClick={update} disabled={status.updating}>
+                      <Download className="size-5" aria-hidden />
+                      {status.updating ? "Updating" : `Update to ${status.updateAvailable.versionName}`}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </>
           ) : (
             <p className="text-ink-muted">Reading app status.</p>
@@ -251,6 +324,34 @@ export function AndroidApp({ apiToken }: { apiToken?: string }) {
                 Battery: allow background
               </Button>
             </div>
+            {status && window.TrkrAndroid?.openNotificationPermission ? (
+              <ul className="flex flex-col">
+                <Line
+                  ok={Boolean(status.notificationsGranted)}
+                  label="Notification permission"
+                  value={status.notificationsGranted ? "Allowed" : "Not allowed"}
+                />
+              </ul>
+            ) : null}
+            {window.TrkrAndroid?.openNotificationPermission ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant={notifyDetected ? "secondary" : "primary"}
+                  onClick={toggleNotify}
+                  disabled={notifyDetected === null}
+                  role="switch"
+                  aria-checked={Boolean(notifyDetected)}
+                >
+                  <Bell className="size-5" aria-hidden />
+                  Notifications for detected activity: {notifyDetected === null ? "..." : notifyDetected ? "On" : "Off"}
+                </Button>
+                {status && !status.notificationsGranted ? (
+                  <Button variant="secondary" onClick={() => window.TrkrAndroid?.openNotificationPermission?.()}>
+                    Allow notifications
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             <p className="text-sm text-ink-muted">
               On OnePlus and Oppo phones, allowing background battery use keeps detection running with the screen off.
             </p>

@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -74,6 +75,16 @@ class TrkrBridge(
             )
             .put("batteryUnrestricted", batteryUnrestricted())
             .put("version", BuildConfig.VERSION_NAME)
+            .put(
+                "updateAvailable",
+                Updater.available(activity)?.let { JSONObject().put("versionName", it.versionName).put("notes", it.notes) }
+                    ?: JSONObject.NULL,
+            )
+            .put("canInstallPackages", Updater.canInstall(activity))
+            .put("updating", Updater.updating(activity))
+            .put("updateError", Updater.lastError(activity) ?: JSONObject.NULL)
+            .put("notificationsGranted", Notifier.canNotify(activity))
+            .put("settings", AppSettings.current(activity).toJson())
             .toString()
     }
 
@@ -100,6 +111,40 @@ class TrkrBridge(
     fun openBatterySettings() {
         if (!trusted()) return
         main.post { activity.openBatterySettings() }
+    }
+
+    /** Asks the server for a newer build; the result shows up in status().updateAvailable. */
+    @JavascriptInterface
+    fun checkForUpdate() {
+        if (!trusted()) return
+        if (Store(activity).token == null) return
+        Hc.scope.launch {
+            try {
+                Updater.check(activity.applicationContext)
+            } catch (_: Exception) {
+                // Offline or server error: status() keeps whatever was cached.
+            }
+        }
+    }
+
+    /** Downloads, verifies and installs the available update. Guides to the unknown-sources setting first if needed. */
+    @JavascriptInterface
+    fun installUpdate() {
+        if (!trusted()) return
+        val info = Updater.available(activity) ?: return
+        if (!Updater.canInstall(activity)) {
+            main.post { activity.openInstallPermission() }
+            return
+        }
+        if (Updater.updating(activity)) return
+        Hc.scope.launch { Updater.downloadAndInstall(activity.applicationContext, info) }
+    }
+
+    /** Android 13+ notification permission prompt, or the system notification settings when it cannot be shown. */
+    @JavascriptInterface
+    fun openNotificationPermission() {
+        if (!trusted()) return
+        main.post { activity.requestNotifications() }
     }
 
     private fun batteryUnrestricted(): Boolean =

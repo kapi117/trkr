@@ -44,12 +44,30 @@ import kotlin.reflect.KClass
 
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
-    override suspend fun doWork(): Result = lock.withLock { run() }
+    override suspend fun doWork(): Result = lock.withLock {
+        val result = run()
+        // Last, because a silent install can restart the app.
+        try {
+            Updater.autoUpdate(applicationContext, throttled = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+        result
+    }
 
     private suspend fun run(): Result {
         val ctx = applicationContext
         val store = Store(ctx)
         val token = store.token ?: return Result.success()
+
+        // Remote settings first: they decide detection, intervals, filters and notifications.
+        try {
+            AppSettings.refresh(ctx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
 
         // Activity detection rides on the hourly run: register again (cheap) and flush queued segments.
         try {
