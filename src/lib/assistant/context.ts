@@ -121,7 +121,9 @@ async function dailyContext() {
   if (dozen) {
     const cats = arr(dozen.categories).map((c) => `${c.key} ${c.servings}/${c.target}`);
     lines.push(`Daily Dozen so far (servings/target): ${cats.join(", ")}. Overall ${dozen.pct}%.`);
-    lines.push(`Protein so far: ${Math.round(num(dozen.proteinG) ?? 0)} g of a ~135 g/day target.`);
+    const proteinGoal = goals?.find((g) => (g.goal as Row).metric === "protein_avg_g");
+    const proteinTarget = num(proteinGoal?.target) ?? 110;
+    lines.push(`Protein so far: ${Math.round(num(dozen.proteinG) ?? 0)} g of a ~${proteinTarget} g/day target.`);
   }
   if (supps?.length) {
     lines.push(`Daily supplements: ${supps.map((x) => [x.name, x.dose != null ? `${x.dose}${x.unit ?? ""}` : null, x.timing].filter(Boolean).join(" ")).join("; ")}.`);

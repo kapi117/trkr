@@ -62,12 +62,12 @@
   {
     "title": "Protein",
     "metric": "protein_avg_g",
-    "target": 135,
+    "target": 110,
     "unit": "g/day",
     "period": "week",
     "direction": "at_least",
     "filter": {},
-    "why": "About 1.8 g/kg assuming ~75 kg bodyweight (rescale to your real weight). Above ~1.6 g/kg gains plateau on average (Morton 2018), and plant proteins sit toward the upper band to offset lower leucine and digestibility."
+    "why": "About 1.8 g/kg at 60 kg bodyweight (rescale if your weight changes). Above ~1.6 g/kg gains plateau on average (Morton 2018), and plant proteins sit toward the upper band to offset lower leucine and digestibility."
   },
   {
     "title": "Resting heart rate",
