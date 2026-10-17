@@ -389,3 +389,28 @@ export const reminders = pgTable("reminders", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// ---------- Day planner ----------
+
+// A freeform, ordered list for one day ("office, pick up kit, run to gym, sauna...").
+export const dayTasks = pgTable(
+  "day_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    date: date("date").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    title: text("title").notNull(),
+    notes: text("notes"),
+    time: text("time"), // optional "19:00"
+    // What it is: an activity type (run, strength, ride, walk...) ticks itself off when that
+    // activity is logged; a tracker ("tracker:sauna") logs an entry when checked; else a plain task
+    kind: text("kind"),
+    templateId: uuid("template_id"),
+    done: boolean("done").notNull().default(false),
+    doneAt: ts("done_at"),
+    source: sourceEnum("source").notNull().default("manual"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("day_tasks_date_idx").on(t.date, t.sortOrder)],
+);

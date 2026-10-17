@@ -85,13 +85,20 @@ async function dailyContext() {
       return null;
     }
   };
-  const [dozen, plan, supps, goals] = await Promise.all([
+  const [dozen, plan, supps, goals, dayPlan] = await Promise.all([
     safe(() => runTool("daily_dozen", {}, ctx) as Promise<Row>),
     safe(() => runTool("get_week_plan", {}, ctx) as Promise<Row>),
     safe(() => runTool("list_supplements", { activeOnly: true }, ctx) as Promise<Row[]>),
     safe(() => runTool("list_goals", {}, ctx) as Promise<Row[]>),
+    safe(() => runTool("get_day_plan", {}, ctx) as Promise<Row>),
   ]);
   const lines: string[] = [];
+  const tasks = arr(dayPlan?.tasks);
+  if (tasks.length) {
+    lines.push(
+      `His day plan (get_day_plan ids): ${tasks.map((t) => `${t.done || t.autoDone ? "[x]" : "[ ]"} ${t.title}${t.time ? ` at ${t.time}` : ""} (id ${t.id})`).join("; ")}`,
+    );
+  }
   const today = arr(plan?.days).find((d) => d.isToday);
   if (today) {
     const items = arr(today.items).map((i) => `${i.title} (${i.type}, ${i.minutes ?? "?"} min${i.done ? ", done" : ""})`);

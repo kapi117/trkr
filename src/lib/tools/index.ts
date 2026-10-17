@@ -15,6 +15,7 @@ import movement from "./movement";
 import appSettings from "./app-settings";
 import trackers from "./trackers";
 import reminders from "./reminders";
+import dayplan from "./dayplan";
 import brief from "./brief";
 
 // Every tool module default-exports an array of tools. Register new modules here.
@@ -35,6 +36,7 @@ export const tools: Tool[] = [
   ...appSettings,
   ...trackers,
   ...reminders,
+  ...dayplan,
   ...brief,
 ] as Tool[];
 
