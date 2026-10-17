@@ -12,7 +12,14 @@ export function ThemeController() {
     const onVisible = () => document.visibilityState === "visible" && apply();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener(THEME_EVENT, apply);
+    // On "system", follow the OS appearance as it changes.
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onScheme = () => {
+      if (readThemePref() === "system") apply();
+    };
+    mq.addEventListener("change", onScheme);
     return () => {
+      mq.removeEventListener("change", onScheme);
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener(THEME_EVENT, apply);

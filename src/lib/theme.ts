@@ -40,6 +40,8 @@ export function readThemePref(): ThemePref {
   }
 }
 
+type AndroidBridge = { setTheme?: (theme: "light" | "dark") => void };
+
 /** Apply a preference to <html> and the browser chrome colour. */
 export function applyTheme(pref: ThemePref) {
   const t = resolveTheme(pref, new Date());
@@ -47,6 +49,11 @@ export function applyTheme(pref: ThemePref) {
   if (t) root.setAttribute("data-theme", t);
   else root.removeAttribute("data-theme");
   const dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  try {
+    (window as unknown as { TrkrAndroid?: AndroidBridge }).TrkrAndroid?.setTheme?.(dark ? "dark" : "light");
+  } catch {
+    /* the native bridge is optional */
+  }
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     if (t) m.setAttribute("content", dark ? "#151411" : "#f0eee9");
   });

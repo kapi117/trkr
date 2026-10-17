@@ -273,6 +273,29 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
   const recorder = useRecorder(transcribe, setVoiceError);
   const recording = recorder.state === "recording";
 
+  // ?compose=1 focuses the composer, ?voice=1 also starts recording (the browser may refuse
+  // without a tap, in which case it just stays focused). The param is removed afterwards.
+  const startRef = useRef(recorder.start);
+  useEffect(() => {
+    startRef.current = recorder.start;
+  });
+  const composeHandled = useRef(false);
+  useEffect(() => {
+    if (composeHandled.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const compose = params.get("compose") === "1";
+    const voice = params.get("voice") === "1";
+    if (!compose && !voice) return;
+    composeHandled.current = true;
+    inputRef.current?.focus();
+    const canRecord = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+    if (voice && canRecord) void startRef.current();
+    params.delete("compose");
+    params.delete("voice");
+    const rest = params.toString();
+    router.replace(`${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`, { scroll: false });
+  }, [router]);
+
   const onUndo = useCallback(async (callId: string, spec: { tool: string; id: string }) => {
     setUndo((u) => ({ ...u, [callId]: "working" }));
     try {

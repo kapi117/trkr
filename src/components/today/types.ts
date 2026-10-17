@@ -167,3 +167,33 @@ export type DayTask = {
   done: boolean;
   autoDone: boolean;
 };
+
+export type WeatherHour = {
+  /** Local "YYYY-MM-DDTHH:MM". */
+  time: string;
+  temperatureC: number;
+  rainChancePct: number | null;
+  rainMm: number | null;
+  condition: string;
+  windKmh: number;
+};
+
+export type WeatherDay = {
+  date: string;
+  condition: string;
+  minC: number;
+  maxC: number;
+  rainMm: number | null;
+  rainChancePct: number | null;
+  windMaxKmh: number;
+  uvMax: number | null;
+  sunrise: string;
+  sunset: string;
+};
+
+export type Weather = {
+  location: string;
+  current: { temperatureC: number; feelsLikeC: number; condition: string; windKmh: number };
+  days: WeatherDay[];
+  hourly: WeatherHour[];
+};

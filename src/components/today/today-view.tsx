@@ -17,6 +17,7 @@ import { BriefCard } from "./brief-card";
 import { DayPlanCard } from "./day-plan-card";
 import { DozenCompact } from "./dozen-compact";
 import { TrackersCard } from "./trackers-card";
+import { useWeather, WeatherStrip } from "./weather-strip";
 import { templatePreviewHref } from "@/components/train/links";
 import { loadToday, type TodayData } from "./load";
 import type { DozenDay, GoalProgress, PlanItem } from "./types";
@@ -34,6 +35,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
   const [startError, setStartError] = useState<string | null>(null);
   const alive = useRef(true);
   const router = useRouter();
+  const weather = useWeather();
   const today = data.day.date;
 
   /** Start (or resume) the linked template and open the session. Train handles resume. */
@@ -99,10 +101,11 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
 
   return (
     <>
-      <PageHeader title="Today" description={formatLongDate(today)} />
+      <PageHeader title="Today" description={formatLongDate(today)} className="pb-4" />
+      <WeatherStrip state={weather.state} loading={weather.loading} tz={tz} />
       <AssistantSlot />
       <DayPlanCard tasks={data.dayTasks} onChanged={() => void refresh()} />
-      <BriefCard version={data} onSleepLogged={() => void refresh()} />
+      <BriefCard version={data} weather={weather.state} tz={tz} onSleepLogged={() => void refresh()} />
 
       <div className="mt-8 grid gap-8 md:grid-cols-[3fr_2fr] md:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
