@@ -3,381 +3,1121 @@
   "curated": {
     "Barbell_Squat": {
       "purpose": "The classic bilateral squat. Builds leg and trunk strength and bone loading, which protects mobility and independence as you age.",
-      "cues": ["Brace your trunk before you descend", "Knees track over toes, chest stays proud", "Drive the floor away through mid-foot"],
-      "tags": ["squat", "lower", "longevity", "running", "staple"]
+      "cues": [
+        "Brace your trunk before you descend",
+        "Knees track over toes, chest stays proud",
+        "Drive the floor away through mid-foot"
+      ],
+      "tags": [
+        "squat",
+        "lower",
+        "longevity",
+        "running",
+        "staple"
+      ]
     },
     "Goblet_Squat": {
       "purpose": "A beginner-friendly squat that keeps the torso upright and teaches depth with load. Good for ankle and hip mobility and as a warm-up for heavier squats.",
-      "cues": ["Hold the weight tight to your chest", "Sit between your hips, elbows inside knees", "Keep heels down"],
-      "tags": ["squat", "lower", "longevity", "mobility", "staple"]
+      "cues": [
+        "Hold the weight tight to your chest",
+        "Sit between your hips, elbows inside knees",
+        "Keep heels down"
+      ],
+      "tags": [
+        "squat",
+        "lower",
+        "longevity",
+        "mobility",
+        "staple"
+      ]
     },
     "Front_Barbell_Squat": {
       "purpose": "A quad and upper-back heavy squat that demands an upright trunk. Carries over to climbing high-steps and rock-overs.",
-      "cues": ["Elbows high so the bar stays on your shoulders", "Stay tall through the whole rep", "Control the descent"],
-      "tags": ["squat", "lower", "climbing"]
+      "cues": [
+        "Elbows high so the bar stays on your shoulders",
+        "Stay tall through the whole rep",
+        "Control the descent"
+      ],
+      "tags": [
+        "squat",
+        "lower",
+        "climbing"
+      ]
     },
     "Bodyweight_Squat": {
       "purpose": "The no-equipment squat. Keeps hip, knee and ankle range of motion healthy and works as a warm-up or travel workout.",
-      "cues": ["Feet shoulder width, toes slightly out", "Sit down and back", "Stand tall at the top"],
-      "tags": ["squat", "lower", "mobility", "longevity"]
+      "cues": [
+        "Feet shoulder width, toes slightly out",
+        "Sit down and back",
+        "Stand tall at the top"
+      ],
+      "tags": [
+        "squat",
+        "lower",
+        "mobility",
+        "longevity"
+      ]
     },
     "Barbell_Deadlift": {
       "purpose": "The foundational hinge. Builds the posterior chain, grip and whole-body strength, and teaches safe lifting from the floor for life.",
-      "cues": ["Bar over mid-foot, lats tight", "Push the floor away, do not yank", "Lock out with glutes, not a lean back"],
-      "tags": ["hinge", "lower", "grip", "longevity", "staple"]
+      "cues": [
+        "Bar over mid-foot, lats tight",
+        "Push the floor away, do not yank",
+        "Lock out with glutes, not a lean back"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "grip",
+        "longevity",
+        "staple"
+      ]
     },
     "Romanian_Deadlift": {
       "purpose": "A hamstring and glute lengthening hinge. Strengthens the backs of the legs that protect knees and hamstrings in running and climbing.",
-      "cues": ["Soft knees, push hips straight back", "Bar slides down the thighs", "Stop when hamstrings are loaded, spine neutral"],
-      "tags": ["hinge", "lower", "running", "longevity", "staple"]
+      "cues": [
+        "Soft knees, push hips straight back",
+        "Bar slides down the thighs",
+        "Stop when hamstrings are loaded, spine neutral"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity",
+        "staple"
+      ]
     },
     "Trap_Bar_Deadlift": {
       "purpose": "A joint-friendly deadlift with the load at your sides. Easier to learn than a barbell deadlift and great for building leg and hip power.",
-      "cues": ["Hips and chest rise together", "Push through the whole foot", "Stand tall, squeeze glutes"],
-      "tags": ["hinge", "squat", "lower", "longevity"]
+      "cues": [
+        "Hips and chest rise together",
+        "Push through the whole foot",
+        "Stand tall, squeeze glutes"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "longevity"
+      ],
+      "override": {
+        "primaryMuscles": [
+          "glutes",
+          "hamstrings",
+          "quadriceps"
+        ]
+      }
     },
     "Kettlebell_One-Legged_Deadlift": {
       "purpose": "A single-leg hinge that trains balance and hip stability. Helps runners and climbers stay steady on one foot.",
-      "cues": ["Hips square to the floor", "Reach long through the back leg", "Slow lower, strong squeeze up"],
-      "tags": ["hinge", "lower", "unilateral", "running", "longevity"]
+      "cues": [
+        "Hips square to the floor",
+        "Reach long through the back leg",
+        "Slow lower, strong squeeze up"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ]
     },
     "One-Arm_Kettlebell_Swings": {
       "purpose": "An explosive hip hinge that builds power, conditioning and grip in one move. Low impact on the joints.",
-      "cues": ["Snap the hips, arms are ropes", "Plank at the top, no leaning back", "Hinge, do not squat"],
-      "tags": ["hinge", "lower", "grip", "running"]
+      "cues": [
+        "Snap the hips, arms are ropes",
+        "Plank at the top, no leaning back",
+        "Hinge, do not squat"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "grip",
+        "running"
+      ]
     },
     "Split_Squats": {
       "purpose": "A staggered-stance squat. Builds single-leg strength and hip mobility, which protects knees and carries over to running and high-steps in climbing.",
-      "cues": ["Long stance, torso upright", "Drop the back knee straight down", "Front heel stays planted"],
-      "tags": ["lunge", "squat", "lower", "unilateral", "longevity", "climbing", "running", "staple"],
-      "override": { "category": "strength", "mechanic": "compound", "equipment": "body only", "level": "beginner" }
+      "cues": [
+        "Long stance, torso upright",
+        "Drop the back knee straight down",
+        "Front heel stays planted"
+      ],
+      "tags": [
+        "lunge",
+        "squat",
+        "lower",
+        "unilateral",
+        "longevity",
+        "climbing",
+        "running",
+        "staple"
+      ],
+      "override": {
+        "category": "strength",
+        "mechanic": "compound",
+        "equipment": "body only",
+        "level": "beginner"
+      }
     },
     "Split_Squat_with_Dumbbells": {
       "purpose": "A loaded split squat for single-leg strength and balance. Fixes left-right differences and builds resilient knees and hips.",
-      "cues": ["Dumbbells at your sides, chest tall", "Back knee lightly touches down", "Push through the front heel"],
-      "tags": ["lunge", "squat", "lower", "unilateral", "longevity", "climbing", "running"]
+      "cues": [
+        "Dumbbells at your sides, chest tall",
+        "Back knee lightly touches down",
+        "Push through the front heel"
+      ],
+      "tags": [
+        "lunge",
+        "squat",
+        "lower",
+        "unilateral",
+        "longevity",
+        "climbing",
+        "running"
+      ]
     },
     "Dumbbell_Step_Ups": {
       "purpose": "A functional single-leg pattern that mirrors stairs, hills and climbing high-steps. Builds glute and quad strength without heavy spinal loading.",
-      "cues": ["Whole foot on the box", "Drive through the lead leg, do not push off the back foot", "Control the way down"],
-      "tags": ["lunge", "lower", "unilateral", "longevity", "climbing", "running", "staple"]
+      "cues": [
+        "Whole foot on the box",
+        "Drive through the lead leg, do not push off the back foot",
+        "Control the way down"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "longevity",
+        "climbing",
+        "running",
+        "staple"
+      ]
     },
     "Step-up_with_Knee_Raise": {
       "purpose": "A bodyweight step-up with a balance finish. Trains single-leg control and hip drive with no equipment.",
-      "cues": ["Drive the knee up at the top", "Stand tall, do not rock", "Slow lower"],
-      "tags": ["lunge", "lower", "unilateral", "running", "longevity"]
+      "cues": [
+        "Drive the knee up at the top",
+        "Stand tall, do not rock",
+        "Slow lower"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ]
     },
     "Barbell_Walking_Lunge": {
       "purpose": "A loaded walking lunge for leg strength, balance and hip mobility. Works the whole leg through a long range.",
-      "cues": ["Long step, vertical shin", "Torso tall and braced", "Push off the front foot"],
-      "tags": ["lunge", "lower", "unilateral", "running"]
+      "cues": [
+        "Long step, vertical shin",
+        "Torso tall and braced",
+        "Push off the front foot"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "running"
+      ]
     },
     "Bodyweight_Walking_Lunge": {
       "purpose": "A no-equipment lunge for leg strength, balance and hip mobility. Easy to do anywhere as a warm-up or filler.",
-      "cues": ["Step long, keep torso tall", "Back knee hovers over the floor", "Drive up through the front heel"],
-      "tags": ["lunge", "lower", "unilateral", "mobility", "running"]
+      "cues": [
+        "Step long, keep torso tall",
+        "Back knee hovers over the floor",
+        "Drive up through the front heel"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "mobility",
+        "running"
+      ]
     },
     "Dumbbell_Rear_Lunge": {
       "purpose": "A knee-friendly lunge variation. Stepping back reduces knee stress while building glute and quad strength.",
-      "cues": ["Step back and sink straight down", "Front shin stays vertical", "Push through the front foot"],
-      "tags": ["lunge", "lower", "unilateral", "longevity"]
+      "cues": [
+        "Step back and sink straight down",
+        "Front shin stays vertical",
+        "Push through the front foot"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "longevity"
+      ]
     },
     "Barbell_Hip_Thrust": {
       "purpose": "The most direct glute loader. Strong glutes support the back, speed up running and make climbing hip-drive easier.",
-      "cues": ["Chin tucked, ribs down", "Drive through heels, squeeze at the top", "Shins vertical at lockout"],
-      "tags": ["hinge", "lower", "running", "longevity"]
+      "cues": [
+        "Chin tucked, ribs down",
+        "Drive through heels, squeeze at the top",
+        "Shins vertical at lockout"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity"
+      ]
     },
     "Single_Leg_Glute_Bridge": {
       "purpose": "A no-equipment glute and hip-stability exercise. Helps runners who tend to lose pelvic control on one leg.",
-      "cues": ["Pelvis level, do not rotate", "Press through the heel", "Squeeze at the top for a beat"],
-      "tags": ["hinge", "lower", "unilateral", "running", "longevity"]
+      "cues": [
+        "Pelvis level, do not rotate",
+        "Press through the heel",
+        "Squeeze at the top for a beat"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ]
     },
     "Natural_Glute_Ham_Raise": {
       "purpose": "A hard hamstring exercise close to the Nordic curl. Hamstring strength cuts injury risk in running and supports the knee.",
-      "cues": ["Hips stay extended, body in a line", "Lower slowly under control", "Use hands to catch yourself if needed"],
-      "tags": ["hinge", "lower", "running", "longevity"]
+      "cues": [
+        "Hips stay extended, body in a line",
+        "Lower slowly under control",
+        "Use hands to catch yourself if needed"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity"
+      ]
     },
     "Lying_Leg_Curls": {
       "purpose": "Isolated hamstring strengthening on a machine. A simple way to build the hamstrings that protect knees.",
-      "cues": ["Hips pinned to the pad", "Curl smoothly, no bouncing", "Slow lowering phase"],
-      "tags": ["hinge", "lower", "running"]
+      "cues": [
+        "Hips pinned to the pad",
+        "Curl smoothly, no bouncing",
+        "Slow lowering phase"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running"
+      ]
     },
     "Hyperextensions_Back_Extensions": {
       "purpose": "Strengthens the lower back and glutes. A resilient back is the foundation of long-term lifting and climbing.",
-      "cues": ["Hinge at the hips, not the waist", "Neutral spine, stop at the body line", "Squeeze glutes at the top"],
-      "tags": ["hinge", "lower", "posture", "longevity"]
+      "cues": [
+        "Hinge at the hips, not the waist",
+        "Neutral spine, stop at the body line",
+        "Squeeze glutes at the top"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "posture",
+        "longevity"
+      ]
     },
     "Superman": {
       "purpose": "A gentle posture and back-endurance exercise. Counters hours of sitting and rounding from climbing.",
-      "cues": ["Lift chest and legs together", "Look at the floor, neck neutral", "Hold the top for two seconds"],
-      "tags": ["posture", "core", "hinge", "lower", "mobility"]
+      "cues": [
+        "Lift chest and legs together",
+        "Look at the floor, neck neutral",
+        "Hold the top for two seconds"
+      ],
+      "tags": [
+        "posture",
+        "core",
+        "hinge",
+        "lower",
+        "mobility"
+      ]
     },
     "Barbell_Bench_Press_-_Medium_Grip": {
       "purpose": "The core horizontal press. Builds chest, shoulder and triceps strength, and balances the pulling load from climbing.",
-      "cues": ["Shoulder blades pinched back and down", "Bar touches mid-chest, forearms vertical", "Press up and slightly back"],
-      "tags": ["push", "horizontal-push", "upper", "climbing", "staple"]
+      "cues": [
+        "Shoulder blades pinched back and down",
+        "Bar touches mid-chest, forearms vertical",
+        "Press up and slightly back"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper",
+        "climbing",
+        "staple"
+      ]
     },
     "Dumbbell_Bench_Press": {
       "purpose": "A shoulder-friendly press with free range of motion. Evens out left and right sides and balances climbing-heavy pulling.",
-      "cues": ["Wrists stacked over elbows", "Lower with control to chest level", "Keep shoulder blades set"],
-      "tags": ["push", "horizontal-push", "upper", "climbing", "staple"]
+      "cues": [
+        "Wrists stacked over elbows",
+        "Lower with control to chest level",
+        "Keep shoulder blades set"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper",
+        "climbing",
+        "staple"
+      ]
     },
     "Incline_Dumbbell_Press": {
       "purpose": "Presses at an angle for upper chest and front delts. Adds overhead-adjacent pressing strength with less shoulder stress than a straight overhead press.",
-      "cues": ["Bench at 30 degrees", "Elbows about 45 degrees from torso", "Press up and together"],
-      "tags": ["push", "horizontal-push", "upper"]
+      "cues": [
+        "Bench at 30 degrees",
+        "Elbows about 45 degrees from torso",
+        "Press up and together"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ]
     },
     "Pushups": {
       "purpose": "The universal push. Trains chest, shoulders, triceps and trunk with no equipment, and keeps the shoulders balanced for climbers.",
-      "cues": ["Body in one straight line", "Elbows about 45 degrees", "Chest to the floor, full lockout"],
-      "tags": ["push", "horizontal-push", "upper", "core", "climbing", "longevity", "staple"]
+      "cues": [
+        "Body in one straight line",
+        "Elbows about 45 degrees",
+        "Chest to the floor, full lockout"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper",
+        "core",
+        "climbing",
+        "longevity",
+        "staple"
+      ]
     },
     "Push-Ups_-_Close_Triceps_Position": {
       "purpose": "A triceps-biased push-up that strengthens the lockout and the pushing muscles opposite to climbing.",
-      "cues": ["Hands under shoulders or slightly narrower", "Elbows brush the ribs", "Squeeze glutes, no sagging"],
-      "tags": ["push", "horizontal-push", "upper"]
+      "cues": [
+        "Hands under shoulders or slightly narrower",
+        "Elbows brush the ribs",
+        "Squeeze glutes, no sagging"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ]
     },
     "Dumbbell_Shoulder_Press": {
       "purpose": "Overhead pressing strength for shoulders and triceps. Maintaining overhead reach and strength is a key longevity marker.",
-      "cues": ["Ribs down, glutes tight", "Press straight up over the shoulders", "Full lockout overhead"],
-      "tags": ["push", "vertical-push", "upper", "longevity", "staple"]
+      "cues": [
+        "Ribs down, glutes tight",
+        "Press straight up over the shoulders",
+        "Full lockout overhead"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper",
+        "longevity",
+        "staple"
+      ]
     },
     "Barbell_Shoulder_Press": {
       "purpose": "A heavy overhead press for shoulder and trunk strength. Rewards a stable core and healthy shoulders.",
-      "cues": ["Squeeze glutes and brace", "Head moves through at the top", "Bar finishes over mid-foot"],
-      "tags": ["push", "vertical-push", "upper"]
+      "cues": [
+        "Squeeze glutes and brace",
+        "Head moves through at the top",
+        "Bar finishes over mid-foot"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper"
+      ]
     },
     "Cuban_Press": {
       "purpose": "A rotator cuff and shoulder-health lift. Strengthens the stabilisers that tend to get angry in climbers.",
-      "cues": ["Light weight, strict form", "Rotate up, then press", "Keep elbows at shoulder height"],
-      "tags": ["shoulder-health", "push", "upper", "climbing", "posture"]
+      "cues": [
+        "Light weight, strict form",
+        "Rotate up, then press",
+        "Keep elbows at shoulder height"
+      ],
+      "tags": [
+        "shoulder-health",
+        "push",
+        "upper",
+        "climbing",
+        "posture"
+      ]
     },
     "Dips_-_Triceps_Version": {
       "purpose": "A bodyweight press for triceps, chest and shoulders. Good counterbalance to pulling sports when shoulders tolerate it.",
-      "cues": ["Shoulders down and back", "Lower until upper arms are parallel", "Stop if the front of the shoulder pinches"],
-      "tags": ["push", "vertical-push", "upper", "climbing"]
+      "cues": [
+        "Shoulders down and back",
+        "Lower until upper arms are parallel",
+        "Stop if the front of the shoulder pinches"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper",
+        "climbing"
+      ]
     },
     "Pullups": {
       "purpose": "The best single upper-body pull. Builds lats, biceps and grip, and transfers directly to climbing strength and body control.",
-      "cues": ["Start from a full hang, shoulders engaged", "Drive elbows to your pockets", "Chin over the bar, lower with control"],
-      "tags": ["pull", "vertical-pull", "upper", "climbing", "grip", "longevity", "staple"],
-      "override": { "equipment": "pull-up bar" }
+      "cues": [
+        "Start from a full hang, shoulders engaged",
+        "Drive elbows to your pockets",
+        "Chin over the bar, lower with control"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing",
+        "grip",
+        "longevity",
+        "staple"
+      ],
+      "override": {
+        "equipment": "pull-up bar"
+      }
     },
     "Chin-Up": {
       "purpose": "A palms-in pull-up with more biceps. Usually a few reps easier than a pull-up, great for building volume of vertical pulling.",
-      "cues": ["Shoulder blades down first", "Pull chest toward the bar", "Control the descent to a full hang"],
-      "tags": ["pull", "vertical-pull", "upper", "climbing", "grip", "longevity"],
-      "override": { "equipment": "pull-up bar" }
+      "cues": [
+        "Shoulder blades down first",
+        "Pull chest toward the bar",
+        "Control the descent to a full hang"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing",
+        "grip",
+        "longevity"
+      ],
+      "override": {
+        "equipment": "pull-up bar"
+      }
     },
     "Scapular_Pull-Up": {
       "purpose": "Teaches shoulder-blade control at the start of a pull. Important for healthy shoulders and for preventing elbow and shoulder strain in climbing.",
-      "cues": ["Arms straight, depress shoulder blades", "Small movement, slow", "Do not bend the elbows"],
-      "tags": ["pull", "vertical-pull", "shoulder-health", "upper", "climbing", "posture", "grip"],
-      "override": { "equipment": "pull-up bar", "mechanic": "isolation" }
+      "cues": [
+        "Arms straight, depress shoulder blades",
+        "Small movement, slow",
+        "Do not bend the elbows"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "shoulder-health",
+        "upper",
+        "climbing",
+        "posture",
+        "grip"
+      ],
+      "override": {
+        "equipment": "pull-up bar",
+        "mechanic": "isolation"
+      }
     },
     "Wide-Grip_Lat_Pulldown": {
       "purpose": "A machine-based vertical pull for lats. A good way to build up toward pull-ups or add volume.",
-      "cues": ["Chest up, lean back slightly", "Pull to the upper chest", "Control the bar back up"],
-      "tags": ["pull", "vertical-pull", "upper", "climbing"]
+      "cues": [
+        "Chest up, lean back slightly",
+        "Pull to the upper chest",
+        "Control the bar back up"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ]
     },
     "Bent_Over_Barbell_Row": {
       "purpose": "A heavy horizontal pull for the whole back. Builds posture and balances pressing and climbing.",
-      "cues": ["Hinge to about 45 degrees, flat back", "Pull the bar to the lower ribs", "Keep hips still"],
-      "tags": ["pull", "horizontal-pull", "upper", "hinge", "posture", "longevity", "staple"]
+      "cues": [
+        "Hinge to about 45 degrees, flat back",
+        "Pull the bar to the lower ribs",
+        "Keep hips still"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "hinge",
+        "posture",
+        "longevity",
+        "staple"
+      ]
     },
     "One-Arm_Dumbbell_Row": {
       "purpose": "A simple unilateral row. Builds back strength and corrects left-right imbalances with low spinal load.",
-      "cues": ["Flat back, hand under shoulder", "Row to the hip, not the chest", "Pause at the top"],
-      "tags": ["pull", "horizontal-pull", "upper", "unilateral", "posture", "climbing", "staple"]
+      "cues": [
+        "Flat back, hand under shoulder",
+        "Row to the hip, not the chest",
+        "Pause at the top"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "unilateral",
+        "posture",
+        "climbing",
+        "staple"
+      ]
     },
     "Seated_Cable_Rows": {
       "purpose": "A stable cable row for mid-back volume. Great for posture and for balancing pushing and desk time.",
-      "cues": ["Sit tall, chest up", "Pull elbows back, squeeze shoulder blades", "No swinging the torso"],
-      "tags": ["pull", "horizontal-pull", "upper", "posture"]
+      "cues": [
+        "Sit tall, chest up",
+        "Pull elbows back, squeeze shoulder blades",
+        "No swinging the torso"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ]
     },
     "Inverted_Row": {
       "purpose": "A bodyweight row that scales by body angle. Builds horizontal pulling strength and scapular control that supports climbing.",
-      "cues": ["Body rigid from head to heels", "Pull chest to the bar", "Shoulder blades back at the top"],
-      "tags": ["pull", "horizontal-pull", "upper", "posture", "climbing", "grip", "longevity", "staple"],
-      "override": { "equipment": "body only", "level": "beginner" }
+      "cues": [
+        "Body rigid from head to heels",
+        "Pull chest to the bar",
+        "Shoulder blades back at the top"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "climbing",
+        "grip",
+        "longevity",
+        "staple"
+      ],
+      "override": {
+        "equipment": "body only",
+        "level": "beginner"
+      }
     },
     "Suspended_Row": {
       "purpose": "A TRX-style row with adjustable difficulty. Builds back and arms and trains shoulder stability.",
-      "cues": ["Walk feet forward to make it harder", "Elbows tight to the sides", "Hips stay up"],
-      "tags": ["pull", "horizontal-pull", "upper", "posture", "climbing"]
+      "cues": [
+        "Walk feet forward to make it harder",
+        "Elbows tight to the sides",
+        "Hips stay up"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "climbing"
+      ]
     },
     "Face_Pull": {
       "purpose": "A rear-delt and external-rotation exercise. Keeps shoulders healthy and corrects the rounded-shoulder posture climbing and desk work create.",
-      "cues": ["Pull the rope to your face, elbows high", "Rotate hands back at the end", "Light weight, slow reps"],
-      "tags": ["pull", "horizontal-pull", "upper", "posture", "shoulder-health", "climbing", "longevity", "staple"]
+      "cues": [
+        "Pull the rope to your face, elbows high",
+        "Rotate hands back at the end",
+        "Light weight, slow reps"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "shoulder-health",
+        "climbing",
+        "longevity",
+        "staple"
+      ]
     },
     "Band_Pull_Apart": {
       "purpose": "A quick rear-delt and upper-back activator. Easy daily dose of shoulder health for climbers.",
-      "cues": ["Arms straight, pull the band to your chest", "Squeeze shoulder blades", "Do not shrug"],
-      "tags": ["pull", "shoulder-health", "posture", "upper", "climbing", "mobility"]
+      "cues": [
+        "Arms straight, pull the band to your chest",
+        "Squeeze shoulder blades",
+        "Do not shrug"
+      ],
+      "tags": [
+        "pull",
+        "shoulder-health",
+        "posture",
+        "upper",
+        "climbing",
+        "mobility"
+      ]
     },
     "Reverse_Flyes": {
       "purpose": "Isolates the rear delts and mid-back. Balances the shoulder joint against pressing and climbing internal rotation.",
-      "cues": ["Hinge forward, soft elbows", "Lift out to the sides", "Squeeze shoulder blades, no swinging"],
-      "tags": ["pull", "shoulder-health", "posture", "upper"]
+      "cues": [
+        "Hinge forward, soft elbows",
+        "Lift out to the sides",
+        "Squeeze shoulder blades, no swinging"
+      ],
+      "tags": [
+        "pull",
+        "shoulder-health",
+        "posture",
+        "upper"
+      ]
     },
     "External_Rotation_with_Band": {
       "purpose": "Strengthens the rotator cuff. Protects shoulders from the strain of hanging, pulling and overhead work.",
-      "cues": ["Elbow pinned to your side", "Rotate out slowly", "Light band, high control"],
-      "tags": ["shoulder-health", "upper", "climbing", "longevity", "mobility"]
+      "cues": [
+        "Elbow pinned to your side",
+        "Rotate out slowly",
+        "Light band, high control"
+      ],
+      "tags": [
+        "shoulder-health",
+        "upper",
+        "climbing",
+        "longevity",
+        "mobility"
+      ]
     },
     "Dumbbell_Scaption": {
       "purpose": "A scapular-plane raise for shoulder health. Builds the small stabilisers that support overhead and climbing positions.",
-      "cues": ["Thumbs up, arms at 30 degrees forward of the sides", "Raise to eye level", "Light weight, no shrugging"],
-      "tags": ["shoulder-health", "upper", "posture", "climbing"]
+      "cues": [
+        "Thumbs up, arms at 30 degrees forward of the sides",
+        "Raise to eye level",
+        "Light weight, no shrugging"
+      ],
+      "tags": [
+        "shoulder-health",
+        "upper",
+        "posture",
+        "climbing"
+      ]
     },
     "Hammer_Curls": {
       "purpose": "Trains the brachialis and forearm. Strong elbow flexors and forearms protect elbows in climbing.",
-      "cues": ["Elbows pinned", "Thumbs up, neutral grip", "Control the lowering"],
-      "tags": ["pull", "upper", "grip", "climbing"]
+      "cues": [
+        "Elbows pinned",
+        "Thumbs up, neutral grip",
+        "Control the lowering"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip",
+        "climbing"
+      ]
     },
     "Reverse_Barbell_Curl": {
       "purpose": "A forearm and brachioradialis exerciser. Balances the elbow against climbing, which can irritate the elbows.",
-      "cues": ["Overhand grip", "Keep wrists straight", "Elbows pinned to your sides"],
-      "tags": ["pull", "upper", "grip", "climbing"]
+      "cues": [
+        "Overhand grip",
+        "Keep wrists straight",
+        "Elbows pinned to your sides"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip",
+        "climbing"
+      ]
     },
     "Finger_Curls": {
       "purpose": "Builds finger flexor strength for gripping. Supports climbing and carrying heavy things.",
-      "cues": ["Let the bar roll to fingertips", "Curl up, squeeze", "Do not push into pain"],
-      "tags": ["grip", "upper", "climbing"]
+      "cues": [
+        "Let the bar roll to fingertips",
+        "Curl up, squeeze",
+        "Do not push into pain"
+      ],
+      "tags": [
+        "grip",
+        "upper",
+        "climbing"
+      ]
     },
     "Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench": {
       "purpose": "Strengthens the wrist and finger flexors. Helps prevent forearm overuse problems in climbing.",
-      "cues": ["Forearms supported, wrists off the edge", "Slow up, slower down", "Full range"],
-      "tags": ["grip", "upper", "climbing"]
+      "cues": [
+        "Forearms supported, wrists off the edge",
+        "Slow up, slower down",
+        "Full range"
+      ],
+      "tags": [
+        "grip",
+        "upper",
+        "climbing"
+      ]
     },
     "Palms-Down_Wrist_Curl_Over_A_Bench": {
       "purpose": "Strengthens the wrist and finger extensors. These are the antagonists to climbing grip and a key defence against elbow pain.",
-      "cues": ["Forearms supported, palms down", "Light weight, controlled reps", "Full range, no jerking"],
-      "tags": ["grip", "upper", "climbing", "shoulder-health", "longevity"]
+      "cues": [
+        "Forearms supported, palms down",
+        "Light weight, controlled reps",
+        "Full range, no jerking"
+      ],
+      "tags": [
+        "grip",
+        "upper",
+        "climbing",
+        "shoulder-health",
+        "longevity"
+      ]
     },
     "Wrist_Roller": {
       "purpose": "A forearm burner for grip endurance. Trains the muscles that fatigue first when climbing or carrying.",
-      "cues": ["Arms straight in front", "Roll slowly, alternate directions", "Stay relaxed in the shoulders"],
-      "tags": ["grip", "upper", "climbing"]
+      "cues": [
+        "Arms straight in front",
+        "Roll slowly, alternate directions",
+        "Stay relaxed in the shoulders"
+      ],
+      "tags": [
+        "grip",
+        "upper",
+        "climbing"
+      ]
     },
     "Plate_Pinch": {
       "purpose": "Pinch grip strength, important for climbing holds and everyday gripping. Easy to add to any session.",
-      "cues": ["Pinch with fingers and thumb only", "Stand tall, hold still", "Stop when form breaks"],
-      "tags": ["grip", "carry", "climbing", "longevity"]
+      "cues": [
+        "Pinch with fingers and thumb only",
+        "Stand tall, hold still",
+        "Stop when form breaks"
+      ],
+      "tags": [
+        "grip",
+        "carry",
+        "climbing",
+        "longevity"
+      ]
     },
     "Farmers_Walk": {
       "purpose": "Carrying heavy things builds grip, trunk and posture, and grip strength is one of the best predictors of longevity.",
-      "cues": ["Stand tall, shoulders down and back", "Short quick steps, do not sway", "Squeeze the handles hard"],
-      "tags": ["carry", "grip", "core", "posture", "longevity", "climbing", "running", "staple"],
-      "override": { "equipment": "dumbbell" }
+      "cues": [
+        "Stand tall, shoulders down and back",
+        "Short quick steps, do not sway",
+        "Squeeze the handles hard"
+      ],
+      "tags": [
+        "carry",
+        "grip",
+        "core",
+        "posture",
+        "longevity",
+        "climbing",
+        "running",
+        "staple"
+      ],
+      "override": {
+        "equipment": "dumbbell"
+      }
     },
     "Rickshaw_Carry": {
       "purpose": "A loaded carry with the weight at your sides. Trains grip, trunk and leg strength in a safe, natural pattern.",
-      "cues": ["Stay tall, ribs over pelvis", "Walk smoothly", "Do not lean back"],
-      "tags": ["carry", "grip", "core", "longevity"]
+      "cues": [
+        "Stay tall, ribs over pelvis",
+        "Walk smoothly",
+        "Do not lean back"
+      ],
+      "tags": [
+        "carry",
+        "grip",
+        "core",
+        "longevity"
+      ]
     },
     "Sled_Push": {
       "purpose": "Drives the legs with little eccentric load, so it is easy to recover from. Builds power and conditioning.",
-      "cues": ["Low hips, straight arms", "Drive with long steps", "Keep the torso rigid"],
-      "tags": ["carry", "lower", "running"]
+      "cues": [
+        "Low hips, straight arms",
+        "Drive with long steps",
+        "Keep the torso rigid"
+      ],
+      "tags": [
+        "carry",
+        "lower",
+        "running"
+      ]
     },
     "Kettlebell_Turkish_Get-Up_Squat_style": {
       "purpose": "A slow whole-body movement. Builds shoulder stability, trunk control and mobility under load.",
-      "cues": ["Eyes on the weight", "Move in clear stages", "Lock the arm vertical throughout"],
-      "tags": ["core", "shoulder-health", "mobility", "longevity", "upper"]
+      "cues": [
+        "Eyes on the weight",
+        "Move in clear stages",
+        "Lock the arm vertical throughout"
+      ],
+      "tags": [
+        "core",
+        "shoulder-health",
+        "mobility",
+        "longevity",
+        "upper"
+      ]
     },
     "Plank": {
       "purpose": "Basic trunk bracing. A strong, quiet trunk makes lifting safer and transfers force when climbing and running.",
-      "cues": ["Ribs down, glutes tight", "Elbows under shoulders", "Breathe, do not hold your breath"],
-      "tags": ["core", "posture", "longevity"]
+      "cues": [
+        "Ribs down, glutes tight",
+        "Elbows under shoulders",
+        "Breathe, do not hold your breath"
+      ],
+      "tags": [
+        "core",
+        "posture",
+        "longevity"
+      ]
     },
     "Side_Bridge": {
       "purpose": "A side plank for lateral trunk strength. Protects the spine and helps hip stability for running.",
-      "cues": ["Stack feet, lift hips to a straight line", "Elbow under shoulder", "Do not sag or rotate"],
-      "tags": ["core", "unilateral", "posture", "running", "longevity", "staple"],
-      "override": { "mechanic": "isolation" }
+      "cues": [
+        "Stack feet, lift hips to a straight line",
+        "Elbow under shoulder",
+        "Do not sag or rotate"
+      ],
+      "tags": [
+        "core",
+        "unilateral",
+        "posture",
+        "running",
+        "longevity",
+        "staple"
+      ],
+      "override": {
+        "mechanic": "isolation"
+      }
     },
     "Dead_Bug": {
       "purpose": "Trains the trunk to resist movement while limbs move. Low-risk core work that builds control for heavy lifts.",
-      "cues": ["Lower back stays flat on the floor", "Opposite arm and leg extend slowly", "Exhale as you reach"],
-      "tags": ["core", "posture", "longevity"]
+      "cues": [
+        "Lower back stays flat on the floor",
+        "Opposite arm and leg extend slowly",
+        "Exhale as you reach"
+      ],
+      "tags": [
+        "core",
+        "posture",
+        "longevity"
+      ]
     },
     "Pallof_Press": {
       "purpose": "Anti-rotation core exercise. Builds a trunk that stays solid while arms and legs move, as in running and climbing.",
-      "cues": ["Stand square, press straight out", "Do not let the cable twist you", "Pause with arms extended"],
-      "tags": ["core", "posture", "running", "climbing"]
+      "cues": [
+        "Stand square, press straight out",
+        "Do not let the cable twist you",
+        "Pause with arms extended"
+      ],
+      "tags": [
+        "core",
+        "posture",
+        "running",
+        "climbing"
+      ]
     },
     "Hanging_Leg_Raise": {
       "purpose": "A hard core exercise that also trains grip and shoulder stability. Directly relevant to body tension in climbing.",
-      "cues": ["Hang with active shoulders", "Curl the pelvis up, do not just swing", "Lower slowly"],
-      "tags": ["core", "grip", "climbing", "upper"],
-      "override": { "equipment": "pull-up bar" }
+      "cues": [
+        "Hang with active shoulders",
+        "Curl the pelvis up, do not just swing",
+        "Lower slowly"
+      ],
+      "tags": [
+        "core",
+        "grip",
+        "climbing",
+        "upper"
+      ],
+      "override": {
+        "equipment": "pull-up bar"
+      }
     },
     "Ab_Roller": {
       "purpose": "A demanding trunk extension exercise for the abs and lats. Builds the anti-extension strength that protects the lower back.",
-      "cues": ["Ribs down, glutes tight", "Roll only as far as you can control", "Pull back with your abs"],
-      "tags": ["core", "posture", "climbing"]
+      "cues": [
+        "Ribs down, glutes tight",
+        "Roll only as far as you can control",
+        "Pull back with your abs"
+      ],
+      "tags": [
+        "core",
+        "posture",
+        "climbing"
+      ]
     },
     "Standing_Dumbbell_Calf_Raise": {
       "purpose": "Strengthens the calves and Achilles. Strong calves lower the risk of Achilles and calf injuries for runners.",
-      "cues": ["Rise to a full tall toe position", "Pause at the top, slow down", "Full stretch at the bottom"],
-      "tags": ["calves", "lower", "running", "longevity", "staple"]
+      "cues": [
+        "Rise to a full tall toe position",
+        "Pause at the top, slow down",
+        "Full stretch at the bottom"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running",
+        "longevity",
+        "staple"
+      ]
     },
     "Standing_Calf_Raises": {
       "purpose": "Machine calf raise for heavy, stable calf loading. Calves are key for walking speed and running durability.",
-      "cues": ["Full stretch at the bottom", "Hard squeeze at the top", "Slow and controlled"],
-      "tags": ["calves", "lower", "running", "longevity"]
+      "cues": [
+        "Full stretch at the bottom",
+        "Hard squeeze at the top",
+        "Slow and controlled"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running",
+        "longevity"
+      ]
     },
     "Seated_Calf_Raise": {
       "purpose": "Targets the soleus, the calf muscle that matters most for running and Achilles health.",
-      "cues": ["Knees bent at 90 degrees", "Slow lowering", "Pause at the top"],
-      "tags": ["calves", "lower", "running", "longevity"]
+      "cues": [
+        "Knees bent at 90 degrees",
+        "Slow lowering",
+        "Pause at the top"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running",
+        "longevity"
+      ]
     },
     "Thigh_Adductor": {
       "purpose": "Strengthens the inner thigh. Adductors stabilise the pelvis and knee during running and climbing.",
-      "cues": ["Control the squeeze", "Do not slam the stack", "Full range without pain"],
-      "tags": ["lower", "running", "unilateral"]
+      "cues": [
+        "Control the squeeze",
+        "Do not slam the stack",
+        "Full range without pain"
+      ],
+      "tags": [
+        "lower",
+        "running",
+        "unilateral"
+      ]
     },
     "Monster_Walk": {
       "purpose": "Band walks for glute medius activation. Keeps knees tracking well in running and squatting.",
-      "cues": ["Band just above the knees", "Slight squat, steady steps", "Stay tall, do not sway"],
-      "tags": ["lower", "running", "mobility", "longevity"]
+      "cues": [
+        "Band just above the knees",
+        "Slight squat, steady steps",
+        "Stay tall, do not sway"
+      ],
+      "tags": [
+        "lower",
+        "running",
+        "mobility",
+        "longevity"
+      ]
     },
     "Rope_Climb": {
       "purpose": "A demanding pull with a lot of grip and lat work. Great for climbers who want more pulling volume.",
-      "cues": ["Use your legs to share the work", "Keep a tight core", "Descend under control"],
-      "tags": ["pull", "vertical-pull", "grip", "climbing"]
+      "cues": [
+        "Use your legs to share the work",
+        "Keep a tight core",
+        "Descend under control"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "grip",
+        "climbing"
+      ]
     },
     "One_Handed_Hang": {
       "purpose": "A one-arm hang for grip and shoulder health. Advanced, shows how strong your shoulders and grip are.",
-      "cues": ["Engage the lat before you hang", "Keep the shoulder packed", "Stop before the shoulder gives out"],
-      "tags": ["grip", "hang", "climbing", "shoulder-health"],
-      "override": { "equipment": "pull-up bar", "category": "strength" }
+      "cues": [
+        "Engage the lat before you hang",
+        "Keep the shoulder packed",
+        "Stop before the shoulder gives out"
+      ],
+      "tags": [
+        "grip",
+        "hang",
+        "climbing",
+        "shoulder-health"
+      ],
+      "override": {
+        "equipment": "pull-up bar",
+        "category": "strength"
+      }
     },
     "Worlds_Greatest_Stretch": {
       "purpose": "A multi-joint mobility drill for hips, spine and shoulders. A great warm-up before lifting, climbing or running.",
-      "cues": ["Long lunge, rotate toward the front leg", "Reach up, follow with your eyes", "Move slowly, breathe"],
-      "tags": ["mobility", "lower", "upper", "longevity"],
-      "override": { "equipment": "body only" }
+      "cues": [
+        "Long lunge, rotate toward the front leg",
+        "Reach up, follow with your eyes",
+        "Move slowly, breathe"
+      ],
+      "tags": [
+        "mobility",
+        "lower",
+        "upper",
+        "longevity"
+      ],
+      "override": {
+        "equipment": "body only"
+      }
     },
     "Cat_Stretch": {
       "purpose": "Spinal flexion and extension for mobility. Easy warm-up for the back.",
-      "cues": ["Round up, then arch down", "Move with your breath", "Slow and smooth"],
-      "tags": ["mobility", "posture"],
-      "override": { "equipment": "body only" }
+      "cues": [
+        "Round up, then arch down",
+        "Move with your breath",
+        "Slow and smooth"
+      ],
+      "tags": [
+        "mobility",
+        "posture"
+      ],
+      "override": {
+        "equipment": "body only"
+      }
     },
     "Kneeling_Hip_Flexor": {
       "purpose": "Opens the front of the hip. Runners and desk workers get tight here, which can strain the lower back.",
-      "cues": ["Tuck the pelvis under", "Lean forward gently", "Hold 30 seconds each side"],
-      "tags": ["mobility", "lower", "running", "posture"],
-      "override": { "equipment": "body only" }
+      "cues": [
+        "Tuck the pelvis under",
+        "Lean forward gently",
+        "Hold 30 seconds each side"
+      ],
+      "tags": [
+        "mobility",
+        "lower",
+        "running",
+        "posture"
+      ],
+      "override": {
+        "equipment": "body only"
+      }
     },
     "Shoulder_Circles": {
       "purpose": "A quick shoulder warm-up. Prepares the joint for pulling and pressing.",
-      "cues": ["Big smooth circles", "Both directions", "Keep ribs down"],
-      "tags": ["mobility", "shoulder-health", "upper"],
-      "override": { "equipment": "body only" }
+      "cues": [
+        "Big smooth circles",
+        "Both directions",
+        "Keep ribs down"
+      ],
+      "tags": [
+        "mobility",
+        "shoulder-health",
+        "upper"
+      ],
+      "override": {
+        "equipment": "body only"
+      }
     }
   },
   "custom": [
@@ -389,12 +1129,32 @@
       "force": "static",
       "equipment": "pull-up bar",
       "level": "beginner",
-      "primaryMuscles": ["forearms", "lats"],
-      "secondaryMuscles": ["shoulders"],
-      "instructions": ["Hang from a bar with an overhand grip, arms straight.", "Keep your shoulders gently engaged, not shrugged to your ears.", "Hold for the target time, then step down. Log the hold time as durationS."],
+      "primaryMuscles": [
+        "forearms",
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "instructions": [
+        "Hang from a bar with an overhand grip, arms straight.",
+        "Keep your shoulders gently engaged, not shrugged to your ears.",
+        "Hold for the target time, then step down. Log the hold time as durationS."
+      ],
       "purpose": "A passive hang builds grip endurance and decompresses the shoulders. Hang time is a simple marker of grip strength, which is linked to longevity.",
-      "cues": ["Pull shoulders slightly down and away from ears", "Breathe steadily", "Stop before form or grip fails"],
-      "tags": ["grip", "hang", "climbing", "longevity", "shoulder-health", "staple"]
+      "cues": [
+        "Pull shoulders slightly down and away from ears",
+        "Breathe steadily",
+        "Stop before form or grip fails"
+      ],
+      "tags": [
+        "grip",
+        "hang",
+        "climbing",
+        "longevity",
+        "shoulder-health",
+        "staple"
+      ]
     },
     {
       "slug": "hangboard-repeaters",
@@ -404,12 +1164,29 @@
       "force": "static",
       "equipment": "hangboard",
       "level": "intermediate",
-      "primaryMuscles": ["forearms"],
-      "secondaryMuscles": ["lats", "shoulders"],
-      "instructions": ["Pick an edge you can hold with good form, usually 20 mm or larger.", "Hang for 7 seconds, rest 3 seconds, and repeat for 6 reps to make one set.", "Rest 2 to 3 minutes between sets. Log each set with the total hang time as durationS."],
+      "primaryMuscles": [
+        "forearms"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "shoulders"
+      ],
+      "instructions": [
+        "Pick an edge you can hold with good form, usually 20 mm or larger.",
+        "Hang for 7 seconds, rest 3 seconds, and repeat for 6 reps to make one set.",
+        "Rest 2 to 3 minutes between sets. Log each set with the total hang time as durationS."
+      ],
       "purpose": "Targeted finger strength training for climbing. Repeaters build finger endurance and tendon strength when done conservatively.",
-      "cues": ["Warm up fingers thoroughly first", "Keep the shoulders active, do not hang passive", "Stop if you feel sharp finger pain"],
-      "tags": ["grip", "hang", "climbing"]
+      "cues": [
+        "Warm up fingers thoroughly first",
+        "Keep the shoulders active, do not hang passive",
+        "Stop if you feel sharp finger pain"
+      ],
+      "tags": [
+        "grip",
+        "hang",
+        "climbing"
+      ]
     },
     {
       "slug": "nordic-curl",
@@ -419,12 +1196,31 @@
       "force": "pull",
       "equipment": "body only",
       "level": "intermediate",
-      "primaryMuscles": ["hamstrings"],
-      "secondaryMuscles": ["glutes", "calves"],
-      "instructions": ["Kneel with ankles anchored under something stable.", "Keep your body in a straight line from knees to head.", "Lower as slowly as you can, catch yourself with your hands, and push back up."],
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "calves"
+      ],
+      "instructions": [
+        "Kneel with ankles anchored under something stable.",
+        "Keep your body in a straight line from knees to head.",
+        "Lower as slowly as you can, catch yourself with your hands, and push back up."
+      ],
       "purpose": "A proven hamstring strength exercise that cuts hamstring injury risk for runners. Builds eccentric strength for the backs of the legs.",
-      "cues": ["Hips extended, body like a plank", "Slow the fall as much as possible", "Push off the floor with your hands to come back up"],
-      "tags": ["hinge", "lower", "running", "longevity", "staple"]
+      "cues": [
+        "Hips extended, body like a plank",
+        "Slow the fall as much as possible",
+        "Push off the floor with your hands to come back up"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity",
+        "staple"
+      ]
     },
     {
       "slug": "tibialis-raise",
@@ -434,12 +1230,28 @@
       "force": "pull",
       "equipment": "body only",
       "level": "beginner",
-      "primaryMuscles": ["calves"],
+      "primaryMuscles": [
+        "calves"
+      ],
       "secondaryMuscles": [],
-      "instructions": ["Lean your back against a wall with feet about a foot in front of you.", "Lift your toes toward your shins as high as you can.", "Lower slowly and repeat. Add weight on a tib bar or a loaded strap later."],
+      "instructions": [
+        "Lean your back against a wall with feet about a foot in front of you.",
+        "Lift your toes toward your shins as high as you can.",
+        "Lower slowly and repeat. Add weight on a tib bar or a loaded strap later."
+      ],
       "purpose": "Strengthens the front of the shin. Helps prevent shin splints, supports ankle and knee health, and balances the calves for runners.",
-      "cues": ["Lift toes high, heels stay down", "Pause at the top", "Slow lowering"],
-      "tags": ["calves", "lower", "running", "longevity", "staple"]
+      "cues": [
+        "Lift toes high, heels stay down",
+        "Pause at the top",
+        "Slow lowering"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running",
+        "longevity",
+        "staple"
+      ]
     },
     {
       "slug": "copenhagen-plank",
@@ -449,12 +1261,31 @@
       "force": "static",
       "equipment": "body only",
       "level": "intermediate",
-      "primaryMuscles": ["adductors"],
-      "secondaryMuscles": ["abdominals"],
-      "instructions": ["Lie on your side with the top foot or knee resting on a bench.", "Lift your hips so your body forms a straight line.", "Hold for the target time, then switch sides. Log hold time as durationS."],
+      "primaryMuscles": [
+        "adductors"
+      ],
+      "secondaryMuscles": [
+        "abdominals"
+      ],
+      "instructions": [
+        "Lie on your side with the top foot or knee resting on a bench.",
+        "Lift your hips so your body forms a straight line.",
+        "Hold for the target time, then switch sides. Log hold time as durationS."
+      ],
       "purpose": "Builds inner-thigh and hip strength that protects the groin and knees. Very effective for runners and climbers who change direction or high-step.",
-      "cues": ["Hips high, body in a line", "Top leg stays straight on the bench", "Start with the knee on the bench if needed"],
-      "tags": ["core", "unilateral", "running", "climbing", "longevity", "staple"]
+      "cues": [
+        "Hips high, body in a line",
+        "Top leg stays straight on the bench",
+        "Start with the knee on the bench if needed"
+      ],
+      "tags": [
+        "core",
+        "unilateral",
+        "running",
+        "climbing",
+        "longevity",
+        "staple"
+      ]
     },
     {
       "slug": "single-leg-calf-raise",
@@ -464,12 +1295,28 @@
       "force": "push",
       "equipment": "body only",
       "level": "beginner",
-      "primaryMuscles": ["calves"],
+      "primaryMuscles": [
+        "calves"
+      ],
       "secondaryMuscles": [],
-      "instructions": ["Stand on one foot on a step with the heel hanging off.", "Lower the heel below the step, then rise to the top of your toes.", "Keep the movement slow. Add a dumbbell for extra load."],
+      "instructions": [
+        "Stand on one foot on a step with the heel hanging off.",
+        "Lower the heel below the step, then rise to the top of your toes.",
+        "Keep the movement slow. Add a dumbbell for extra load."
+      ],
       "purpose": "A simple, equipment-free calf and Achilles strengthener. Builds the durability that running and long days on foot demand.",
-      "cues": ["Full stretch at the bottom", "Pause at the top", "Three seconds down"],
-      "tags": ["calves", "lower", "unilateral", "running", "longevity"]
+      "cues": [
+        "Full stretch at the bottom",
+        "Pause at the top",
+        "Three seconds down"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ]
     },
     {
       "slug": "finger-extensor-band-opens",
@@ -479,12 +1326,27 @@
       "force": "push",
       "equipment": "bands",
       "level": "beginner",
-      "primaryMuscles": ["forearms"],
+      "primaryMuscles": [
+        "forearms"
+      ],
       "secondaryMuscles": [],
-      "instructions": ["Put a thick rubber band around your fingers and thumb.", "Open your hand against the band, spreading your fingers wide.", "Slowly close and repeat for high reps."],
+      "instructions": [
+        "Put a thick rubber band around your fingers and thumb.",
+        "Open your hand against the band, spreading your fingers wide.",
+        "Slowly close and repeat for high reps."
+      ],
       "purpose": "Works the finger extensors, the opposites of climbing grip. A cheap, effective way to keep elbows and fingers healthy.",
-      "cues": ["Slow and controlled", "Spread all fingers", "High reps, light load"],
-      "tags": ["grip", "climbing", "shoulder-health", "longevity"]
+      "cues": [
+        "Slow and controlled",
+        "Spread all fingers",
+        "High reps, light load"
+      ],
+      "tags": [
+        "grip",
+        "climbing",
+        "shoulder-health",
+        "longevity"
+      ]
     }
   ]
 }
