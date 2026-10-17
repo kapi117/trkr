@@ -19,6 +19,13 @@ export const maxDuration = 60;
 const MODEL = "gemini-3.5-flash";
 const MAX_HISTORY = 16; // UI messages sent to the model; older ones are dropped
 
+/** Last MAX_HISTORY messages, starting on a user turn: Gemini rejects history that opens with a tool call. */
+function recent(messages: UIMessage[]) {
+  const tail = messages.slice(-MAX_HISTORY);
+  const first = tail.findIndex((m) => m.role === "user");
+  return first > 0 ? tail.slice(first) : tail;
+}
+
 /** Text of the newest user message plus an image count. Image data is never logged. */
 function lastUserInput(messages: UIMessage[]) {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -78,7 +85,7 @@ export async function POST(req: Request) {
   const result = streamText({
     model: google(MODEL),
     instructions: `${await buildInstructions()}${locationLine(location)}`,
-    messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
+    messages: await convertToModelMessages(recent(messages), { ignoreIncompleteToolCalls: true }),
     tools: buildChatTools({ location }),
     stopWhen: isStepCount(8),
     abortSignal: req.signal,

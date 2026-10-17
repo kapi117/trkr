@@ -10,6 +10,7 @@ import { callTool } from "@/lib/api-client";
 import { IMAGE_PLACEHOLDER, MAX_IMAGES, imagesForLastTurnOnly, stripImages } from "@/lib/assistant/images";
 import { receiptFor, type Receipt } from "@/lib/assistant/receipts";
 import { prepareImage } from "./image-input";
+import { Markdown } from "./markdown";
 import { ReceiptRow, type UndoStatus } from "./receipt";
 import { useRecorder, type AudioMeta } from "./use-recorder";
 
@@ -381,9 +382,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
                       {item.text}
                     </p>
                   ) : (
-                    <p key={item.key} className="max-w-prose whitespace-pre-wrap text-base">
-                      {item.text}
-                    </p>
+                    <Markdown key={item.key} text={item.text} />
                   ),
                 )}
               </div>

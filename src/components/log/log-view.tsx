@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { MapIcon, Plus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState, Input, PageHeader, SegmentedControl, Skeleton } from "@/components/ui";
@@ -101,10 +101,16 @@ export function LogView({ initial, today, tz }: { initial: RawLog; today: string
         title="Log"
         description="Everything you have recorded, newest first."
         actions={
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="size-5" aria-hidden />
-            Add
-          </Button>
+          <>
+            <Button href="/log/map" variant="secondary">
+              <MapIcon className="size-5" aria-hidden />
+              Map
+            </Button>
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="size-5" aria-hidden />
+              Add
+            </Button>
+          </>
         }
       />
 
@@ -187,6 +193,11 @@ export function LogView({ initial, today, tz }: { initial: RawLog; today: string
                       </li>
                     );
                   })}
+                  <li className="py-3 text-sm">
+                    <Link href={`/log/map?date=${day}`} className="font-bold text-ink underline underline-offset-4">
+                      Map of this day
+                    </Link>
+                  </li>
                   {quickByDay.has(day) ? (
                     <li className="py-3 text-sm text-ink-muted">
                       Daily Dozen quick adds: {Math.round((quickByDay.get(day) ?? 0) * 10) / 10} servings.{" "}
