@@ -86,3 +86,22 @@ Server rules (src/lib/tools/movement.ts):
 - Idempotent on `phone:<id>`, source `phone`.
 
 Bridge additions: `status()` adds `activityGranted`, `backgroundLocationGranted`, `detecting`, `queuedSegments`; new `openActivityPermissions()` walks through Physical activity, then Location, then "Allow all the time".
+
+## Updates, notifications, remote settings (0.3.0)
+
+**Self-update.** `GET /api/app/latest` (Bearer token) returns `{ versionCode, versionName, notes, sha256, sizeBytes, url: "/trkr.apk" }`, generated from `src/lib/app-version.ts` (rewritten by `android/scripts/release.sh` on every release). The app checks on start and in the hourly worker. When `versionCode` is newer it downloads `/trkr.apk` with the same Bearer header (the proxy lets a valid Bearer through for that one path), verifies sha256, and installs through a `PackageInstaller` session with `setRequireUserAction(USER_ACTION_NOT_REQUIRED)`. The first self-update shows Android's confirm screen; once trkr is its own installer of record, later updates usually apply silently. A notification ("trkr 0.3.1 ready, tap to update") covers the cases where Android still wants a tap.
+
+**Detection notifications.** `POST /api/ingest/movement` responds with `{ inserted, updated, skipped, reasons, items: [{ segmentId, activityId, title, type, minutes, isCommute }] }`. For each newly inserted item the app posts a notification "Commute ride, 22 min, logged" with actions **Undo** (calls `POST /api/v1/tools/delete_activity {id}` with the Bearer token, then updates the notification to "Removed") and **Open** (opens the app at `/log`). Channel "Detected activity". Respects the remote setting below.
+
+**Remote app settings.** Tools `get_app_settings` / `save_app_settings` (agents and the web can change them), stored server-side. The app reads them via `GET /api/app/settings` (Bearer) on every sync:
+
+```jsonc
+{
+  "detectionEnabled": true,
+  "notifyDetected": true,
+  "minWalkMinutes": 10,      // server also enforces
+  "minRideMinutes": 5,
+  "syncIntervalMinutes": 60, // 15..360
+  "autoUpdate": true
+}
+```

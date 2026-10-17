@@ -2,6 +2,7 @@ import { z } from "zod";
 import { and, eq, lt, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool } from "./registry";
+import { getAppSettings } from "./app-settings";
 
 // Phone activity detection. The trkr Android app turns Activity Recognition
 // transitions into movement segments and posts them to POST /api/ingest/movement.
@@ -112,8 +113,16 @@ export const movementIngest = defineTool({
   internal: true,
   input: z.object({ deviceId: z.string().optional(), segments: z.array(segment).max(500) }),
   async run({ segments }) {
-    const places = await getPlaces();
-    const out = { inserted: 0, updated: 0, skipped: 0, reasons: {} as Record<string, number> };
+    const [places, settings] = await Promise.all([getPlaces(), getAppSettings()]);
+    const minMinutes: Record<string, number> = { ...MIN_MINUTES, walk: settings.minWalkMinutes, ride: settings.minRideMinutes };
+    const out = {
+      inserted: 0,
+      updated: 0,
+      skipped: 0,
+      reasons: {} as Record<string, number>,
+      // Newly logged activities, for the phone's "Commute ride, 22 min, logged" notification
+      items: [] as { segmentId: string; activityId: string; title: string; type: string; minutes: number; isCommute: boolean }[],
+    };
     const skip = (why: string) => {
       out.skipped++;
       out.reasons[why] = (out.reasons[why] ?? 0) + 1;
@@ -131,7 +140,7 @@ export const movementIngest = defineTool({
         continue;
       }
       const durationS = Math.round((endedAt.getTime() - startedAt.getTime()) / 1000);
-      if (durationS < MIN_MINUTES[s.type] * 60) {
+      if (durationS < minMinutes[s.type] * 60) {
         skip("too_short");
         continue;
       }
@@ -186,9 +195,11 @@ export const movementIngest = defineTool({
           // title, notes, rpe and isCommute stay as the user left them
           set: { startedAt, endedAt, durationS, raw: s, updatedAt: new Date() },
         })
-        .returning({ inserted: sql<boolean>`(xmax = 0)` });
-      if (row.inserted) out.inserted++;
-      else out.updated++;
+        .returning({ inserted: sql<boolean>`(xmax = 0)`, id: schema.activities.id });
+      if (row.inserted) {
+        out.inserted++;
+        out.items.push({ segmentId: s.id, activityId: row.id, title: values.title, type: s.type, minutes: Math.round(durationS / 60), isCommute });
+      } else out.updated++;
     }
     return out;
   },
