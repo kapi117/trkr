@@ -154,3 +154,16 @@ export type PlanDay = { weekday: number; date: string; isToday: boolean; items: 
 export type WeekPlan = { weekStart: string; weekEnd: string; days: PlanDay[] };
 
 export type CallTool = <T = unknown>(name: string, input?: unknown) => Promise<T>;
+
+export type DayTask = {
+  id: string;
+  date: string;
+  sortOrder: number;
+  title: string;
+  notes: string | null;
+  time: string | null;
+  kind: string | null;
+  templateId: string | null;
+  done: boolean;
+  autoDone: boolean;
+};

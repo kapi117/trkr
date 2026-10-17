@@ -14,6 +14,7 @@ import { KindMark } from "@/components/log/fields";
 import { capitalize, formatDuration, formatLongDate, formatShortDate, formatTime, round1 } from "@/components/log/format";
 import { AssistantSlot } from "./assistant-slot";
 import { BriefCard } from "./brief-card";
+import { DayPlanCard } from "./day-plan-card";
 import { DozenCompact } from "./dozen-compact";
 import { TrackersCard } from "./trackers-card";
 import { templatePreviewHref } from "@/components/train/links";
@@ -100,6 +101,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
     <>
       <PageHeader title="Today" description={formatLongDate(today)} />
       <AssistantSlot />
+      <DayPlanCard tasks={data.dayTasks} onChanged={() => void refresh()} />
       <BriefCard version={data} onSleepLogged={() => void refresh()} />
 
       <div className="mt-8 grid gap-8 md:grid-cols-[3fr_2fr] md:gap-10">
