@@ -105,6 +105,9 @@ const segment = z.object({
   endLoc: loc.nullish(),
   steps: z.number().nullish(),
   confidence: z.number().nullish(),
+  // From GPS samples taken during the movement (app 0.6.0+)
+  distanceM: z.number().nullish(),
+  maxSpeedKmh: z.number().nullish(),
 });
 
 export const movementIngest = defineTool({
@@ -140,6 +143,15 @@ export const movementIngest = defineTool({
         continue;
       }
       const durationS = Math.round((endedAt.getTime() - startedAt.getTime()) / 1000);
+      // Android often reads cycling as walking (phone in a pocket). Speed and cadence decide:
+      // a "walk" at cycling speed with few steps is a ride.
+      const avgKmh = s.distanceM ? s.distanceM / 1000 / (durationS / 3600) : null;
+      const stepsPerMin = s.steps != null ? s.steps / (durationS / 60) : null;
+      let reclassified: string | null = null;
+      if ((s.type === "walk" || s.type === "run") && avgKmh != null && avgKmh >= 11 && (stepsPerMin == null || stepsPerMin < 60)) {
+        reclassified = `${s.type} at ${avgKmh.toFixed(1)} km/h`;
+        s.type = "ride";
+      }
       if (durationS < minMinutes[s.type] * 60) {
         skip("too_short");
         continue;
@@ -169,10 +181,11 @@ export const movementIngest = defineTool({
       const straightKm =
         s.startLoc && s.endLoc ? Math.round((distanceM(s.startLoc, s.endLoc) / 1000) * 10) / 10 : null;
       const notes = [
-        "Detected by phone.",
+        reclassified ? `Detected by phone (read as ${reclassified}, so logged as a ride).` : "Detected by phone.",
         from || to ? `${from ?? "elsewhere"} to ${to ?? "elsewhere"}.` : null,
         s.steps ? `${Math.round(s.steps)} steps.` : null,
-        straightKm ? `${straightKm} km straight line.` : null,
+        s.distanceM ? null : straightKm ? `${straightKm} km straight line.` : null,
+        stepsPerMin != null && s.type === "walk" && stepsPerMin < 20 ? "Very few steps for a walk: this may have been a ride or a bus." : null,
       ]
         .filter(Boolean)
         .join(" ");
@@ -183,6 +196,7 @@ export const movementIngest = defineTool({
         startedAt,
         endedAt,
         durationS,
+        distanceM: s.distanceM ?? null,
         isCommute,
         notes,
         raw: s,

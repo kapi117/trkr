@@ -8,6 +8,8 @@ import { z } from "zod";
 
 export type ToolContext = {
   channel: "api" | "mcp" | "app_chat" | "app";
+  /** The phone's current position, when the client shared it (in-app chat, widget) */
+  location?: { lat: number; lng: number; accuracyM?: number };
 };
 
 export type Tool<I extends z.ZodType = z.ZodType, O = unknown> = {

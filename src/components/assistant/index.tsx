@@ -34,9 +34,33 @@ const AUTO_SEND_MS = 1500;
 type PendingImage = { id: string; url: string };
 
 // Only the newest user turn goes out with image data (keeps the request body small)
+// Latest known position, refreshed before each send when location is already allowed (never prompts)
+let lastLocation: { lat: number; lng: number; accuracyM: number } | undefined;
+async function refreshLocation() {
+  try {
+    if (!("geolocation" in navigator) || !navigator.permissions) return;
+    const state = await navigator.permissions.query({ name: "geolocation" as PermissionName });
+    if (state.state !== "granted") return;
+    await new Promise<void>((resolve) =>
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          lastLocation = { lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: Math.round(p.coords.accuracy) };
+          resolve();
+        },
+        () => resolve(),
+        { enableHighAccuracy: false, maximumAge: 120_000, timeout: 2500 },
+      ),
+    );
+  } catch {
+    /* location is optional */
+  }
+}
+
 const transport = new DefaultChatTransport({
   api: "/api/chat",
-  prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: imagesForLastTurnOnly(messages) } }),
+  prepareSendMessagesRequest: ({ messages }) => ({
+    body: { messages: imagesForLastTurnOnly(messages), location: lastLocation },
+  }),
 });
 
 type Stored = { messages: UIMessage[]; undone: Record<string, boolean> };
@@ -183,6 +207,13 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
     }
   }, [status, busy, messages, undo, router]);
 
+  useEffect(() => {
+    void refreshLocation();
+    const onVisible = () => document.visibilityState === "visible" && void refreshLocation();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   const send = useCallback(
     (raw: string) => {
       const text = raw.trim();
@@ -200,6 +231,7 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
       }));
       setImages([]);
       void sendMessage(files.length ? (text ? { text, files } : { files }) : { text });
+      void refreshLocation(); // keep it fresh for the next message
     },
     [busy, preparing, images, sendMessage, clearError],
   );

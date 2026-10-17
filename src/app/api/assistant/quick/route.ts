@@ -12,16 +12,22 @@ const MODEL = "gemini-3.5-flash";
 
 export async function POST(req: Request) {
   if (!(await isAuthorized(req))) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const body = (await req.json().catch(() => null)) as { text?: string } | null;
+  const body = (await req.json().catch(() => null)) as {
+    text?: string;
+    location?: { lat?: number; lng?: number; accuracyM?: number };
+  } | null;
+  const loc = body?.location;
+  const location =
+    loc && typeof loc.lat === "number" && typeof loc.lng === "number" ? { lat: loc.lat, lng: loc.lng, accuracyM: loc.accuracyM } : undefined;
   const text = body?.text?.trim();
   if (!text) return Response.json({ error: "No text" }, { status: 400 });
 
   try {
     const result = await generateText({
       model: google(MODEL),
-      instructions: `${await buildInstructions()}\n\nThis message was spoken into the home-screen widget. Act on it, then reply in one short sentence that fits a phone notification.`,
+      instructions: `${await buildInstructions()}\n\nThis message was spoken into the home-screen widget. Act on it, then reply in one short sentence that fits a phone notification.${location ? " His phone shared its location: use where_am_i and 'here' in route_estimate." : ""}`,
       prompt: text,
-      tools: buildChatTools(),
+      tools: buildChatTools({ location }),
       stopWhen: isStepCount(8),
       abortSignal: AbortSignal.timeout(50_000),
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },

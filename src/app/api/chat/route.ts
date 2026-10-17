@@ -42,6 +42,18 @@ function friendlyError(e: unknown) {
   return "Something went wrong. Nothing was lost; try again.";
 }
 
+function parseLocation(v: { lat?: unknown; lng?: unknown; accuracyM?: unknown } | undefined) {
+  if (!v || typeof v.lat !== "number" || typeof v.lng !== "number") return undefined;
+  if (Math.abs(v.lat) > 90 || Math.abs(v.lng) > 180) return undefined;
+  return { lat: v.lat, lng: v.lng, accuracyM: typeof v.accuracyM === "number" ? Math.round(v.accuracyM) : undefined };
+}
+
+function locationLine(loc: ReturnType<typeof parseLocation>) {
+  return loc
+    ? `\n\nHis phone shared its location with this message (about ${loc.accuracyM ?? "?"} m accuracy). Use where_am_i to see if he's at Home or the Office, and 'here' in route_estimate.`
+    : "";
+}
+
 export async function POST(req: Request) {
   if (!(await isAuthorized(req))) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -52,7 +64,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => null)) as { messages?: UIMessage[] } | null;
+  const body = (await req.json().catch(() => null)) as {
+    messages?: UIMessage[];
+    location?: { lat?: unknown; lng?: unknown; accuracyM?: unknown };
+  } | null;
+  const location = parseLocation(body?.location);
   const raw = Array.isArray(body?.messages) ? body.messages : [];
   if (!raw.length) return Response.json({ error: "No messages" }, { status: 400 });
   // Only the newest user turn may carry image data; older turns keep a text placeholder
@@ -61,9 +77,9 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: google(MODEL),
-    instructions: await buildInstructions(),
+    instructions: `${await buildInstructions()}${locationLine(location)}`,
     messages: await convertToModelMessages(messages.slice(-MAX_HISTORY)),
-    tools: buildChatTools(),
+    tools: buildChatTools({ location }),
     stopWhen: isStepCount(8),
     abortSignal: req.signal,
     providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },

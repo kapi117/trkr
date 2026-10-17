@@ -17,6 +17,9 @@ import trackers from "./trackers";
 import reminders from "./reminders";
 import dayplan from "./dayplan";
 import weather from "./weather";
+import geo from "./geo";
+import web from "./web";
+import sync from "./sync";
 import brief from "./brief";
 import todoist from "./todoist";
 
@@ -40,6 +43,9 @@ export const tools: Tool[] = [
   ...reminders,
   ...dayplan,
   ...weather,
+  ...geo,
+  ...web,
+  ...sync,
   ...brief,
   ...todoist,
 ] as Tool[];
