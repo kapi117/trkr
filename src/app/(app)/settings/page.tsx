@@ -5,6 +5,7 @@ import { AndroidApp } from "@/components/settings/android-app";
 import { CopyField } from "@/components/settings/copy-field";
 import { Places } from "@/components/settings/places";
 import { SignOutButton } from "@/components/settings/sign-out";
+import { Todoist } from "@/components/settings/todoist";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
 import { serverTool } from "@/components/today/server";
 import { Button, Card, Chip, PageHeader, Skeleton } from "@/components/ui";
@@ -123,6 +124,8 @@ async function SettingsData() {
       </section>
 
       <Supplements initial={supplements} />
+
+      <Todoist />
 
       <Places />
 

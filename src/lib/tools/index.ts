@@ -17,6 +17,7 @@ import trackers from "./trackers";
 import reminders from "./reminders";
 import dayplan from "./dayplan";
 import brief from "./brief";
+import todoist from "./todoist";
 
 // Every tool module default-exports an array of tools. Register new modules here.
 export const tools: Tool[] = [
@@ -38,6 +39,7 @@ export const tools: Tool[] = [
   ...reminders,
   ...dayplan,
   ...brief,
+  ...todoist,
 ] as Tool[];
 
 export const toolsByName = new Map(tools.map((t) => [t.name, t]));

@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { defineTool, isoDate, sourceInput, uuid, ToolError } from "./registry";
 import { addDays, localDate, startOfLocalDay } from "@/lib/time";
 import { findTracker } from "./trackers";
+import { deleteRemote, mirror, pullIfStale, pushNew, pushRow } from "./todoist";
 
 // Freeform day planner: "today I want to go to the office, pick up my kit, run to the
 // gym, train, sauna, buy a drying rack on the way home." Stored per day, ticked off by
@@ -54,6 +55,7 @@ export const getDayPlan = defineTool({
   input: z.object({ date: isoDate.optional() }),
   async run({ date }) {
     const d = date ?? localDate();
+    await mirror(() => pullIfStale(d), 5000); // Todoist mirror, best effort
     return { date: d, tasks: await tasksFor(d) };
   },
 });
@@ -71,24 +73,33 @@ export const planDay = defineTool({
   async run({ date, tasks, mode, source }, ctx) {
     const d = date ?? localDate();
     let start = 0;
+    let removed: string[] = [];
     if (mode === "replace") {
-      await db.delete(schema.dayTasks).where(eq(schema.dayTasks.date, d));
+      const gone = await db.delete(schema.dayTasks).where(eq(schema.dayTasks.date, d)).returning({ todoistId: schema.dayTasks.todoistId });
+      removed = gone.flatMap((r) => (r.todoistId ? [r.todoistId] : []));
     } else {
       const [m] = await db.select({ m: max(schema.dayTasks.sortOrder) }).from(schema.dayTasks).where(eq(schema.dayTasks.date, d));
       start = (m.m ?? -1) + 1;
     }
-    await db.insert(schema.dayTasks).values(
-      tasks.map((t, i) => ({
-        date: d,
-        sortOrder: start + i,
-        title: t.title,
-        notes: t.notes ?? null,
-        time: t.time ?? null,
-        kind: t.kind ?? null,
-        templateId: t.templateId ?? null,
-        source: source ?? (ctx.channel === "app" ? "manual" : "agent"),
-      })),
-    );
+    const added = await db
+      .insert(schema.dayTasks)
+      .values(
+        tasks.map((t, i) => ({
+          date: d,
+          sortOrder: start + i,
+          title: t.title,
+          notes: t.notes ?? null,
+          time: t.time ?? null,
+          kind: t.kind ?? null,
+          templateId: t.templateId ?? null,
+          source: source ?? (ctx.channel === "app" ? "manual" : "agent"),
+        })),
+      )
+      .returning({ id: schema.dayTasks.id });
+    await mirror(async () => {
+      await deleteRemote(removed);
+      await pushNew(added.map((r) => r.id));
+    });
     return { date: d, tasks: await tasksFor(d) };
   },
 });
@@ -142,6 +153,7 @@ export const updateDayTask = defineTool({
       });
       logged = tracker.key;
     }
+    await mirror(() => pushRow(row, [...Object.keys(rest), ...(done !== undefined ? ["done"] : []), ...(patch.date ? ["date"] : [])]));
     return { ...row, loggedTracker: logged };
   },
 });
@@ -151,8 +163,9 @@ export const deleteDayTask = defineTool({
   description: "Remove one item from a day plan.",
   input: z.object({ id: uuid }),
   async run({ id }) {
-    const rows = await db.delete(schema.dayTasks).where(eq(schema.dayTasks.id, id)).returning({ id: schema.dayTasks.id });
+    const rows = await db.delete(schema.dayTasks).where(eq(schema.dayTasks.id, id)).returning({ todoistId: schema.dayTasks.todoistId });
     if (!rows.length) throw new ToolError("Plan item not found", 404);
+    if (rows[0].todoistId) await mirror(() => deleteRemote([rows[0].todoistId!]));
     return { deleted: id };
   },
 });

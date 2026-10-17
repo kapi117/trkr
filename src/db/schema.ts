@@ -409,8 +409,11 @@ export const dayTasks = pgTable(
     done: boolean("done").notNull().default(false),
     doneAt: ts("done_at"),
     source: sourceEnum("source").notNull().default("manual"),
+    // Todoist mirror (see src/lib/tools/todoist.ts): the linked task id and when we last agreed
+    todoistId: text("todoist_id"),
+    todoistSyncedAt: ts("todoist_synced_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("day_tasks_date_idx").on(t.date, t.sortOrder)],
+  (t) => [index("day_tasks_date_idx").on(t.date, t.sortOrder), uniqueIndex("day_tasks_todoist_id_idx").on(t.todoistId)],
 );
