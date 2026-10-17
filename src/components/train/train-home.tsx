@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, PageHeader, Sheet, Skeleton } from "@/compone
 import { callTool } from "@/lib/api-client";
 import { fmtDay, fmtTime } from "./format";
 import { GenerateWorkout } from "./generate-workout";
+import { templatePreviewHref } from "./links";
 import { startWorkout } from "./start";
 import type { ActivityDetail, ActivityRow, TemplateSummary } from "./types";
 import { useLoad } from "./use-load";
@@ -166,7 +167,8 @@ export function TrainHome() {
               <ul>
                 {templates.map((t) => (
                   <li key={t.id} className="flex flex-col gap-3 border-t border-hairline p-5 first:border-t-0">
-                    <div className="min-w-0">
+                    <Link href={templatePreviewHref(t.id)} className="-m-2 flex items-center gap-3 rounded-md p-2 active:bg-sunken">
+                    <div className="min-w-0 flex-1">
                       <p className="font-display text-lg font-bold leading-tight">{t.name}</p>
                       <p className="mt-0.5 text-sm tabular-nums text-ink-muted">
                         {[
@@ -179,6 +181,8 @@ export function TrainHome() {
                       </p>
                       <p className="mt-1 line-clamp-1 text-sm text-ink-muted">{t.exercises.join(", ")}</p>
                     </div>
+                    <ChevronRight className="size-5 shrink-0 text-ink-muted" aria-hidden />
+                    </Link>
                     <div className="flex gap-3">
                       <Button
                         className="flex-1"

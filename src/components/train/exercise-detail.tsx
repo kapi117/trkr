@@ -3,7 +3,7 @@
 import { Chip, Skeleton, Stat } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { E1rmChart } from "./e1rm-chart";
-import { ExerciseImage } from "./exercise-image";
+import { ExerciseMedia } from "./exercise-media";
 import { fmtKg, fmtLocalDate, fmtNum, fmtSet } from "./format";
 import type { ExerciseFull, ExerciseHistory } from "./types";
 import { useLoad } from "./use-load";
@@ -33,7 +33,7 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
   if (loading || !data) {
     return (
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-44" />
+        <Skeleton className="h-72" />
         <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-24" />
       </div>
@@ -50,13 +50,13 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
   return (
     <div className="flex flex-col gap-6">
       {heading ? <h1 className="text-3xl font-extrabold tracking-tight">{full.name}</h1> : null}
-      {full.images.length ? (
-        <div className="flex gap-3">
-          {full.images.slice(0, 2).map((src, i) => (
-            <ExerciseImage key={src} src={src} alt={i === 0 ? `${full.name}, start position` : `${full.name}, end position`} className="aspect-[4/3] h-auto flex-1" />
-          ))}
-        </div>
-      ) : null}
+      <ExerciseMedia
+        name={full.name}
+        images={full.images}
+        imageUrl={full.imageUrl}
+        videoUrl={full.videoUrl}
+        mediaCredit={full.mediaCredit}
+      />
 
       <div className="flex flex-wrap gap-2">
         {full.primaryMuscles.map((m) => (

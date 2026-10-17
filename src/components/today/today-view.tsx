@@ -16,6 +16,7 @@ import { AssistantSlot } from "./assistant-slot";
 import { BriefCard } from "./brief-card";
 import { DozenCompact } from "./dozen-compact";
 import { TrackersCard } from "./trackers-card";
+import { templatePreviewHref } from "@/components/train/links";
 import { loadToday, type TodayData } from "./load";
 import type { DozenDay, GoalProgress, PlanItem } from "./types";
 
@@ -119,13 +120,24 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                   return (
                     <li key={it.id} className="flex min-h-[4.5rem] items-center gap-3 py-3">
                       <KindMark kind={kind} fallback="activity" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display text-lg font-bold leading-6">{it.title}</p>
-                        <p className="text-sm text-ink-muted">
-                          {kind ? ACTIVITY[kind].label : capitalize(it.type)}
-                          {it.minutes ? ` · ${it.minutes} min` : ""}
-                        </p>
-                      </div>
+                      {/* A templated session opens its preview: exercises, warm-up, time */}
+                      {it.templateId ? (
+                        <Link href={templatePreviewHref(it.templateId)} className="min-w-0 flex-1 rounded-sm hover:underline">
+                          <p className="font-display text-lg font-bold leading-6">{it.title}</p>
+                          <p className="text-sm text-ink-muted">
+                            {kind ? ACTIVITY[kind].label : capitalize(it.type)}
+                            {it.minutes ? ` · ${it.minutes} min` : ""} · See exercises
+                          </p>
+                        </Link>
+                      ) : (
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-lg font-bold leading-6">{it.title}</p>
+                          <p className="text-sm text-ink-muted">
+                            {kind ? ACTIVITY[kind].label : capitalize(it.type)}
+                            {it.minutes ? ` · ${it.minutes} min` : ""}
+                          </p>
+                        </div>
+                      )}
                       {it.done ? (
                         <span className="inline-flex min-h-12 items-center gap-1.5 font-bold">
                           <Check className="size-5" aria-hidden />

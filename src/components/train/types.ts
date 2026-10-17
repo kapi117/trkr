@@ -40,7 +40,17 @@ export type TemplateTarget = {
   notes?: string;
 };
 
-export type WorkoutItem = {
+export type WarmupSet = { weightKg: number; reps: number };
+
+/** Media shared by every shape that shows an exercise picture or clip. */
+export type ExerciseMediaFields = {
+  images: string[];
+  imageUrl: string | null;
+  videoUrl: string | null;
+  mediaCredit: string | null;
+};
+
+export type WorkoutItem = ExerciseMediaFields & {
   exerciseId: string;
   slug: string;
   name: string;
@@ -53,6 +63,26 @@ export type WorkoutItem = {
   last: LastTime;
   suggested: Suggested;
   sets: SetEntry[];
+  /** Ramp-up sets for a heavy compound lift, logged as isWarmup. */
+  warmups: WarmupSet[];
+};
+
+export type GeneralWarmup = {
+  focus: "lower" | "upper" | "full";
+  minutes: number;
+  steps: (
+    | { type: "cardio"; name: string; minutes: number; note: string }
+    | {
+        type: "drill";
+        exerciseId: string | null;
+        slug: string;
+        name: string;
+        image: string | null;
+        images: string[];
+        prescription: string;
+        cue: string;
+      }
+  )[];
 };
 
 export type ActivityRow = {
@@ -73,6 +103,7 @@ export type StartWorkoutResult = {
   resumed: boolean;
   template: { id: string; name: string; goal: string | null; estMinutes: number | null } | null;
   items: WorkoutItem[];
+  warmup: GeneralWarmup;
 };
 
 export type ActivityDetail = ActivityRow & {
@@ -119,6 +150,9 @@ export type ExerciseFull = {
   cues: string[];
   tags: string[];
   images: string[];
+  imageUrl: string | null;
+  videoUrl: string | null;
+  mediaCredit: string | null;
   lastSession: {
     date: string;
     sets: NonNullable<LastTime>["sets"];
@@ -152,6 +186,7 @@ export type GeneratedWorkout = {
   };
   exercises: { exerciseId: string; slug: string; name: string; slot: string; purpose: string | null; scheme: string }[];
   rationale: string;
+  warmup: GeneralWarmup;
 };
 
 export type TemplateDetail = {
@@ -160,5 +195,23 @@ export type TemplateDetail = {
   goal: string | null;
   description: string | null;
   estMinutes: number | null;
-  items: (TemplateTarget & { name: string; slug: string | null; image: string | null })[];
+  items: (TemplateTarget &
+    ExerciseMediaFields & {
+      name: string;
+      slug: string | null;
+      image: string | null;
+      equipment: string | null;
+      primaryMuscles: string[];
+      purpose: string | null;
+      cues: string[];
+      /** Holds, hangs and carries: logged by seconds, not reps. */
+      timed: boolean;
+    })[];
+  warmup: GeneralWarmup;
+};
+
+export type Alternative = ExerciseCompact & {
+  reason: string;
+  pattern: string | null;
+  sameEquipment: boolean;
 };

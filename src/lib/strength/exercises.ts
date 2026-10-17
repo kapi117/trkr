@@ -169,6 +169,16 @@ export async function exercisesByIds(ids: string[]) {
   return new Map(rows.map((e) => [e.id, e]));
 }
 
+export async function exercisesBySlugs(slugs: string[]) {
+  const unique = [...new Set(slugs)];
+  if (!unique.length) return new Map<string, Exercise>();
+  const rows = await db.select().from(schema.exercises).where(inArray(schema.exercises.slug, unique));
+  return new Map(rows.map((e) => [e.slug, e]));
+}
+
+/** Best still image for lists: the library photo, else an enriched (wger) one. */
+export const thumbOf = (e: Pick<Exercise, "images" | "imageUrl">) => e.images[0] ?? e.imageUrl ?? null;
+
 /** Create a user exercise, or return the existing one with the same slug. */
 export async function createExercise(values: Omit<typeof schema.exercises.$inferInsert, "slug" | "isCustom"> & { name: string }) {
   const slug = slugify(values.name);
@@ -193,7 +203,7 @@ export function compactExercise(e: Exercise) {
     primaryMuscles: e.primaryMuscles,
     tags: e.tags,
     purpose: e.purpose,
-    image: e.images[0] ?? null,
+    image: thumbOf(e),
     isCustom: e.isCustom,
   };
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronDown, Info, Pencil } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Info, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, Chip, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { ExerciseImage } from "./exercise-image";
 import { fmtLocalDate, fmtNum, fmtSet, fmtTarget, isTimedItem } from "./format";
 import { Stepper } from "./stepper";
+import { WatchHowButton } from "./watch-how";
 import type { SetEntry, WorkoutItem } from "./types";
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
   /** Called right after a set is logged so the screen can start rest and advance. */
   onLogged: (item: WorkoutItem, isWarmup: boolean, workingCount: number) => void;
   onInfo: () => void;
+  onSwap: () => void;
   onEditSet: (item: WorkoutItem, set: SetEntry) => void;
 };
 
@@ -36,7 +38,7 @@ function prefill(item: WorkoutItem, timed: boolean) {
 
 let tmpCounter = 0;
 
-export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onEditSet }: Props) {
+export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onEditSet }: Props) {
   const timed = isTimedItem(item);
   const init = prefill(item, timed);
   const [weight, setWeight] = useState(init.w ? fmtNum(init.w) : "");
@@ -49,16 +51,8 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
   const showWeight = !timed || Boolean(init.w);
   const Chevron = ChevronDown;
 
-  async function log() {
-    const a = Number.parseInt(amount, 10);
-    if (!Number.isFinite(a) || a < 1) {
-      setError(timed ? "Enter the hold time in seconds." : "Enter the reps.");
-      return;
-    }
-    const w = Number.parseFloat(weight.replace(",", "."));
-    const weightKg = Number.isFinite(w) && w > 0 ? w : undefined;
-    setError(null);
-
+  /** Log one set right away (optimistic), then save it. */
+  async function submit(weightKg: number | undefined, a: number, isWarmup: boolean) {
     const tmp: SetEntry = {
       id: `tmp-${++tmpCounter}`,
       exerciseId: item.exerciseId,
@@ -68,13 +62,12 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
       durationS: timed ? a : null,
       distanceM: null,
       rpe: null,
-      isWarmup: warm,
+      isWarmup,
       completed: true,
       notes: null,
     };
     onSets(item.exerciseId, (s) => [...s, tmp]);
-    onLogged(item, warm, warm ? working : working + 1);
-    if (warm) setWarm(false);
+    onLogged(item, isWarmup, isWarmup ? working : working + 1);
 
     try {
       const res = await callTool<{ set: SetEntry }>("log_set", {
@@ -82,7 +75,7 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
         exerciseId: item.exerciseId,
         ...(timed ? { reps: 1, durationS: a } : { reps: a }),
         ...(weightKg ? { weightKg } : {}),
-        isWarmup: warm,
+        isWarmup,
       });
       onSets(item.exerciseId, (s) => s.map((x) => (x.id === tmp.id ? res.set : x)));
     } catch (e) {
@@ -90,6 +83,22 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
       setError(e instanceof Error ? `${e.message} The set was not saved.` : "The set was not saved. Try again.");
     }
   }
+
+  function log() {
+    const a = Number.parseInt(amount, 10);
+    if (!Number.isFinite(a) || a < 1) {
+      setError(timed ? "Enter the hold time in seconds." : "Enter the reps.");
+      return;
+    }
+    const w = Number.parseFloat(weight.replace(",", "."));
+    setError(null);
+    void submit(Number.isFinite(w) && w > 0 ? w : undefined, a, warm);
+    if (warm) setWarm(false);
+  }
+
+  // Ramp-up rows: one tap each, until the first working set is logged
+  const warmupsLogged = item.sets.filter((s) => s.isWarmup).length;
+  const pendingWarmups = working === 0 ? item.warmups.slice(warmupsLogged) : [];
 
   const status =
     item.sets.length === 0
@@ -174,6 +183,15 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
             ) : null}
           </dl>
 
+          <div className="flex flex-wrap gap-3">
+            <WatchHowButton name={item.name} />
+            <Button variant="secondary" size="sm" onClick={onSwap}>
+              <ArrowLeftRight className="size-4" aria-hidden />
+              Swap
+              <span className="sr-only"> {item.name} for another exercise</span>
+            </Button>
+          </div>
+
           {item.sets.length ? (
             <ol aria-label="Logged sets" className="flex flex-col">
               {item.sets.map((s, i) => {
@@ -201,9 +219,35 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
             </ol>
           ) : null}
 
+          {pendingWarmups.length ? (
+            <div className="flex flex-col gap-1 border-t-2 border-hairline pt-3">
+              <p className="label-caps text-ink-muted">Warm-up sets, tap to log</p>
+              <ul>
+                {pendingWarmups.map((w, i) => (
+                  <li key={`${w.weightKg}-${w.reps}`} className="border-t border-hairline first:border-t-0">
+                    <button
+                      type="button"
+                      onClick={() => void submit(w.weightKg, w.reps, true)}
+                      aria-label={`Log warm-up set: ${fmtSet({ reps: w.reps, weightKg: w.weightKg, durationS: null })}`}
+                      className="flex min-h-14 w-full items-center gap-3 text-left active:bg-sunken"
+                    >
+                      <span className="grid size-7 shrink-0 place-items-center rounded-pill border-2 border-line bg-surface text-sm font-bold tabular-nums">
+                        {warmupsLogged + i + 1}
+                      </span>
+                      <span className="flex-1 font-display text-lg font-bold tabular-nums">
+                        {fmtSet({ reps: w.reps, weightKg: w.weightKg, durationS: null })}
+                      </span>
+                      <span className="rounded-pill border-2 border-line bg-surface px-3 py-1.5 text-sm font-bold">Log</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-4 border-t-2 border-hairline pt-4">
             <p className="label-caps">
-              Set {item.sets.length + 1}
+              {warm ? "Warm-up set" : `Set ${working + 1}`}
               {planned && !warm ? <span className="text-ink-muted"> of {planned}</span> : null}
             </p>
             {showWeight ? (

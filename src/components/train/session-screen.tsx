@@ -14,6 +14,8 @@ import { fmtClockS, fmtTime } from "./format";
 import { RestBar } from "./rest-bar";
 import { SessionDetail } from "./session-detail";
 import { SetEditSheet } from "./set-edit-sheet";
+import { SwapSheet } from "./swap-sheet";
+import { GeneralWarmupCard } from "./warmup-card";
 import type {
   ActivityDetail,
   ExerciseCompact,
@@ -28,6 +30,7 @@ import { isTimedItem } from "./format";
 
 const RESUME_WINDOW_MS = 12 * 3600 * 1000;
 const DEFAULT_REST_S = 90;
+const WARMUP_REST_S = 45;
 
 type Loaded =
   | { kind: "detail"; act: ActivityDetail }
@@ -170,10 +173,11 @@ const isDone = (i: WorkoutItem) => {
 };
 
 function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
-  const { activity, template } = initial;
+  const { activity, template, warmup } = initial;
   const [items, setItems] = useState<WorkoutItem[]>(initial.items);
   const [openId, setOpenId] = useState<string | null>(() => (initial.items.find((i) => !isDone(i)) ?? initial.items[0])?.exerciseId ?? null);
   const [info, setInfo] = useState<WorkoutItem | null>(null);
+  const [swapFor, setSwapFor] = useState<WorkoutItem | null>(null);
   const [editing, setEditing] = useState<{ item: WorkoutItem; set: SetEntry } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -223,7 +227,7 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
   };
 
   const onLogged = (item: WorkoutItem, isWarmup: boolean, count: number) => {
-    timer.start(item.target?.restS ?? DEFAULT_REST_S, item.name);
+    timer.start(isWarmup ? WARMUP_REST_S : (item.target?.restS ?? DEFAULT_REST_S), item.name);
     const planned = plannedSets(item);
     if (!isWarmup && planned != null && count >= planned) {
       const list = itemsRef.current;
@@ -266,7 +270,12 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         primaryMuscles: full.primaryMuscles,
         purpose: full.purpose,
         cues: full.cues,
-        image: full.images[0] ?? null,
+        image: full.images[0] ?? full.imageUrl ?? null,
+        images: full.images,
+        imageUrl: full.imageUrl,
+        videoUrl: full.videoUrl,
+        mediaCredit: full.mediaCredit,
+        warmups: [],
         target: null,
         last: ls,
         suggested: ls
@@ -321,6 +330,12 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         </Button>
       </header>
 
+      {warmup.steps.length ? (
+        <div className="pb-4">
+          <GeneralWarmupCard warmup={warmup} sessionId={activity.id} started={items.some((i) => i.sets.length > 0)} />
+        </div>
+      ) : null}
+
       {items.length === 0 ? (
         <EmptyState
           kind="strength"
@@ -340,6 +355,7 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
                 onSets={onSets}
                 onLogged={onLogged}
                 onInfo={() => setInfo(item)}
+                onSwap={() => setSwapFor(item)}
                 onEditSet={(it, set) => setEditing({ item: it, set })}
               />
             </div>
@@ -373,6 +389,18 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
       <RestBar timer={timer} />
 
       <ExerciseSearchSheet open={addOpen} onClose={() => setAddOpen(false)} onPick={addExercise} />
+      <SwapSheet
+        item={swapFor}
+        activityId={activity.id}
+        templateId={template?.id ?? activity.templateId}
+        order={items.map((i) => i.exerciseId)}
+        onClose={() => setSwapFor(null)}
+        onSwapped={(next, id) => {
+          setItems(next);
+          setOpenId(id);
+          scrollTo(id);
+        }}
+      />
       <ExerciseSheet open={info != null} onClose={() => setInfo(null)} exercise={info?.slug ?? info?.exerciseId ?? null} name={info?.name ?? ""} />
       <SetEditSheet
         set={editing?.set ?? null}

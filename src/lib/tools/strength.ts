@@ -7,14 +7,28 @@ import {
   compactExercise,
   createExercise as createLibraryExercise,
   exercisesByIds,
+  exercisesBySlugs,
   findExercise,
   findExerciseByName,
   norm,
+  thumbOf,
   type Exercise,
 } from "@/lib/strength/exercises";
 import { bestSetOf, epley1RM, incrementFor, suggestNext, volumeOf } from "@/lib/strength/progression";
 import { recentSessions } from "@/lib/strength/history";
-import { estimateMinutes, generateWorkout, type TemplateItem } from "@/lib/strength/generate";
+import { estimateMinutes, generateWorkout, isTimed, type TemplateItem } from "@/lib/strength/generate";
+import { rankAlternatives, patternsOf, equipmentKey } from "@/lib/strength/alternatives";
+import {
+  GENERAL_WARMUP_DRILLS,
+  buildGeneralWarmup,
+  rampKind,
+  rampSets,
+  warmupFocusForGenerator,
+  warmupFocusOf,
+  type GeneralWarmup,
+  type WarmupFocus,
+  type WarmupSet,
+} from "@/lib/strength/warmup";
 
 const sourceFor = (src: z.infer<typeof sourceInput>, ctx: ToolContext) =>
   src ?? (ctx.channel === "app" ? "manual" : "agent");
@@ -143,6 +157,12 @@ async function normalizeItems(items: z.infer<typeof templateItem>[]) {
   return out;
 }
 
+/** The 4 to 6 minute general warm-up for a focus, with drills resolved from the library. */
+async function generalWarmupFor(focus: WarmupFocus): Promise<GeneralWarmup> {
+  const bySlug = await exercisesBySlugs(GENERAL_WARMUP_DRILLS[focus].map((d) => d.slug));
+  return buildGeneralWarmup(focus, bySlug);
+}
+
 async function resolveTemplateItems(items: TemplateItem[]) {
   const byId = await exercisesByIds(items.map((i) => i.exerciseId));
   return items.map((it) => {
@@ -155,7 +175,12 @@ async function resolveTemplateItems(items: TemplateItem[]) {
       primaryMuscles: e?.primaryMuscles ?? [],
       purpose: e?.purpose ?? null,
       cues: e?.cues ?? [],
-      image: e?.images[0] ?? null,
+      image: e ? thumbOf(e) : null,
+      images: e?.images ?? [],
+      imageUrl: e?.imageUrl ?? null,
+      videoUrl: e?.videoUrl ?? null,
+      mediaCredit: e?.mediaCredit ?? null,
+      timed: e ? isTimed(e) : false,
     };
   });
 }
@@ -192,13 +217,17 @@ export const listWorkoutTemplates = defineTool({
 
 export const getWorkoutTemplate = defineTool({
   name: "get_workout_template",
-  description: "Get one workout template with its items resolved to exercise names, purpose and cues.",
+  description:
+    "Get one workout template with its items resolved to exercise names, purpose, cues and images, plus the general warm-up (about 5 min: easy cardio and mobility drills tailored to the template's focus).",
   readOnly: true,
   input: z.object({ id: uuid }),
   async run({ id }) {
     const t = await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, id) });
     if (!t) throw new ToolError("Template not found", 404);
-    return { ...t, items: await resolveTemplateItems(t.items as TemplateItem[]) };
+    const items = await resolveTemplateItems(t.items as TemplateItem[]);
+    const byId = await exercisesByIds((t.items as TemplateItem[]).map((i) => i.exerciseId));
+    const focus = warmupFocusOf((t.items as TemplateItem[]).flatMap((i) => byId.get(i.exerciseId) ?? []));
+    return { ...t, items, warmup: await generalWarmupFor(focus) };
   },
 });
 
@@ -308,7 +337,7 @@ async function lastTime(ex: Exercise, range?: { repsMin?: number; repsMax?: numb
 export const startWorkout = defineTool({
   name: "start_workout",
   description:
-    "Start a live strength session (creates an in_progress strength activity). Optionally pass templateId to preload its exercises. Returns the activity, plus 'items': each exercise with its target (from the template), last-time sets and a suggested next load (double progression), purpose and cues. If a strength session is already in progress (started in the last 12 h) it is resumed with its logged sets instead, unless forceNew is true. Then call log_set per set and finish_workout when done.",
+    "Start a live strength session (creates an in_progress strength activity). Optionally pass templateId to preload its exercises. Returns the activity, plus 'items': each exercise with its target (from the template, or the session's own list after swap_session_exercise), last-time sets and a suggested next load (double progression), purpose, cues, images, optional video, and 'warmups' ([{weightKg, reps}] ramp-up sets for the first two compound barbell or heavy dumbbell lifts: empty bar x 10 then about 50, 70 and 85% of the working weight; log them with isWarmup true). Also 'warmup': a 4 to 6 minute general warm-up (easy cardio plus mobility drills) for the session focus. If a strength session is already in progress (started in the last 12 h) it is resumed with its logged sets instead, unless forceNew is true. Then call log_set per set and finish_workout when done.",
   input: z.object({
     templateId: uuid.optional(),
     title: z.string().optional(),
@@ -349,56 +378,91 @@ export const startWorkout = defineTool({
         .returning();
     }
 
-    const loggedSets = await db
-      .select()
-      .from(schema.sets)
-      .where(eq(schema.sets.activityId, activity.id))
-      .orderBy(asc(schema.sets.createdAt), asc(schema.sets.setIndex));
-
-    // Exercises to show: the template's, then any logged ad hoc
-    const tplId = template?.id ?? activity.templateId;
-    const tpl = template ?? (tplId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, tplId) }) : null);
-    const tplItems = (tpl?.items ?? []) as TemplateItem[];
-    const ids = [...new Set([...tplItems.map((t) => t.exerciseId), ...loggedSets.map((s) => s.exerciseId)])];
-    const byId = await exercisesByIds(ids);
-
-    const items = await Promise.all(
-      ids.map(async (id) => {
-        const ex = byId.get(id);
-        const target = tplItems.find((t) => t.exerciseId === id) ?? null;
-        if (!ex) return null;
-        const hist = await lastTime(ex, target ? { repsMin: target.reps, repsMax: target.repsMax ?? target.reps } : undefined);
-        // With no history, fall back to the template's own starting weight
-        const suggested =
-          hist.suggested ??
-          (target
-            ? { weightKg: target.weightKg ?? null, reps: target.reps, durationS: null, sets: target.sets, note: "No history yet. Start light and note the load." }
-            : null);
-        return {
-          exerciseId: ex.id,
-          slug: ex.slug,
-          name: ex.name,
-          equipment: ex.equipment,
-          primaryMuscles: ex.primaryMuscles,
-          purpose: ex.purpose,
-          cues: ex.cues,
-          image: ex.images[0] ?? null,
-          target,
-          last: hist.last,
-          suggested,
-          sets: loggedSets.filter((s) => s.exerciseId === id).map(setRow),
-        };
-      }),
-    );
+    // The session's own list (after a swap) wins over the template's
+    const tplId = activity.templateId ?? template?.id;
+    const tpl = template?.id === tplId ? template : tplId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, tplId) }) : null;
+    const base = (activity.sessionItems as TemplateItem[] | null) ?? ((tpl?.items ?? []) as TemplateItem[]);
 
     return {
       activity: { ...activity, raw: undefined },
       resumed,
       template: tpl ? { id: tpl.id, name: tpl.name, goal: tpl.goal, estMinutes: tpl.estMinutes } : null,
-      items: items.filter(Boolean),
+      items: await buildSessionItems(activity.id, base),
+      warmup: await generalWarmupFor(
+        warmupFocusOf(
+          [...(await exercisesByIds(base.map((b) => b.exerciseId))).values()],
+        ),
+      ),
     };
   },
 });
+
+/**
+ * The exercises of a live session: the planned list, then any logged ad hoc, each with
+ * target, last-time sets, a suggested load, logged sets and ramp-up sets.
+ */
+async function buildSessionItems(activityId: string, base: TemplateItem[]) {
+  const loggedSets = await db
+    .select()
+    .from(schema.sets)
+    .where(eq(schema.sets.activityId, activityId))
+    .orderBy(asc(schema.sets.createdAt), asc(schema.sets.setIndex));
+
+  const ids = [...new Set([...base.map((t) => t.exerciseId), ...loggedSets.map((s) => s.exerciseId)])];
+  const byId = await exercisesByIds(ids);
+
+  const built = await Promise.all(
+    ids.map(async (id) => {
+      const ex = byId.get(id);
+      const target = base.find((t) => t.exerciseId === id) ?? null;
+      if (!ex) return null;
+      const hist = await lastTime(ex, target ? { repsMin: target.reps, repsMax: target.repsMax ?? target.reps } : undefined);
+      // With no history, fall back to the template's own starting weight
+      const suggested =
+        hist.suggested ??
+        (target
+          ? { weightKg: target.weightKg ?? null, reps: target.reps, durationS: null, sets: target.sets, note: "No history yet. Start light and note the load." }
+          : null);
+      const workingKg = suggested?.weightKg ?? hist.last?.bestSet?.weightKg ?? target?.weightKg ?? null;
+      return {
+        exerciseId: ex.id,
+        slug: ex.slug,
+        name: ex.name,
+        equipment: ex.equipment,
+        primaryMuscles: ex.primaryMuscles,
+        purpose: ex.purpose,
+        cues: ex.cues,
+        image: thumbOf(ex),
+        images: ex.images,
+        imageUrl: ex.imageUrl,
+        videoUrl: ex.videoUrl,
+        mediaCredit: ex.mediaCredit,
+        target,
+        last: hist.last,
+        suggested,
+        sets: loggedSets.filter((s) => s.exerciseId === id).map(setRow),
+        warmups: [] as WarmupSet[],
+        _ramp: workingKg ? rampKind(ex) : null,
+        _workingKg: workingKg,
+      };
+    }),
+  );
+
+  // Ramp-up sets for the first two compound lifts with a known working weight
+  let rampable = 0;
+  const items = [];
+  for (const it of built) {
+    if (!it) continue;
+    const { _ramp, _workingKg, ...rest } = it;
+    let warmups: WarmupSet[] = [];
+    if (_ramp && _workingKg && rampable < 2) {
+      warmups = rampSets(_ramp, _workingKg);
+      if (warmups.length) rampable++;
+    }
+    items.push({ ...rest, warmups });
+  }
+  return items;
+}
 
 async function requireActivity(id: string) {
   const a = await db.query.activities.findFirst({ where: eq(schema.activities.id, id) });
@@ -518,6 +582,116 @@ export const finishWorkout = defineTool({
       .where(eq(schema.activities.id, a.id))
       .returning();
     return { activity: { ...row, raw: undefined }, summary: await sessionSummary(a.id) };
+  },
+});
+
+// ---------- Swap and alternatives ----------
+
+export const exerciseAlternatives = defineTool({
+  name: "exercise_alternatives",
+  description:
+    "Suggest up to 8 substitutes for an exercise: same movement pattern (squat, hinge, lunge, push, pull, carry, core) and overlapping primary muscles, so a swap trains the same thing. Different equipment comes first (barbell to dumbbells, machine, bodyweight...), curated exercises rank higher, and each row has a short 'reason' like 'Same hinge, dumbbells'. Accepts a uuid, slug or name. Use swap_session_exercise to apply one in a live session.",
+  readOnly: true,
+  input: z.object({
+    exercise: exerciseRef,
+    limit: z.number().int().min(1).max(30).default(8),
+  }),
+  async run({ exercise, limit }) {
+    const target = await requireExercise(exercise);
+    const e = schema.exercises;
+    const muscleArray = (ms: string[]) =>
+      sql`array[${sql.join(
+        ms.map((m) => sql`${m}`),
+        sql`, `,
+      )}]::text[]`;
+    // Candidates that train our primary muscles, or that share the secondary ones
+    const overlap = target.primaryMuscles.length
+      ? or(
+          sql`${e.primaryMuscles} && ${muscleArray([...target.primaryMuscles, ...target.secondaryMuscles])}`,
+          sql`${e.secondaryMuscles} && ${muscleArray(target.primaryMuscles)}`,
+        )
+      : undefined;
+    const library = await db.select().from(e).where(overlap);
+    const ranked = rankAlternatives(target, library, limit);
+    return {
+      exercise: {
+        id: target.id,
+        slug: target.slug,
+        name: target.name,
+        equipment: target.equipment,
+        patterns: [...patternsOf(target)],
+        equipmentKey: equipmentKey(target),
+      },
+      alternatives: ranked.map((a) => ({
+        ...compactExercise(a.exercise),
+        reason: a.reason,
+        pattern: a.pattern,
+        sameEquipment: a.sameEquipment,
+      })),
+    };
+  },
+});
+
+export const swapSessionExercise = defineTool({
+  name: "swap_session_exercise",
+  description:
+    "Replace one exercise in a live strength session with another (pick from exercise_alternatives). The new exercise takes the old one's place with the same sets, reps range and rest; the load is not carried over because the equipment changes. Logged sets are never touched: if the old exercise already has working sets it stays in the session with those sets and the new exercise gets the remaining sets. Stored on the session only (activities.session_items), not the template: to change the template too, call save_workout_template with the new exercise. Pass exerciseOrder (the current exercise ids in display order) so ad hoc exercises added in the app are kept. Returns the refreshed 'items' like start_workout.",
+  input: z.object({
+    activityId: uuid,
+    fromExerciseId: exerciseRef,
+    toExerciseId: exerciseRef,
+    exerciseOrder: z.array(uuid).optional().describe("Current exercise ids in display order"),
+  }),
+  async run(i) {
+    const a = await requireActivity(i.activityId);
+    if (a.status !== "in_progress") throw new ToolError("Only a workout in progress can swap exercises", 422);
+    const from = await requireExercise(i.fromExerciseId);
+    const to = await requireExercise(i.toExerciseId);
+    if (from.id === to.id) throw new ToolError("Pick a different exercise", 422);
+
+    const tpl = a.templateId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, a.templateId) }) : null;
+    let list: TemplateItem[] = [...((a.sessionItems as TemplateItem[] | null) ?? ((tpl?.items ?? []) as TemplateItem[]))];
+
+    // Keep ad hoc exercises, and the order on screen
+    const logged = await db
+      .select({ exerciseId: schema.sets.exerciseId, isWarmup: schema.sets.isWarmup })
+      .from(schema.sets)
+      .where(eq(schema.sets.activityId, a.id));
+    const wanted = [...new Set([...(i.exerciseOrder ?? []), ...logged.map((l) => l.exerciseId)])];
+    for (const id of wanted) {
+      if (!list.some((t) => t.exerciseId === id)) list.push({ exerciseId: id, sets: 3, reps: 8 });
+    }
+    if (i.exerciseOrder?.length) {
+      const pos = (id: string) => {
+        const at = i.exerciseOrder!.indexOf(id);
+        return at === -1 ? Number.MAX_SAFE_INTEGER : at;
+      };
+      list = list.map((t, n) => ({ t, n })).sort((x, y) => pos(x.t.exerciseId) - pos(y.t.exerciseId) || x.n - y.n).map((x) => x.t);
+    }
+
+    if (list.some((t) => t.exerciseId === to.id)) throw new ToolError(`${to.name} is already in this workout`, 409);
+    let at = list.findIndex((t) => t.exerciseId === from.id);
+    if (at === -1) {
+      list.push({ exerciseId: from.id, sets: 3, reps: 8 });
+      at = list.length - 1;
+    }
+    const old = list[at];
+    const workingLogged = logged.filter((l) => l.exerciseId === from.id && !l.isWarmup).length;
+    const next: TemplateItem = { sets: old.sets, reps: old.reps, repsMax: old.repsMax, restS: old.restS, exerciseId: to.id };
+    if (workingLogged > 0) {
+      list[at] = { ...old, sets: workingLogged };
+      next.sets = Math.max(1, old.sets - workingLogged);
+      list.splice(at + 1, 0, next);
+    } else {
+      list[at] = next;
+    }
+
+    const [row] = await db
+      .update(schema.activities)
+      .set({ sessionItems: list, updatedAt: new Date() })
+      .where(eq(schema.activities.id, a.id))
+      .returning();
+    return { activity: { ...row, raw: undefined }, items: await buildSessionItems(a.id, list) };
   },
 });
 
@@ -733,7 +907,7 @@ export const exerciseHistory = defineTool({
 export const generateWorkoutTool = defineTool({
   name: "generate_workout",
   description:
-    "Propose a workout for a goal and time budget. Rule-based and deterministic: compound lifts first, then balanced push, pull, hinge, squat, single-leg, carry and core work chosen from the library, with sets, reps and rest per goal, sized to fit 'minutes' (a 5 min warm-up is assumed). Goals: strength (3-5 reps, long rests), hypertrophy (6-15 reps), longevity (balanced, moderate, includes carries and core), climbing_support (pulling, antagonist pushing, shoulder health, grip). Focus: full, upper, lower or pull. equipment lists what is available, e.g. ['barbell','dumbbell','pull-up bar','bands','bodyweight']; omit for a full gym. Timed exercises (carries, holds) use reps=1 per set with a note. Does NOT save: pass 'template' to save_workout_template, then start_workout.",
+    "Propose a workout for a goal and time budget. Rule-based and deterministic: compound lifts first, then balanced push, pull, hinge, squat, single-leg, carry and core work chosen from the library, with sets, reps and rest per goal, sized to fit 'minutes' (a 5 min warm-up is assumed). Goals: strength (3-5 reps, long rests), hypertrophy (6-15 reps), longevity (balanced, moderate, includes carries and core), climbing_support (pulling, antagonist pushing, shoulder health, grip). Focus: full, upper, lower or pull. equipment lists what is available, e.g. ['barbell','dumbbell','pull-up bar','bands','bodyweight']; omit for a full gym. Timed exercises (carries, holds) use reps=1 per set with a note. Also returns 'warmup': a 4 to 6 minute general warm-up (easy cardio plus mobility drills) for the focus. Does NOT save: pass 'template' to save_workout_template, then start_workout.",
   readOnly: true,
   input: z.object({
     goal: z.enum(["strength", "hypertrophy", "longevity", "climbing_support"]).default("longevity"),
@@ -743,7 +917,8 @@ export const generateWorkoutTool = defineTool({
   }),
   async run(i) {
     const library = await db.select().from(schema.exercises).where(sql`${schema.exercises.purpose} is not null`);
-    return generateWorkout(library, i);
+    const generated = generateWorkout(library, i);
+    return { ...generated, warmup: await generalWarmupFor(warmupFocusForGenerator(i.focus)) };
   },
 });
 
@@ -763,4 +938,6 @@ export default [
   logWorkout,
   exerciseHistory,
   generateWorkoutTool,
+  exerciseAlternatives,
+  swapSessionExercise,
 ];

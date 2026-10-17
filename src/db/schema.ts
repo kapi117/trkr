@@ -59,6 +59,9 @@ export const activities = pgTable(
     // in_progress for a live gym session, completed otherwise
     status: text("status").notNull().default("completed"),
     templateId: uuid("template_id"),
+    // The live session's exercise list when it diverges from the template (a swapped
+    // exercise): [{ exerciseId, sets, reps, repsMax?, weightKg?, restS?, notes? }]. Null = use the template.
+    sessionItems: jsonb("session_items"),
     source: sourceEnum("source").notNull().default("manual"),
     externalId: text("external_id"),
     raw: jsonb("raw"),
@@ -91,6 +94,11 @@ export const exercises = pgTable("exercises", {
   // Tags such as longevity, grip, climbing, posture, hinge, squat
   tags: text("tags").array().notNull().default([]),
   images: text("images").array().notNull().default([]),
+  // Extra media filled by scripts/enrich-exercises.ts (wger.de, CC-BY-SA). Kept apart
+  // from `images` so re-seeding the library never wipes it.
+  videoUrl: text("video_url"),
+  imageUrl: text("image_url"),
+  mediaCredit: text("media_credit"),
   isCustom: boolean("is_custom").notNull().default(false),
   createdAt: createdAt(),
 });
