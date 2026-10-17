@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A chunky "t": vertical stem and crossbar, inside the 66dp safe zone -->
+    <path
+        android:fillColor="#141310"
+        android:pathData="M48,28 L60,28 L60,43 L72,43 L72,54 L60,54 L60,68 Q60,72 64,72 L72,72 L72,82 L62,82 Q48,82 48,68 L48,54 L38,54 L38,43 L48,43 Z" />
+</vector>

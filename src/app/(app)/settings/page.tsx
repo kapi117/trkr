@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
+import { AndroidApp } from "@/components/settings/android-app";
 import { CopyField } from "@/components/settings/copy-field";
 import { SignOutButton } from "@/components/settings/sign-out";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
@@ -121,6 +122,8 @@ async function SettingsData() {
       </section>
 
       <Supplements initial={supplements} />
+
+      <AndroidApp apiToken={process.env.TRKR_API_TOKEN} />
 
       <section aria-labelledby="tz-h">
         <H2 id="tz-h">Timezone</H2>
