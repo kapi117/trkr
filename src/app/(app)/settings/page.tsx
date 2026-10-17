@@ -9,6 +9,7 @@ import { Todoist } from "@/components/settings/todoist";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
 import { serverTool } from "@/components/today/server";
 import { Button, Card, Chip, PageHeader, Skeleton } from "@/components/ui";
+import { ThemeSettings } from "@/components/settings/theme";
 import { TZ } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -156,6 +157,9 @@ export default function Page() {
         Trackers and reminders
         <span aria-hidden>→</span>
       </Button>
+      <div className="mb-6">
+        <ThemeSettings />
+      </div>
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">

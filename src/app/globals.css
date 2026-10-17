@@ -40,8 +40,10 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Dark tokens: follow the system unless the user picked a theme (data-theme on <html>,
+   set before paint by the theme script in layout.tsx). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --canvas: #151411;
     --surface: #1f1d19;
@@ -56,6 +58,21 @@
     --danger-fill: #ff8f80;
   }
 }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #151411;
+  --surface: #1f1d19;
+  --sunken: #0f0e0c;
+  --ink: #f0eee9;
+  --ink-muted: #b3aea4;
+  --line: #f0eee9;
+  --hairline: #3a3731;
+  --shadow-color: #f0eee9;
+  --focus: #9db1ff;
+  --danger: #ff9a8d;
+  --danger-fill: #ff8f80;
+  }
 
 @theme inline {
   --color-canvas: var(--canvas);

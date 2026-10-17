@@ -175,7 +175,8 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
     writeStore(messages.length ? { messages: stripImages(messages.slice(-12)), undone } : null);
     if (was !== "ready" && was !== "error" && status === "ready") {
       const last = messages[messages.length - 1];
-      if (last?.role === "assistant" && itemsFor(last).some((i) => i.kind === "receipt")) {
+      // Any tool call may have changed data (day plan, reminders, trackers...), not only logs
+      if (last?.role === "assistant" && last.parts.some((p) => p.type.startsWith("tool-") || p.type === "dynamic-tool")) {
         window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT));
         router.refresh();
       }
