@@ -52,7 +52,7 @@ export const getDay = defineTool({
       db
         .select({
           entry: schema.trackerEntries,
-          tracker: { key: schema.trackers.key, name: schema.trackers.name, kind: schema.trackers.kind, unit: schema.trackers.unit },
+          tracker: { key: schema.trackers.key, name: schema.trackers.name, kind: schema.trackers.kind, unit: schema.trackers.unit, icon: schema.trackers.icon },
         })
         .from(schema.trackerEntries)
         .innerJoin(schema.trackers, eq(schema.trackerEntries.trackerId, schema.trackers.id))

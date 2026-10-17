@@ -1,3 +1,5 @@
+import type { TrackerEntry } from "@/components/track/types";
+
 export type Source = "manual" | "agent" | "garmin" | "import";
 
 export const ACTIVITY_TYPES = [
@@ -109,6 +111,8 @@ export type DayData = {
   sleep: SleepRow[];
   metrics: Metric[];
   notes: Note[];
+  /** Custom tracker entries, each with a short tracker ref. */
+  entries?: TrackerEntry[];
 };
 
 export type Goal = {

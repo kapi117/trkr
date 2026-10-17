@@ -7,7 +7,7 @@ import { Places } from "@/components/settings/places";
 import { SignOutButton } from "@/components/settings/sign-out";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
 import { serverTool } from "@/components/today/server";
-import { Card, Chip, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, Chip, PageHeader, Skeleton } from "@/components/ui";
 import { TZ } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -149,6 +149,10 @@ export default function Page() {
   return (
     <>
       <PageHeader title="Settings" />
+      <Button href="/track" variant="secondary" className="mb-6 w-full justify-between">
+        Trackers and reminders
+        <span aria-hidden>→</span>
+      </Button>
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">

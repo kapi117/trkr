@@ -2,26 +2,28 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState, Input, PageHeader, SegmentedControl, Skeleton } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { AddEntrySheet } from "./add-sheet";
 import { EditSheet } from "./edit-sheet";
 import { KindMark } from "./fields";
-import { buildEntries, entryKind, entryLabel, entrySummary, isQuickAdd, type Entry, type RawLog } from "./entries";
+import { buildEntries, entryIcon, entryKind, entryLabel, entrySummary, isQuickAdd, type Entry, type RawLog } from "./entries";
+import { flattenEntries, type EntryRow } from "@/components/track/types";
 import { dayOf, formatDayLabel, formatShortDate, formatTime, shiftDay } from "./format";
 
 type Preset = "7" | "30" | "90" | "custom";
 
 async function loadRange(from: string, to: string): Promise<RawLog> {
-  const [activities, meals, sleep, metrics, notes] = await Promise.all([
+  const [activities, meals, sleep, metrics, notes, trackerRows] = await Promise.all([
     callTool<RawLog["activities"]>("list_activities", { from, to, limit: 200 }),
     callTool<RawLog["meals"]>("list_meals", { from, to, limit: 500 }),
     callTool<RawLog["sleep"]>("list_sleep", { from, to, limit: 365 }),
     callTool<RawLog["metrics"]>("list_metrics", { from, to, limit: 1000 }),
     callTool<RawLog["notes"]>("list_notes", { from, to, limit: 200 }),
+    callTool<EntryRow[]>("list_entries", { from, to, limit: 500 }),
   ]);
-  return { activities, meals, sleep, metrics, notes };
+  return { activities, meals, sleep, metrics, notes, trackerEntries: flattenEntries(trackerRows) };
 }
 
 export function LogView({ initial, today, tz }: { initial: RawLog; today: string; tz: string }) {
@@ -64,6 +66,15 @@ export function LogView({ initial, today, tz }: { initial: RawLog; today: string
     setTo(t);
     if (f && t && f <= t) void fetchRange(f, t);
   }
+
+  // The server page may not pass tracker entries; fetch them once on mount in that case.
+  const needsTrackers = useRef(initial.trackerEntries === undefined);
+  useEffect(() => {
+    if (!needsTrackers.current) return;
+    needsTrackers.current = false;
+    void fetchRange(from, to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const entries = useMemo(() => buildEntries(raw, tz), [raw, tz]);
   const quickByDay = useMemo(() => {
@@ -163,7 +174,7 @@ export function LogView({ initial, today, tz }: { initial: RawLog; today: string
                           }}
                           className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition-colors duration-150 hover:bg-sunken active:bg-sunken"
                         >
-                          <KindMark kind={entryKind(e)} fallback={e.kind === "metric" ? "metric" : e.kind === "activity" ? "activity" : "note"} />
+                          <KindMark kind={entryKind(e)} icon={entryIcon(e)} fallback={e.kind === "metric" ? "metric" : e.kind === "activity" ? "activity" : "note"} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-ink-muted">
                               {entryLabel(e)}

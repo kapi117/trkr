@@ -12,13 +12,14 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe("Local time 
 
 const reminderFields = {
   title: z.string().min(1).describe("Notification title, short and calm, e.g. 'Reading time'"),
-  body: z.string().optional().describe("Optional second line"),
+  body: z.string().nullable().optional().describe("Optional second line; null clears it"),
   repeat: z.enum(["daily", "once"]).optional().describe("daily (on weekdays) or once (at)"),
   time: time.optional(),
   weekdays: z.array(z.number().int().min(1).max(7)).optional().describe("1 = Monday ... 7 = Sunday; default every day"),
   at: isoDateTime.optional().describe("For one-off reminders"),
   trackerKey: z
     .string()
+    .nullable()
     .optional()
     .describe("Tracker the notification's Done button logs to (e.g. reading). Created if missing when used."),
   skipIfLogged: z.boolean().optional().describe("Don't fire if the tracker already has an entry today"),
@@ -48,6 +49,9 @@ export const saveReminder = defineTool({
     const repeat = i.repeat ?? (at ? "once" : "daily");
     if (repeat === "daily" && !i.time && !id) throw new ToolError("A daily reminder needs a time (HH:MM)", 422);
     if (repeat === "once" && !at && !id) throw new ToolError("A one-off reminder needs 'at'", 422);
+    // Empty strings from forms mean "clear"
+    if (i.body === "") i.body = null;
+    if (i.trackerKey === "") i.trackerKey = null;
     const values = {
       ...Object.fromEntries(Object.entries(i).filter(([, v]) => v !== undefined)),
       repeat,

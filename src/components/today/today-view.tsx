@@ -9,12 +9,13 @@ import { callTool } from "@/lib/api-client";
 import { AddEntrySheet } from "@/components/log/add-sheet";
 import type { ActivityDefaults } from "@/components/log/entry-forms";
 import { EditSheet } from "@/components/log/edit-sheet";
-import { buildEntries, entryKind, entryLabel, entrySummary, type Entry } from "@/components/log/entries";
+import { buildEntries, entryIcon, entryKind, entryLabel, entrySummary, type Entry } from "@/components/log/entries";
 import { KindMark } from "@/components/log/fields";
 import { capitalize, formatDuration, formatLongDate, formatShortDate, formatTime, round1 } from "@/components/log/format";
 import { AssistantSlot } from "./assistant-slot";
 import { BriefCard } from "./brief-card";
 import { DozenCompact } from "./dozen-compact";
+import { TrackersCard } from "./trackers-card";
 import { loadToday, type TodayData } from "./load";
 import type { DozenDay, GoalProgress, PlanItem } from "./types";
 
@@ -83,7 +84,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
   const entries = useMemo(
     () =>
       buildEntries(
-        { activities: data.day.activities, meals: data.day.meals, sleep: [], metrics: data.day.metrics, notes: data.day.notes },
+        { activities: data.day.activities, meals: data.day.meals, sleep: [], metrics: data.day.metrics, notes: data.day.notes, trackerEntries: data.day.entries },
         tz,
       ),
     [data.day, tz],
@@ -189,7 +190,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                           }}
                           className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition-colors duration-150 hover:bg-sunken active:bg-sunken"
                         >
-                          <KindMark kind={entryKind(e)} fallback={e.kind === "metric" ? "metric" : e.kind === "activity" ? "activity" : "note"} />
+                          <KindMark kind={entryKind(e)} icon={entryIcon(e)} fallback={e.kind === "metric" ? "metric" : e.kind === "activity" ? "activity" : "note"} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-ink-muted">
                               {entryLabel(e)} · {formatTime(e.at, tz)}
@@ -210,6 +211,8 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
               </>
             )}
           </section>
+
+          <TrackersCard trackers={data.trackers} tz={tz} onChanged={() => void refresh()} />
 
           <DozenCompact date={today} dozen={dozen} setDozen={setDozen} />
         </div>

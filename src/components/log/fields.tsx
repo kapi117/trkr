@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ChevronDown, Gauge, StickyNote, Trash2 } from "lucide-react";
+import { Activity, ChevronDown, Gauge, StickyNote, Trash2, type LucideIcon } from "lucide-react";
 import { Fragment, useId, useState, type ReactNode, type SelectHTMLAttributes } from "react";
 import { ACTIVITY, Button, Sheet, cn, type ActivityKind } from "@/components/ui";
 
@@ -105,8 +105,20 @@ export function FormSheet({
 }
 
 /** Round icon marker for a timeline row. Colour comes with the icon, never alone. */
-export function KindMark({ kind, fallback = "note", className }: { kind?: ActivityKind; fallback?: "note" | "metric" | "activity"; className?: string }) {
-  const Icon = kind ? ACTIVITY[kind].icon : fallback === "metric" ? Gauge : fallback === "activity" ? Activity : StickyNote;
+export function KindMark({
+  kind,
+  icon,
+  fallback = "note",
+  className,
+}: {
+  kind?: ActivityKind;
+  /** Explicit icon for kinds without an activity colour, e.g. custom trackers. */
+  icon?: LucideIcon;
+  fallback?: "note" | "metric" | "activity";
+  className?: string;
+}) {
+  const Icon = icon ??
+    (kind ? ACTIVITY[kind].icon : fallback === "metric" ? Gauge : fallback === "activity" ? Activity : StickyNote);
   return (
     <span
       className={cn(
