@@ -16,6 +16,7 @@ import appSettings from "./app-settings";
 import trackers from "./trackers";
 import reminders from "./reminders";
 import dayplan from "./dayplan";
+import weather from "./weather";
 import brief from "./brief";
 import todoist from "./todoist";
 
@@ -38,6 +39,7 @@ export const tools: Tool[] = [
   ...trackers,
   ...reminders,
   ...dayplan,
+  ...weather,
   ...brief,
   ...todoist,
 ] as Tool[];

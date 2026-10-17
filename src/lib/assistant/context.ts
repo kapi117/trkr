@@ -92,11 +92,25 @@ async function dailyContext() {
     safe(() => runTool("list_goals", {}, ctx) as Promise<Row[]>),
     safe(() => runTool("get_day_plan", {}, ctx) as Promise<Row>),
   ]);
+  const wx = (await safe(() => runTool("get_weather", { days: 1 }, ctx))) as Row | null;
   const lines: string[] = [];
   const tasks = arr(dayPlan?.tasks);
   if (tasks.length) {
     lines.push(
       `His day plan (get_day_plan ids): ${tasks.map((t) => `${t.done || t.autoDone ? "[x]" : "[ ]"} ${t.title}${t.time ? ` at ${t.time}` : ""} (id ${t.id})`).join("; ")}`,
+    );
+  }
+  const wxDay = arr(wx?.days)[0];
+  if (wxDay) {
+    // Hourly times are local ("2026-10-17T18:00"), so compare against local now
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const get = (t: string) => parts.find((p) => p.type === t)?.value;
+    const nowHour = `${get("year")}-${get("month")}-${get("day")}T${get("hour")}`;
+    const rainy = arr(wx?.hourly)
+      .filter((h) => num(h.rainChancePct) != null && (h.rainChancePct as number) >= 50 && String(h.time) >= nowHour)
+      .map((h) => String(h.time).slice(11, 16));
+    lines.push(
+      `Weather (${wx?.location}): ${wxDay.condition}, ${wxDay.minC} to ${wxDay.maxC} C, rain chance ${wxDay.rainChancePct}%${rainy.length ? ` (likely rain at ${rainy.slice(0, 6).join(", ")})` : ""}, sunset ${String(wxDay.sunset).slice(11, 16)}.`,
     );
   }
   const today = arr(plan?.days).find((d) => d.isToday);
