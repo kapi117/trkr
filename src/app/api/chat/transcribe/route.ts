@@ -44,14 +44,22 @@ export async function POST(req: Request) {
           content: [
             {
               type: "text",
-              text: "Transcribe this voice note exactly as spoken. It is someone logging health and fitness data (workouts, meals, sleep). Return only the transcript text, no quotes or commentary. If there is no speech, return an empty string.",
+              text: "Transcribe the speech in this recording verbatim, in the language spoken. Return only the words actually spoken, no quotes or commentary. Never add, guess or complete anything. If there is no clearly intelligible human speech (silence, noise, music, mumbling), reply with exactly: NO_SPEECH",
             },
             { type: "file", data: bytes, mediaType },
           ],
         },
       ],
     });
-    return Response.json({ text: text.trim() });
+    const transcript = text.trim();
+    if (!transcript || /^no_speech\.?$/i.test(transcript)) return Response.json({ text: "" });
+    // Speech runs at about 2 to 3 words a second: far more words than the recording could hold
+    // means the model invented them, so don't let the client auto-send it
+    const seconds = Number(req.headers.get("x-audio-seconds"));
+    const words = transcript.split(/\s+/).length;
+    const suspicious = Number.isFinite(seconds) && seconds > 0 && words > seconds * 4 + 4;
+    if (suspicious) console.warn(`[transcribe] ${words} words from ${seconds}s of audio`);
+    return Response.json({ text: transcript, suspicious });
   } catch (e) {
     console.error("[transcribe]", e instanceof Error ? e.message : e);
     return Response.json({ error: "Could not transcribe that. Try again or type it." }, { status: 502 });

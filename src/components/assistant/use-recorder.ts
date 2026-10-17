@@ -6,6 +6,10 @@ export type RecorderState = "idle" | "recording";
 
 const MAX_SECONDS = 90;
 const MIN_MS = 600;
+// Peak loudness (RMS, 0..1) below which a recording is treated as silence and never transcribed
+const SILENCE_RMS = 0.015;
+
+export type AudioMeta = { seconds: number; peakRms: number };
 
 const subscribeNone = () => () => {};
 const canRecord = () =>
@@ -21,10 +25,10 @@ function pickMime() {
 }
 
 /**
- * Tap-to-start, tap-to-stop recording. `onAudio` gets the finished blob (never for
- * recordings under 0.6s or after unmount). Auto-stops after 90s.
+ * Tap-to-start, tap-to-stop recording. `onAudio` gets the finished blob and its length and
+ * peak loudness (never for recordings under 0.6s, silent ones, or after unmount). Auto-stops after 90s.
  */
-export function useRecorder(onAudio: (blob: Blob) => void, onError: (message: string) => void) {
+export function useRecorder(onAudio: (blob: Blob, meta: AudioMeta) => void, onError: (message: string) => void) {
   const [state, setState] = useState<RecorderState>("idle");
   const [elapsed, setElapsed] = useState(0);
   // false on the server and during hydration, then the real answer
@@ -75,19 +79,45 @@ export function useRecorder(onAudio: (blob: Blob) => void, onError: (message: st
     }
     const chunks: BlobPart[] = [];
     const startedAt = Date.now();
+    // Measure loudness so silence never reaches the transcriber (models invent speech from silence)
+    let peakRms = 0;
+    let audioCtx: AudioContext | null = null;
+    let levelTimer: ReturnType<typeof setInterval> | null = null;
+    try {
+      audioCtx = new AudioContext();
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      levelTimer = setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += v * v;
+        peakRms = Math.max(peakRms, Math.sqrt(sum / buf.length));
+      }, 100);
+    } catch {
+      peakRms = 1; // can't measure: don't block
+    }
     rec.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
     };
     rec.onstop = () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (levelTimer) clearInterval(levelTimer);
+      void audioCtx?.close();
       stream.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       recRef.current = null;
       if (!aliveRef.current) return;
       setState("idle");
       setElapsed(0);
-      if (Date.now() - startedAt < MIN_MS || !chunks.length) return;
-      cbRef.current.onAudio(new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }));
+      const ms = Date.now() - startedAt;
+      if (ms < MIN_MS || !chunks.length) return;
+      if (peakRms < SILENCE_RMS) {
+        cbRef.current.onError("Didn't hear anything. Nothing was sent.");
+        return;
+      }
+      cbRef.current.onAudio(new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }), { seconds: ms / 1000, peakRms });
     };
     streamRef.current = stream;
     recRef.current = rec;

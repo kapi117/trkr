@@ -11,7 +11,7 @@ import { IMAGE_PLACEHOLDER, MAX_IMAGES, imagesForLastTurnOnly, stripImages } fro
 import { receiptFor, type Receipt } from "@/lib/assistant/receipts";
 import { prepareImage } from "./image-input";
 import { ReceiptRow, type UndoStatus } from "./receipt";
-import { useRecorder } from "./use-recorder";
+import { useRecorder, type AudioMeta } from "./use-recorder";
 
 /**
  * In-app assistant: type or talk, it logs or answers through the tool registry.
@@ -272,17 +272,17 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
     return () => clearTimeout(t);
   }, [pending]);
 
-  const transcribe = useCallback(async (blob: Blob) => {
+  const transcribe = useCallback(async (blob: Blob, meta: AudioMeta) => {
     setTranscribing(true);
     setVoiceError(null);
     try {
       const res = await fetch("/api/chat/transcribe", {
         method: "POST",
         credentials: "include",
-        headers: { "content-type": blob.type || "audio/webm" },
+        headers: { "content-type": blob.type || "audio/webm", "x-audio-seconds": meta.seconds.toFixed(1) },
         body: blob,
       });
-      const body = (await res.json().catch(() => null)) as { text?: string; error?: string } | null;
+      const body = (await res.json().catch(() => null)) as { text?: string; error?: string; suspicious?: boolean } | null;
       if (res.status === 401) {
         router.push("/login");
         return;
@@ -294,7 +294,10 @@ export function Assistant({ compact = false, className }: { compact?: boolean; c
         return;
       }
       setInput(text);
-      setPending(true);
+      // Only short, plausible transcripts send themselves; anything long or odd waits for a look
+      const words = text.split(/\s+/).length;
+      if (!body?.suspicious && words <= 30 && words <= meta.seconds * 3.5 + 4) setPending(true);
+      else setVoiceError("Check the transcript, then send.");
     } catch (e) {
       setVoiceError(e instanceof Error ? e.message : "Could not transcribe that. Try again or type it.");
     } finally {
