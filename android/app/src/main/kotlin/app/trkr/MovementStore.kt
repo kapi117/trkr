@@ -26,6 +26,7 @@ data class OpenMovement(
  * a few status fields. Plain SharedPreferences JSON, guarded by one process-wide lock.
  */
 class MovementStore(context: Context) {
+    private val app: Context = context.applicationContext
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("trkr_movement", Context.MODE_PRIVATE)
 
@@ -169,7 +170,7 @@ class MovementStore(context: Context) {
         val history = readArray("history")
         val ids = history.map { it.optString("id") }.toSet()
         val queued = readQueue().filter { it.optString("id") !in ids }
-            .map { SegmentRules.summary(SegmentRules.classify(it), false, null) }
+            .map { SegmentRules.summary(SegmentRules.classify(it, minRunSeconds(AppSettings.current(app))), false, null) }
         (history + queued).sortedByDescending { it.optString("start") }.take(n)
     }
 

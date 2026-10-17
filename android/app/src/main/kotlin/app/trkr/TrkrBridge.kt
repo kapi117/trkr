@@ -39,6 +39,7 @@ class TrkrBridge(
         if (token.isNullOrBlank()) {
             Sync.cancelAll(activity)
             ReminderScheduler.clear(activity)
+            LocationQueue.clear(activity)
         } else {
             Sync.schedulePeriodic(activity)
         }
@@ -88,6 +89,13 @@ class TrkrBridge(
             .put("notificationsGranted", Notifier.canNotify(activity))
             .put("settings", AppSettings.current(activity).toJson())
             .put("reminders", ReminderScheduler.summary(activity))
+            .put(
+                "locationHistory",
+                JSONObject()
+                    .put("enabled", AppSettings.current(activity).locationHistory)
+                    .put("queued", LocationQueue.count(activity))
+                    .put("lastUploadAt", LocationQueue.lastUploadAt(activity) ?: JSONObject.NULL),
+            )
             .toString()
     }
 

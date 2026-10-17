@@ -160,12 +160,15 @@ object Tracking {
         var gpsOpen = false
         Detection.lock.withLock {
             val store = MovementStore(app)
-            if (!AppSettings.current(app).detectionEnabled) return@withLock
+            val detecting = AppSettings.current(app).detectionEnabled
             for (l in locs.sortedBy { it.time }) {
                 val fix = Fixes.toFix(l)
-                latest = maxOf(latest, fix.tMs)
                 val rep = if (l.hasSpeed()) l.speed * 3.6 else null
                 val open = store.open
+                // Location history takes every fix (the queue applies its own accuracy and setting checks).
+                LocationQueue.add(app, l, if (open != null && open.type in TRACKED) "moving" else "idle")
+                if (!detecting) continue
+                latest = maxOf(latest, fix.tMs)
                 if (open != null) {
                     if (open.type !in TRACKED) continue
                     if (open.track.add(fix, rep)) {
@@ -181,7 +184,7 @@ object Tracking {
                     idle(store, fix, rep)
                 }
             }
-            val open = store.open
+            val open = if (detecting) store.open else null
             if (open != null && open.source == "gps" && !open.confirmed) {
                 gpsOpen = true
                 if (latest - open.track.lastMovingMs >= SLOW_CLOSE_MS) {
@@ -317,7 +320,7 @@ class SegmentWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val o = store.open ?: return
         if (!o.startLocPending) return
         val loc = if (o.type in setOf("walk", "run", "ride") && o.startLoc == null) {
-            Fixes.best(app, 20_000, 2 * 60_000L)
+            Fixes.best(app, 20_000, 2 * 60_000L)?.also { LocationQueue.add(app, it, "moving") }
         } else {
             null
         }
@@ -347,7 +350,7 @@ class SegmentWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
             endLoc = if (lastFix != null && abs(lastFix.tMs - endMs) <= 2 * 60_000L && lastFix.acc <= Track.MAX_ACC_M) {
                 lastFix.loc()
             } else if (now - endMs < 5 * 60_000L) {
-                Fixes.best(app, 20_000, 2 * 60_000L)?.let { Fixes.toFix(it).loc() }
+                Fixes.best(app, 20_000, 2 * 60_000L)?.also { LocationQueue.add(app, it, "moving") }?.let { Fixes.toFix(it).loc() }
             } else {
                 null
             }

@@ -1,1 +1,1 @@
-export const APP_VERSION = { versionCode: 6, versionName: "0.6.0", notes: "Better ride detection with GPS, fresher data", sha256: "6a151a0efe42755d417fdc3319c1b8660add5ed9cb4f2b8d6ab45802214e5c2c", sizeBytes: 15093611 } as const;
+export const APP_VERSION = { versionCode: 7, versionName: "0.7.0", notes: "Location history for daily maps, short rides", sha256: "b8b50b082a486d97165eea80b9ed707e99ba3d34b31083d8beb38fbf2326124a", sizeBytes: 15103635 } as const;

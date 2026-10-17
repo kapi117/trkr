@@ -16,7 +16,8 @@ object SegmentRules {
     const val MERGE_GAP_MS = 3 * 60_000L
     const val SETTLE_MS = 3 * 60_000L
     private const val MAX_HOLD_MS = 30 * 60_000L
-    private const val MIN_RUN_S = 180.0
+    /** Default length of a fast stretch that turns a walk into a trimmed ride; follows the remote minRideMinutes. */
+    const val MIN_RUN_S = 180.0
 
     class Prepared(val ready: List<JSONObject>, val nextCheckMs: Long?)
 
@@ -44,7 +45,7 @@ object SegmentRules {
      * ride (the average is dragged down by the walking before and after), the segment becomes a ride
      * trimmed to that stretch, with its start and end places.
      */
-    fun classify(seg: JSONObject): JSONObject {
+    fun classify(seg: JSONObject, minRunS: Double = MIN_RUN_S): JSONObject {
         val out = JSONObject(seg.toString())
         val type = seg.optString("type")
         if (type != "walk" && type != "run") return out
@@ -59,7 +60,7 @@ object SegmentRules {
             return out
         }
         val run = Run.from(seg.optJSONObject("xRun")) ?: return out
-        if (run.secs >= MIN_RUN_S && run.kmh >= RIDE_KMH) {
+        if (run.secs >= minRunS && run.kmh >= RIDE_KMH) {
             out.put("type", "ride")
             out.put("start", iso(run.start.tMs))
             out.put("end", iso(run.end.tMs))
@@ -95,12 +96,17 @@ object SegmentRules {
     }
 
     /** Milliseconds until [seg] may be uploaded (merge partners can still arrive), or null when it is free to go. */
-    private fun holdFor(seg: JSONObject, nowMs: Long, open: OpenMovement?): Long? {
+    private fun holdFor(seg: JSONObject, nowMs: Long, open: OpenMovement?, minRunS: Double): Long? {
         val end = ms(seg, "end")
         if (nowMs - end >= MAX_HOLD_MS) return null
         if (nowMs - end < SETTLE_MS) return end + SETTLE_MS - nowMs + 2_000
         if (seg.optBoolean("xPending")) return 60_000
-        if (open != null && open.startMs - end < MERGE_GAP_MS) return 90_000
+        if (open != null && open.startMs - end < MERGE_GAP_MS) {
+            // Hold only while the open movement can still merge: same final type, or short enough to be
+            // absorbed. Otherwise a ride that ends with a walk to the door would wait for that walk.
+            val sameType = open.type == classify(seg, minRunS).optString("type")
+            if (sameType || nowMs - open.startMs < MERGE_GAP_MS) return 90_000
+        }
         return null
     }
 
@@ -109,17 +115,17 @@ object SegmentRules {
      * (too young, still waiting for its end place and steps, or a movement just started after it),
      * everything after it waits too.
      */
-    fun prepare(queue: List<JSONObject>, nowMs: Long, open: OpenMovement?): Prepared {
+    fun prepare(queue: List<JSONObject>, nowMs: Long, open: OpenMovement?, minRunS: Double = MIN_RUN_S): Prepared {
         val sorted = queue.sortedBy { ms(it, "start") }
         val ready = ArrayList<JSONObject>()
         var next: Long? = null
         for (seg in sorted) {
-            val hold = holdFor(seg, nowMs, open)
+            val hold = holdFor(seg, nowMs, open, minRunS)
             if (hold != null) {
                 next = hold
                 break
             }
-            ready.add(classify(seg))
+            ready.add(classify(seg, minRunS))
         }
         return Prepared(merge(ready), next)
     }
@@ -183,3 +189,6 @@ object SegmentRules {
         return (0 until a.length()).map { a.optString(it) }
     }
 }
+
+/** The fast-stretch length that makes a trimmed ride: the remote minimum ride length (at least 60 s). */
+fun minRunSeconds(s: AppSettingsData): Double = (s.minRideMinutes * 60.0).coerceAtLeast(60.0)

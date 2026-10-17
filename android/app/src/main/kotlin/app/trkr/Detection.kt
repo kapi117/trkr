@@ -40,7 +40,8 @@ suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { c ->
 /** Activity Recognition transitions: registration and turning events into queued movement segments. */
 object Detection {
     private const val STALE_MS = 6 * 3600_000L
-    private const val MIN_SEGMENT_MS = 2 * 60_000L
+    /** Upper bound of the local floor: shorter movements are noise even when the remote minimums allow them. */
+    private const val MIN_SEGMENT_CAP_MS = 2 * 60_000L
     private const val QUEUE_MAX_AGE_MS = 14 * 24 * 3600_000L
     private const val STEPS_TIMEOUT_MS = 2_000L
 
@@ -209,11 +210,21 @@ object Detection {
     }
 
     /**
+     * The local floor for a closed movement follows the remote minimums (the smaller of walk and
+     * ride, a run has no setting) but never exceeds 2 minutes: longer ones may still merge or be
+     * trimmed into a qualifying segment, and upload applies the exact minimum per final type.
+     */
+    internal fun minSegmentMs(ctx: Context): Long {
+        val s = AppSettings.current(ctx)
+        return (minOf(s.minWalkMinutes, s.minRideMinutes) * 60_000L).coerceIn(60_000L, MIN_SEGMENT_CAP_MS)
+    }
+
+    /**
      * Closes [open] at [endMs] into the queue, marked pending until [SegmentWorker] has added the end
      * place and steps. Returns true when a segment was queued. Caller holds [lock].
      */
     internal fun closeOpen(ctx: Context, store: MovementStore, open: OpenMovement, endMs: Long): Boolean {
-        if (endMs - open.startMs < MIN_SEGMENT_MS) {
+        if (endMs - open.startMs < minSegmentMs(ctx)) {
             // Too short to ever become an activity.
             store.open = null
             return false

@@ -8,9 +8,10 @@ data class AppSettingsData(
     val detectionEnabled: Boolean = true,
     val notifyDetected: Boolean = true,
     val minWalkMinutes: Int = 10,
-    val minRideMinutes: Int = 5,
+    val minRideMinutes: Int = 2,
     val syncIntervalMinutes: Int = 60,
     val autoUpdate: Boolean = true,
+    val locationHistory: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("detectionEnabled", detectionEnabled)
@@ -19,6 +20,7 @@ data class AppSettingsData(
         .put("minRideMinutes", minRideMinutes)
         .put("syncIntervalMinutes", syncIntervalMinutes)
         .put("autoUpdate", autoUpdate)
+        .put("locationHistory", locationHistory)
 
     companion object {
         fun parse(o: JSONObject): AppSettingsData {
@@ -30,6 +32,7 @@ data class AppSettingsData(
                 minRideMinutes = o.optInt("minRideMinutes", d.minRideMinutes).coerceIn(1, 240),
                 syncIntervalMinutes = o.optInt("syncIntervalMinutes", d.syncIntervalMinutes).coerceIn(15, 360),
                 autoUpdate = o.optBoolean("autoUpdate", d.autoUpdate),
+                locationHistory = o.optBoolean("locationHistory", d.locationHistory),
             )
         }
     }
@@ -68,7 +71,8 @@ object AppSettings {
         val token = Store(app).token ?: return current(app)
         val old = current(app)
         val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fetch(token) } ?: return old
-        prefs(app).edit().putString("json", fresh.toJson().toString()).apply()
+        prefs(app).edit().putString("json", fresh.toJson().toString()).putLong("fetchedAtMs", System.currentTimeMillis()).apply()
+        if (!fresh.locationHistory) LocationQueue.clear(app)
 
         if (fresh.detectionEnabled != old.detectionEnabled) {
             if (fresh.detectionEnabled) Detection.register(app) else Detection.unregister(app)
@@ -76,6 +80,15 @@ object AppSettings {
         // Reschedules only when the interval differs from what is scheduled (see Sync).
         Sync.schedulePeriodic(app)
         return fresh
+    }
+
+    /**
+     * Refreshes the settings when the cache is older than [maxAgeMs], so a decision made right after a
+     * segment closes (minimum lengths) does not rest on settings changed on the server since.
+     */
+    suspend fun refreshIfStale(ctx: Context, maxAgeMs: Long = 10 * 60_000L) {
+        val at = prefs(ctx).getLong("fetchedAtMs", 0)
+        if (System.currentTimeMillis() - at >= maxAgeMs) refresh(ctx)
     }
 
     /** The interval the periodic worker was last enqueued with. */

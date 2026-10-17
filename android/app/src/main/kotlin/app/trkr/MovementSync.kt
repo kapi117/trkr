@@ -45,7 +45,7 @@ object MovementSync {
         val movement = MovementStore(ctx)
         val settings = AppSettings.current(ctx)
         val notify = settings.notifyDetected
-        val prepared = SegmentRules.prepare(movement.queue(), System.currentTimeMillis(), movement.open)
+        val prepared = SegmentRules.prepare(movement.queue(), System.currentTimeMillis(), movement.open, minRunSeconds(settings))
         // Segments shorter than the remote minimums would be dropped by the server anyway.
         val (keep, tooShort) = prepared.ready.partition { wantedByRules(it, settings) }
         for (seg in tooShort) {
@@ -144,6 +144,13 @@ class MovementWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val ctx = applicationContext
         if (Store(ctx).token == null) return Result.success()
         return try {
+            // Minimum lengths come from the remote settings: do not judge a segment on a stale copy.
+            try {
+                AppSettings.refreshIfStale(ctx)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
             MovementSync.flush(ctx)?.let { MovementSync.enqueueUpload(ctx, it) }
             Result.success()
         } catch (e: CancellationException) {

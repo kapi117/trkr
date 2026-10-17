@@ -80,11 +80,21 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         try {
             // Hourly: also re-request the location sampling (PendingIntent requests do not survive a reboot).
             Detection.register(ctx, forceSampling = true)
-            MovementSync.flush(ctx)
+            // A segment still held for merging is picked up again after its hold.
+            MovementSync.flush(ctx)?.let { MovementSync.enqueueUpload(ctx, it) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // Movement problems must not fail the Health Connect sync; its own worker retries uploads.
+        }
+
+        // Location history: its own try, so a failure here or above does not block the other.
+        try {
+            LocationSync.flush(ctx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Points stay queued for the next run.
         }
 
         if (!Hc.available(ctx)) {
