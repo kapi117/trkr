@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.google.android.gms.location.ActivityTransitionResult
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -41,7 +42,14 @@ class BootReceiver : BroadcastReceiver() {
                     if (MovementStore(app).queuedCount() > 0) MovementSync.enqueueUpload(app)
                 }
                 if (action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.cleanupIfCurrent(app)
-                withTimeoutOrNull(8_000) { Detection.register(app) }
+                // Alarms are gone after boot and update: arm from the cache first (no network needed).
+                ReminderScheduler.scheduleAll(app)
+                withTimeoutOrNull(9_000) {
+                    coroutineScope {
+                        launch { Detection.register(app) }
+                        launch { ReminderScheduler.refresh(app) }
+                    }
+                }
             } catch (_: Exception) {
             } finally {
                 pending.finish()

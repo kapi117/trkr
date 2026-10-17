@@ -69,6 +69,13 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         } catch (_: Exception) {
         }
 
+        try {
+            ReminderScheduler.refresh(ctx)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+
         // Activity detection rides on the hourly run: register again (cheap) and flush queued segments.
         try {
             Detection.register(ctx)

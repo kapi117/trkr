@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
             Hc.scope.launch {
                 try {
                     AppSettings.refresh(app)
+                    ReminderScheduler.refresh(app)
                     Updater.cleanupIfCurrent(app)
                     Updater.autoUpdate(app, throttled = true)
                 } catch (_: Exception) {

@@ -22,8 +22,8 @@ android {
         applicationId = "app.trkr"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         buildConfigField("String", "BASE_URL", "\"https://trkr-sable.vercel.app\"")
     }
 

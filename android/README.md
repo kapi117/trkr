@@ -1,6 +1,6 @@
 # trkr Android
 
-A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings. Spec and ingest contract: `docs/ANDROID.md`.
+A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings and (0.4.0) reminders as exact-alarm notifications. Spec and ingest contract: `docs/ANDROID.md`.
 
 ## Build and release
 
@@ -54,8 +54,19 @@ In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`, the
 - `AppSettings` fetches `GET /api/app/settings` at the start of every sync and at app start, caches it in prefs and applies it: `detectionEnabled` (unregisters or registers transitions), `syncIntervalMinutes` (clamped 15..360, the periodic work is replaced with `UPDATE` only when it changed), `minWalkMinutes` and `minRideMinutes` (segments below them are dropped before upload), `notifyDetected`, `autoUpdate`.
 - Bridge additions: `status()` adds `updateAvailable` (`{versionName, notes}` or null), `canInstallPackages`, `updating`, `updateError`, `notificationsGranted` and `settings`; new `checkForUpdate()`, `installUpdate()` and `openNotificationPermission()`.
 
+## Reminders (0.4.0)
+
+- `ReminderScheduler` (`Reminders.kt`) fetches `GET /api/app/reminders` (Bearer) and caches the JSON in prefs `trkr_reminders`. For each reminder it computes the next occurrence in the server `tz` (`ZonedDateTime`: daily = next time on an allowed weekday, today if still ahead; once = `at` if in the future, else skipped) and arms one alarm with `setExactAndAllowWhileIdle` (`RTC_WAKEUP`). Each alarm has its own `PendingIntent` (request code from the id hash, plus a per-id data URI, `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`). Alarms of reminders that disappeared or became inactive are cancelled. Signing out clears the cache and all alarms.
+- Permissions: `USE_EXACT_ALARM` (no prompt, allowed for reminder apps) and `SCHEDULE_EXACT_ALARM` with `maxSdkVersion=32`. If `canScheduleExactAlarms()` is false (Android 12, 12L) it falls back to `setAndAllowWhileIdle` (can be late); `status().reminders.exactAllowed` shows this.
+- Runs on app start, every `SyncWorker` run, bridge `refreshReminders()`, `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` (`BootReceiver`, from the cache first, then a fetch), and after an alarm fires (daily re-arm, done before the check so it survives a crash).
+- `ReminderReceiver` (alarm, `goAsync`) calls `POST /api/app/reminders/{id}/check` with a 5 s timeout. `fire=false` is skipped silently. Otherwise, or on any network error, it posts the notification (channel "Reminders", `IMPORTANCE_HIGH`) from the server or cached title and body. Tap opens `MainActivity`.
+- Actions: **Done** (only with a `trackerKey`) shows "Logging", enqueues `ReminderDoneWorker` (network constraint, retries) that POSTs `log_entry {"tracker": key, "source": "phone"}`, then shows "Logged" without actions. **Snooze 15 min** removes the notification and sets a one-shot alarm that re-posts the same notification without a check.
+- Bridge: `refreshReminders()`; `status()` adds `reminders: {count, nextAt, exactAllowed}` (upcoming alarms from the cache).
+
 ## Phone setup
 
 Install the APK, open the app, sign in, go to Settings, tap Connect this phone, then Health Connect permissions (allow all, including background and history), then Sync now.
 
 For detection: Settings > Detection > Enable detection (allow Physical activity, Location, then Location > Allow all the time), then Battery: allow background. Set Home and Office under Places.
+
+For reminders: keep notifications allowed (including the Reminders channel). No exact-alarm prompt is needed on Android 13+.

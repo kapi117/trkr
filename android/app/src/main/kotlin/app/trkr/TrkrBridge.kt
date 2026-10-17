@@ -38,6 +38,7 @@ class TrkrBridge(
         store.token = token
         if (token.isNullOrBlank()) {
             Sync.cancelAll(activity)
+            ReminderScheduler.clear(activity)
         } else {
             Sync.schedulePeriodic(activity)
         }
@@ -85,6 +86,7 @@ class TrkrBridge(
             .put("updateError", Updater.lastError(activity) ?: JSONObject.NULL)
             .put("notificationsGranted", Notifier.canNotify(activity))
             .put("settings", AppSettings.current(activity).toJson())
+            .put("reminders", ReminderScheduler.summary(activity))
             .toString()
     }
 
@@ -111,6 +113,20 @@ class TrkrBridge(
     fun openBatterySettings() {
         if (!trusted()) return
         main.post { activity.openBatterySettings() }
+    }
+
+    /** Re-fetches the reminders and re-arms their alarms (the assistant calls this after changing one). */
+    @JavascriptInterface
+    fun refreshReminders() {
+        if (!trusted()) return
+        if (Store(activity).token == null) return
+        val app = activity.applicationContext
+        Hc.scope.launch {
+            try {
+                ReminderScheduler.refresh(app)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     /** Asks the server for a newer build; the result shows up in status().updateAvailable. */

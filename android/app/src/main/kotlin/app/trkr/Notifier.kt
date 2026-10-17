@@ -33,6 +33,9 @@ import java.util.concurrent.TimeUnit
 object Notifier {
     const val CH_DETECTED = "detected"
     const val CH_UPDATES = "updates"
+    const val CH_REMINDERS = "reminders"
+    const val ACTION_REMINDER_DONE = "app.trkr.REMINDER_DONE"
+    const val ACTION_REMINDER_SNOOZE = "app.trkr.REMINDER_SNOOZE"
     const val ID_UPDATE = 9001
     const val EXTRA_OPEN_PATH = "openPath"
 
@@ -47,6 +50,11 @@ object Notifier {
         nm.createNotificationChannel(
             NotificationChannel(CH_UPDATES, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "A new trkr version is ready to install."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_REMINDERS, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Reminders you set in trkr."
             },
         )
     }
@@ -141,6 +149,63 @@ object Notifier {
             .setOnlyAlertOnce(true)
             .build()
         post(ctx, ID_UPDATE, n)
+    }
+
+    fun reminderNotificationId(reminderId: String): Int = 20_000 + (reminderId.hashCode() and 0x0fffffff)
+
+    /** Opens MainActivity as it is, without navigating. */
+    private fun launchIntent(ctx: Context, requestCode: Int): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(ctx, requestCode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun reminderAction(ctx: Context, action: String, id: String, title: String, body: String, trackerKey: String?): PendingIntent {
+        val i = Intent(ctx, ReminderActionReceiver::class.java)
+            .setAction(action)
+            .putExtra("id", id)
+            .putExtra("title", title)
+            .putExtra("body", body)
+            .putExtra("trackerKey", trackerKey)
+        return PendingIntent.getBroadcast(
+            ctx, reminderNotificationId(id), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /** A reminder: tap opens the app; Done (only with a tracker) logs an entry; Snooze re-posts in 15 minutes. */
+    fun reminder(ctx: Context, reminderId: String, title: String, body: String, trackerKey: String?) {
+        val nid = reminderNotificationId(reminderId)
+        val b = NotificationCompat.Builder(ctx, CH_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_trkr)
+            .setContentTitle(title)
+            .setContentIntent(launchIntent(ctx, nid))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+        if (body.isNotBlank()) b.setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        if (!trackerKey.isNullOrBlank()) {
+            b.addAction(0, "Done", reminderAction(ctx, ACTION_REMINDER_DONE, reminderId, title, body, trackerKey))
+        }
+        b.addAction(0, "Snooze 15 min", reminderAction(ctx, ACTION_REMINDER_SNOOZE, reminderId, title, body, trackerKey))
+        post(ctx, nid, b.build())
+    }
+
+    /** Replaces a reminder notification with a plain status line (no actions). */
+    fun reminderStatus(ctx: Context, reminderId: String, headline: String, detail: String) {
+        val nid = reminderNotificationId(reminderId)
+        val n = NotificationCompat.Builder(ctx, CH_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_trkr)
+            .setContentTitle(headline)
+            .setContentText(detail)
+            .setContentIntent(launchIntent(ctx, nid))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setTimeoutAfter(TimeUnit.HOURS.toMillis(2))
+            .build()
+        post(ctx, nid, n)
+    }
+
+    fun cancelReminder(ctx: Context, reminderId: String) {
+        NotificationManagerCompat.from(ctx).cancel(reminderNotificationId(reminderId))
     }
 
     fun cancelUpdate(ctx: Context) {
