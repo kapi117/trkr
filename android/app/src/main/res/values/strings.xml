@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">trkr</string>
+    <string name="widget_description">Talk to trkr from the home screen</string>
+    <string name="widget_title">Talk to trkr</string>
+    <string name="widget_type">Type</string>
+    <string name="widget_mic_description">Talk to trkr</string>
+    <string name="widget_type_description">Type to trkr</string>
+    <string name="voice_prompt">Tell trkr</string>
 </resources>

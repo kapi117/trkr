@@ -34,10 +34,13 @@ object Notifier {
     const val CH_DETECTED = "detected"
     const val CH_UPDATES = "updates"
     const val CH_REMINDERS = "reminders"
+    const val CH_ASSISTANT = "assistant"
     const val ACTION_REMINDER_DONE = "app.trkr.REMINDER_DONE"
     const val ACTION_REMINDER_SNOOZE = "app.trkr.REMINDER_SNOOZE"
     const val ID_UPDATE = 9001
+    const val ID_ASSISTANT_FOREGROUND = 9002
     const val EXTRA_OPEN_PATH = "openPath"
+    const val EXTRA_VOICE = "voice"
 
     fun ensureChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -55,6 +58,11 @@ object Notifier {
         nm.createNotificationChannel(
             NotificationChannel(CH_REMINDERS, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Reminders you set in trkr."
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_ASSISTANT, "Assistant", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Answers to what you said to the home-screen widget."
             },
         )
     }
@@ -202,6 +210,61 @@ object Notifier {
             .setTimeoutAfter(TimeUnit.HOURS.toMillis(2))
             .build()
         post(ctx, nid, n)
+    }
+
+    /** A notification id per spoken request, so two quick requests do not overwrite each other. */
+    fun newAssistantId(): Int = 40_000 + ((System.currentTimeMillis() / 1000) % 100_000_000).toInt()
+
+    /** The app at [path] (default: as it is), flagged as a task start so it works from a widget or notification. */
+    private fun appIntent(ctx: Context, path: String?, voice: Boolean = false): Intent =
+        Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .apply {
+                if (path != null) putExtra(EXTRA_OPEN_PATH, path)
+                if (voice) putExtra(EXTRA_VOICE, true)
+            }
+
+    /** The app with the chat input focused (the web app reads compose=1). */
+    fun composeIntent(ctx: Context): Intent = appIntent(ctx, "/?compose=1")
+
+    /** The app with the chat input focused and voice capture requested (the web app may read voice=1 later). */
+    fun voiceIntent(ctx: Context): Intent = appIntent(ctx, "/?compose=1", voice = true)
+
+    fun settingsIntent(ctx: Context): Intent = appIntent(ctx, "/settings")
+
+    /** "Sending to trkr..." with an indeterminate bar; the reply replaces it (same id). */
+    fun assistantPendingNotification(ctx: Context): android.app.Notification {
+        ensureChannels(ctx)
+        return NotificationCompat.Builder(ctx, CH_ASSISTANT)
+            .setSmallIcon(R.drawable.ic_stat_trkr)
+            .setContentTitle("Sending to trkr...")
+            .setOngoing(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setProgress(0, 0, true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
+    fun assistantPending(ctx: Context, id: Int) = post(ctx, id, assistantPendingNotification(ctx))
+
+    /** The assistant's answer (BigTextStyle) with an Open action. [heard] is what was said. */
+    fun assistantReply(ctx: Context, id: Int, reply: String, heard: String, openPath: String? = null) {
+        val open = PendingIntent.getActivity(
+            ctx, id, appIntent(ctx, openPath), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(ctx, CH_ASSISTANT)
+            .setSmallIcon(R.drawable.ic_stat_trkr)
+            .setContentTitle("trkr")
+            .setContentText(reply)
+            .setSubText(heard.take(60))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(reply))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .addAction(0, "Open", open)
+            .setTimeoutAfter(TimeUnit.HOURS.toMillis(12))
+            .build()
+        post(ctx, id, n)
     }
 
     fun cancelReminder(ctx: Context, reminderId: String) {

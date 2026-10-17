@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -146,12 +147,15 @@ class MainActivity : ComponentActivity() {
             v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
-        val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        WindowCompat.getInsetsController(window, root).apply {
-            isAppearanceLightStatusBars = !isDark
-            isAppearanceLightNavigationBars = !isDark
-        }
+        // The web app's own theme setting wins over the system one once it has told us (setTheme).
+        applyTheme(
+            when (getSharedPreferences("trkr_settings", MODE_PRIVATE).getString("themeMode", null)) {
+                "dark" -> true
+                "light" -> false
+                else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            },
+        )
 
         setupWebView()
         webView.addJavascriptInterface(TrkrBridge(this, webView), "TrkrAndroid")
@@ -199,7 +203,11 @@ class MainActivity : ComponentActivity() {
         val path = intent?.getStringExtra(Notifier.EXTRA_OPEN_PATH) ?: return null
         if (!path.startsWith("/") || path.startsWith("//")) return null
         intent.removeExtra(Notifier.EXTRA_OPEN_PATH)
-        return BuildConfig.BASE_URL + path
+        // Alternative to compose=1 for later: the widget can ask the web app to start voice capture.
+        val voice = intent.getBooleanExtra(Notifier.EXTRA_VOICE, false)
+        intent.removeExtra(Notifier.EXTRA_VOICE)
+        val url = BuildConfig.BASE_URL + path
+        return if (voice && !path.contains("voice=1")) url + (if (path.contains('?')) "&" else "?") + "voice=1" else url
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -364,6 +372,29 @@ class MainActivity : ComponentActivity() {
             fileCallback = null
             false
         }
+    }
+
+    /**
+     * Bridge entry (main thread): colours the system bars to match the web theme. The app draws edge to
+     * edge, so the bars show the root background; the window colours and icon contrast follow it.
+     */
+    @Suppress("DEPRECATION")
+    fun applyTheme(dark: Boolean) {
+        val bg = Color.parseColor(if (dark) "#151411" else "#F0EEE9")
+        root.setBackgroundColor(bg)
+        webView.setBackgroundColor(bg)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    /** Remembers the web theme so the next start paints the right colours before the page loads. */
+    fun setThemeMode(mode: String) {
+        getSharedPreferences("trkr_settings", MODE_PRIVATE).edit().putString("themeMode", mode).apply()
+        applyTheme(mode == "dark")
     }
 
     // Called from the bridge on the main thread.

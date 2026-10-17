@@ -1,1 +1,1 @@
-export const APP_VERSION = { versionCode: 4, versionName: "0.4.0", notes: "Reminders as notifications with Done and Snooze", sha256: "5a7e8e848ded8b5b2f00db44cfc26490b1a9f4ee7b713d96f042afbccb98afc5", sizeBytes: 14961894 } as const;
+export const APP_VERSION = { versionCode: 5, versionName: "0.5.0", notes: "Home-screen widget, new app icon, theme-aware status bar", sha256: "4631ca2e13bee4ac770f45e6f55d065b0ce4f89e181bd8ac278debd8ca677fa9", sizeBytes: 15045723 } as const;

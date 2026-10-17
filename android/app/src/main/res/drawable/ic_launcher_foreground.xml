@@ -1,11 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The web icon (src/app/icon.svg, 64 unit viewBox) scaled 1.1x and centred in the 108dp canvas:
+     the artwork stays inside the 72dp circle that every launcher mask keeps. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- A chunky "t": vertical stem and crossbar, inside the 66dp safe zone -->
-    <path
-        android:fillColor="#141310"
-        android:pathData="M48,28 L60,28 L60,43 L72,43 L72,54 L60,54 L60,68 Q60,72 64,72 L72,72 L72,82 L62,82 Q48,82 48,68 L48,54 L38,54 L38,43 L48,43 Z" />
+    <group
+        android:scaleX="1.1"
+        android:scaleY="1.1"
+        android:translateX="19.625"
+        android:translateY="19.625">
+        <!-- Offset shadow square -->
+        <path
+            android:fillColor="#141310"
+            android:pathData="M23,11H45A12,12 0 0 1 57,23V45A12,12 0 0 1 45,57H23A12,12 0 0 1 11,45V23A12,12 0 0 1 23,11Z" />
+        <!-- Lemon square with the thick border -->
+        <path
+            android:fillColor="#FBE54D"
+            android:pathData="M19,7H41A12,12 0 0 1 53,19V41A12,12 0 0 1 41,53H19A12,12 0 0 1 7,41V19A12,12 0 0 1 19,7Z"
+            android:strokeColor="#141310"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <!-- The bold "t" -->
+        <path
+            android:pathData="M30,16v20c0,5 2,8 7,8h3M21,25h19"
+            android:strokeColor="#141310"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="6" />
+    </group>
 </vector>

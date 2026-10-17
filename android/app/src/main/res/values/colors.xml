@@ -5,4 +5,10 @@
     <color name="surface">#FFFFFF</color>
     <color name="muted">#57534B</color>
     <color name="accent">#FBE54D</color>
+    <color name="widget_bg">#F0EEE9</color>
+    <color name="widget_border">#141310</color>
+    <color name="widget_shadow">#141310</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#141310</color>
+    <color name="widget_muted">#57534B</color>
 </resources>

@@ -5,4 +5,10 @@
     <color name="surface">#1F1D19</color>
     <color name="muted">#B3AEA4</color>
     <color name="accent">#FBE54D</color>
+    <color name="widget_bg">#151411</color>
+    <color name="widget_border">#F0EEE9</color>
+    <color name="widget_shadow">#3A372F</color>
+    <color name="widget_surface">#1F1D19</color>
+    <color name="widget_text">#F0EEE9</color>
+    <color name="widget_muted">#B3AEA4</color>
 </resources>

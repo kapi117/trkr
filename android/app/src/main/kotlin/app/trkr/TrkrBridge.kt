@@ -163,6 +163,18 @@ class TrkrBridge(
         main.post { activity.requestNotifications() }
     }
 
+    /** "light" or "dark": the web app's resolved theme. Colours the status and navigation bars. */
+    @JavascriptInterface
+    fun setTheme(mode: String?) {
+        if (!trusted()) return
+        val m = when (mode?.trim()?.lowercase()) {
+            "dark" -> "dark"
+            "light" -> "light"
+            else -> return
+        }
+        main.post { activity.setThemeMode(m) }
+    }
+
     private fun batteryUnrestricted(): Boolean =
         (activity.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)
             .isIgnoringBatteryOptimizations(activity.packageName)

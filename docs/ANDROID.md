@@ -116,3 +116,9 @@ When an alarm fires the app calls `POST /api/app/reminders/{id}/check` (Bearer, 
 Tapping it opens the app.
 
 Trackers and reminders are plain tools (`list_trackers`, `log_entry`, `tracker_summary`, `list_reminders`, `save_reminder`, ...), so agents manage them like everything else.
+
+## Widget, icon and theme (0.5.0)
+
+- Home-screen widget "Talk to trkr". The mic opens the system speech dialog (en-GB), then the phone sends `POST /api/assistant/quick {"text"}` (Bearer) in an expedited background job and shows the returned `reply` as a notification (channel "Assistant"). The Type button opens the app at `/?compose=1`; the web app should focus the chat input when it sees `compose=1` (a native `voice=1` variant exists for later). Not connected: the app opens at `/settings`.
+- Bridge: `setTheme("light" | "dark")` colours the status and navigation bars. The web app should call `window.TrkrAndroid?.setTheme?.(resolved)` whenever the effective theme changes.
+- The launcher icon is an adaptive version of `src/app/icon.svg` with a themed (monochrome) layer.

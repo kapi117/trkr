@@ -1,6 +1,6 @@
 # trkr Android
 
-A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings and (0.4.0) reminders as exact-alarm notifications. Spec and ingest contract: `docs/ANDROID.md`.
+A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings (0.4.0) reminders as exact-alarm notifications and (0.5.0) a home-screen voice widget, a new launcher icon and theme-aware system bars. Spec and ingest contract: `docs/ANDROID.md`.
 
 ## Build and release
 
@@ -63,10 +63,19 @@ In `app/build.gradle.kts`, raise `versionCode` by one and set `versionName`, the
 - Actions: **Done** (only with a `trackerKey`) shows "Logging", enqueues `ReminderDoneWorker` (network constraint, retries) that POSTs `log_entry {"tracker": key, "source": "phone"}`, then shows "Logged" without actions. **Snooze 15 min** removes the notification and sets a one-shot alarm that re-posts the same notification without a check.
 - Bridge: `refreshReminders()`; `status()` adds `reminders: {count, nextAt, exactAllowed}` (upcoming alarms from the cache).
 
+## Widget, icon, theme (0.5.0)
+
+- Launcher icon: adaptive. Background is solid `#F0EEE9` (`@color/ic_launcher_background`), foreground `drawable/ic_launcher_foreground.xml` is `src/app/icon.svg` (shadow square, lemon square with border, "t") scaled 1.1x and centred, so everything stays inside the 72dp circle of the 108dp canvas. `ic_launcher_monochrome.xml` is only the "t" (themed icons, Android 13+). `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` use them; the PNGs in `mipmap-*dpi` are legacy fallbacks (unused at minSdk 28). The notification small icon `ic_stat_trkr` is the same "t".
+- Widget "Talk to trkr" (`TalkWidget`, `res/xml/talk_widget_info.xml`, layout `widget_talk.xml`): default 4x1, resizable (below about 190dp wide the label is hidden), Cloud Dancer card with a 2dp border and offset shadow, dark colours from `values-night` (`widget_*` colours). Preview: `drawable-nodpi/widget_preview.png` (and the layout itself on Android 12+).
+- Mic: `VoiceActivity` (translucent, no UI, `taskAffinity=""`) starts `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` (free form, `en-GB`, prompt "Tell trkr"). The first time on Android 13+ it asks for the notification permission. Not connected: opens the app at `/settings`. No recogniser: opens `/?compose=1`. A result goes to `Assistant.send`, which posts the ongoing notification "Sending to trkr..." (channel "Assistant", high importance) and enqueues an expedited `AssistantWorker` (network constraint). The worker POSTs `{"text"}` to `/api/assistant/quick` (Bearer) and the reply replaces the notification (BigTextStyle, Open action, the spoken text as subtext). 401 shows a reconnect message, other failures show the server `reply` or a generic "Nothing was saved". It retries only when the request never left the phone (unknown host, connection refused), never after a read timeout, so an action is not run twice.
+- Type: opens `MainActivity` at `/?compose=1`. `Notifier.voiceIntent` (extra `voice=true`, appends `voice=1`) is there for later.
+- Bridge: `setTheme("light" | "dark")` (the web calls `window.TrkrAndroid?.setTheme?.(resolved)`). It sets the root and WebView background (the app draws edge to edge, so that is what colours the bars), status and navigation bar colours (`#F0EEE9` or `#151411`) and the icon contrast (`isAppearanceLightStatusBars` and navigation). The mode is kept in prefs `trkr_settings.themeMode` and applied in `onCreate` before the page loads; without it the system night mode decides.
+- Add the widget: long-press the home screen, Widgets, trkr, "Talk to trkr".
+
 ## Phone setup
 
 Install the APK, open the app, sign in, go to Settings, tap Connect this phone, then Health Connect permissions (allow all, including background and history), then Sync now.
 
 For detection: Settings > Detection > Enable detection (allow Physical activity, Location, then Location > Allow all the time), then Battery: allow background. Set Home and Office under Places.
 
-For reminders: keep notifications allowed (including the Reminders channel). No exact-alarm prompt is needed on Android 13+.
+For the widget: allow notifications (the reply comes as one) and connect the phone. For reminders: keep notifications allowed (including the Reminders channel). No exact-alarm prompt is needed on Android 13+.
