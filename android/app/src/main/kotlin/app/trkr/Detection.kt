@@ -8,6 +8,9 @@ import android.os.Build
 import android.os.SystemClock
 import android.app.PendingIntent
 import androidx.core.content.ContextCompat
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -16,9 +19,6 @@ import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionEvent
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.DetectedActivity
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -30,7 +30,6 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.math.roundToInt
 
 suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { c ->
     addOnSuccessListener { c.resume(it) }
@@ -43,10 +42,9 @@ object Detection {
     private const val STALE_MS = 6 * 3600_000L
     private const val MIN_SEGMENT_MS = 2 * 60_000L
     private const val QUEUE_MAX_AGE_MS = 14 * 24 * 3600_000L
-    private const val LOCATION_TIMEOUT_MS = 4_000L
     private const val STEPS_TIMEOUT_MS = 2_000L
 
-    private val lock = Mutex()
+    internal val lock = Mutex()
 
     private val ACTIVITIES = listOf(
         DetectedActivity.WALKING,
@@ -86,14 +84,17 @@ object Detection {
     }
 
     /** (Re)registers for transitions. Safe to call often. Returns whether Play services accepted it. */
-    suspend fun register(ctx: Context): Boolean {
+    suspend fun register(ctx: Context, forceSampling: Boolean = false): Boolean {
         val app = ctx.applicationContext
         val store = MovementStore(app)
         if (!AppSettings.current(app).detectionEnabled) {
             // Turned off remotely: make sure nothing stays registered.
             if (store.registered) unregister(app)
+            Tracking.sync(app, forceSampling)
             return false
         }
+        // Location sampling does not need the Activity Recognition permission.
+        Tracking.sync(app, forceSampling)
         if (!hasActivityPermission(app)) {
             store.registered = false
             store.registerError = "Physical activity permission is missing."
@@ -135,6 +136,7 @@ object Detection {
         store.registered = false
         store.registerError = "Detection is turned off in app settings."
         store.open = null
+        Tracking.sync(app)
     }
 
     private fun expireStale(store: MovementStore, nowMs: Long = System.currentTimeMillis()) {
@@ -143,88 +145,114 @@ object Detection {
         store.dropOlderThan(nowMs - QUEUE_MAX_AGE_MS)
     }
 
-    /** Applies transition events in order. Persists after every step so a killed receiver loses little. */
-    suspend fun handle(ctx: Context, events: List<ActivityTransitionEvent>) = lock.withLock {
+    /**
+     * Applies transition events in order. Persists after every step so a killed receiver loses little.
+     * Nothing here waits for a location: fresh start and end places come from [SegmentWorker].
+     */
+    suspend fun handle(ctx: Context, events: List<ActivityTransitionEvent>) {
         val app = ctx.applicationContext
-        val store = MovementStore(app)
-        if (!AppSettings.current(app).detectionEnabled) return@withLock
-        for (e in events.sortedBy { it.elapsedRealTimeNanos }) {
-            val type = typeName(e.activityType) ?: continue
-            val ageMs = ((SystemClock.elapsedRealtimeNanos() - e.elapsedRealTimeNanos) / 1_000_000).coerceAtLeast(0)
-            val at = System.currentTimeMillis() - ageMs
-            expireStale(store, at)
-            val open = store.open
-            if (e.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER) {
-                if (open != null && open.type == type) continue
-                if (open != null) finish(app, store, open, at)
-                store.open = OpenMovement(type, at, null)
-                val loc = currentLocation(app)
-                if (loc != null) store.open = OpenMovement(type, at, loc)
-            } else if (open != null && open.type == type) {
-                finish(app, store, open, at)
+        lock.withLock {
+            val store = MovementStore(app)
+            if (!AppSettings.current(app).detectionEnabled) return@withLock
+            var needWorker = false
+            for (e in events.sortedBy { it.elapsedRealTimeNanos }) {
+                val type = typeName(e.activityType) ?: continue
+                val ageMs = ((SystemClock.elapsedRealtimeNanos() - e.elapsedRealTimeNanos) / 1_000_000).coerceAtLeast(0)
+                val at = System.currentTimeMillis() - ageMs
+                if (type == "vehicle") store.lastVehicleMs = at
+                expireStale(store, at)
+                val open = store.open
+                if (e.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER) {
+                    if (open != null && open.source == "gps" && !open.confirmed) {
+                        // The location sampler opened this one first: Activity Recognition now names it.
+                        store.open = open.copy(type = type, confirmed = true)
+                        continue
+                    }
+                    if (open != null && open.type == type) continue
+                    if (open != null) {
+                        closeOpen(app, store, open, at)
+                        needWorker = true
+                    }
+                    val near = Tracking.fixNear(store, at)
+                    val wantsFix = near == null && type != "vehicle"
+                    store.open = OpenMovement(type, at, near?.loc(), startLocPending = wantsFix)
+                    if (wantsFix) needWorker = true
+                } else if (open != null && open.type == type && open.confirmed) {
+                    if (closeOpen(app, store, open, at)) needWorker = true
+                }
             }
+            if (needWorker) enqueueFinalize(app)
+        }
+        Tracking.sync(app)
+    }
+
+    /** Queues [SegmentWorker]: start place of the open movement, end place and steps of closed segments. */
+    internal fun enqueueFinalize(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<SegmentWorker>().build()
+        WorkManager.getInstance(ctx.applicationContext)
+            .enqueueUniqueWork("trkr-segment-finalize", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+    }
+
+    /** A gps-opened movement Activity Recognition never named: a ride or run by its speed, else nothing. */
+    private fun gpsType(open: OpenMovement, endMs: Long, store: MovementStore): String? {
+        val durS = (endMs - open.startMs) / 1000.0
+        if (durS <= 0) return null
+        // Activity Recognition saw a vehicle around then: a bus or a car, not a ride.
+        if (store.lastVehicleMs >= open.startMs - 5 * 60_000L) return null
+        val avg = open.track.distanceM / durS * 3.6
+        return when {
+            avg > 35 -> null
+            avg >= SegmentRules.RIDE_KMH -> "ride"
+            avg >= 8 -> "run"
+            else -> null
         }
     }
 
-    /** Closes [open] at [endMs]. Returns true when a segment was queued. */
-    private suspend fun finish(ctx: Context, store: MovementStore, open: OpenMovement, endMs: Long): Boolean {
+    /**
+     * Closes [open] at [endMs] into the queue, marked pending until [SegmentWorker] has added the end
+     * place and steps. Returns true when a segment was queued. Caller holds [lock].
+     */
+    internal fun closeOpen(ctx: Context, store: MovementStore, open: OpenMovement, endMs: Long): Boolean {
         if (endMs - open.startMs < MIN_SEGMENT_MS) {
-            // Too short to ever become an activity; skip the location and Health Connect work.
+            // Too short to ever become an activity.
             store.open = null
             return false
         }
-        val endLoc = currentLocation(ctx)
-        val steps = if (open.type == "walk" || open.type == "run") steps(ctx, open.startMs, endMs) else null
-        var confidence = 70
-        if (steps != null) confidence = if (steps > 0) 85 else 50
+        var type = open.type
+        if (open.source == "gps" && !open.confirmed) {
+            type = gpsType(open, endMs, store) ?: run {
+                store.open = null
+                return false
+            }
+        }
+        val t = open.track
         val seg = JSONObject()
             .put("id", UUID.randomUUID().toString())
-            .put("type", open.type)
+            .put("type", type)
             .put("start", Instant.ofEpochMilli(open.startMs).toString())
             .put("end", Instant.ofEpochMilli(endMs).toString())
         if (open.startLoc != null) seg.put("startLoc", open.startLoc)
-        if (endLoc != null) seg.put("endLoc", endLoc)
-        if (steps != null && steps > 0) seg.put("steps", steps)
-        seg.put("confidence", confidence)
+        if (t.fixes >= 2) {
+            seg.put("distanceM", Math.round(t.distanceM))
+            seg.put("maxSpeedKmh", Math.round(t.maxKmh * 10) / 10.0)
+        }
+        seg.put("confidence", if (t.fixes >= 2) 80 else 70)
+        // Local only (stripped before upload): fastest stretch, last fix, waiting for the worker.
+        t.bestRun()?.let { seg.put("xRun", it.toJson()) }
+        t.last?.let { seg.put("xLast", it.toJson()) }
+        seg.put("xPending", true)
         store.enqueue(seg)
-        MovementSync.enqueueUpload(ctx)
+        // The upload waits a few minutes so a segment right after this one can still be merged.
+        MovementSync.enqueueUpload(ctx, SegmentRules.SETTLE_MS + 5_000)
+        enqueueFinalize(ctx)
         return true
     }
 
-    /** Fused location, rounded to 4 decimals. Null when not permitted or unavailable. */
-    private suspend fun currentLocation(ctx: Context): JSONObject? {
-        if (!hasLocationPermission(ctx)) return null
-        val client = LocationServices.getFusedLocationProviderClient(ctx)
-        val cts = CancellationTokenSource()
-        val fresh = try {
-            withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
-                client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).awaitResult()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        } finally {
-            cts.cancel()
-        }
-        val loc = fresh ?: try {
-            withTimeoutOrNull(1_000) { client.lastLocation.awaitResult() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        } ?: return null
-        return JSONObject()
-            .put("lat", Math.round(loc.latitude * 10_000) / 10_000.0)
-            .put("lng", Math.round(loc.longitude * 10_000) / 10_000.0)
-            .put("accuracyM", loc.accuracy.roundToInt())
-    }
-
     /** Health Connect step total over the window, or null without permission or on failure. */
-    private suspend fun steps(ctx: Context, startMs: Long, endMs: Long): Long? {
+    internal suspend fun steps(ctx: Context, startMs: Long, endMs: Long, timeoutMs: Long = STEPS_TIMEOUT_MS): Long? {
         if (!Hc.available(ctx)) return null
         return try {
-            withTimeoutOrNull(STEPS_TIMEOUT_MS) {
+            withTimeoutOrNull(timeoutMs) {
                 val client = Hc.client(ctx)
                 if (Hc.readPermission(StepsRecord::class) !in client.permissionController.getGrantedPermissions()) return@withTimeoutOrNull null
                 val r = client.aggregate(

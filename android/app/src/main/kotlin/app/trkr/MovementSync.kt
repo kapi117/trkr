@@ -22,8 +22,10 @@ object MovementSync {
     private const val WORK = "trkr-movement-upload"
     private const val BATCH = 50
 
-    fun enqueueUpload(ctx: Context) {
+    /** [delayMs] holds the upload back so a segment right after the last one can still be merged into it. */
+    fun enqueueUpload(ctx: Context, delayMs: Long = 0) {
         val req = OneTimeWorkRequestBuilder<MovementWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
@@ -31,30 +33,37 @@ object MovementSync {
     }
 
     /**
-     * Sends queued segments in batches and removes each batch only after an HTTP 2xx.
-     * Throws [TokenRejectedException] on 401 and [IOException] on network or 5xx errors.
+     * Classifies and merges the queue (see [SegmentRules]), then sends it in batches and removes each
+     * batch only after an HTTP 2xx. Segments that are too young, still waiting for their end place, or
+     * followed by a movement that may merge with them stay queued. Returns the delay after which
+     * another run is useful, or null. Throws [TokenRejectedException] on 401 and [IOException] on
+     * network or 5xx errors.
      */
-    fun flush(ctx: Context) {
+    fun flush(ctx: Context): Long? {
         val store = Store(ctx)
-        val token = store.token ?: return
+        val token = store.token ?: return null
         val movement = MovementStore(ctx)
         val settings = AppSettings.current(ctx)
         val notify = settings.notifyDetected
+        val prepared = SegmentRules.prepare(movement.queue(), System.currentTimeMillis(), movement.open)
         // Segments shorter than the remote minimums would be dropped by the server anyway.
-        val (keep, tooShort) = movement.queue().partition { wantedByRules(it, settings) }
-        if (tooShort.isNotEmpty()) movement.remove(tooShort.map { it.optString("id") })
+        val (keep, tooShort) = prepared.ready.partition { wantedByRules(it, settings) }
+        for (seg in tooShort) {
+            movement.addHistory(SegmentRules.summary(seg, false, "below the minimum length"))
+            movement.remove(SegmentRules.ids(seg))
+        }
         for (batch in keep.chunked(BATCH)) {
             try {
-                val body = post(token, store.deviceId, batch)
-                movement.remove(batch.map { it.optString("id") })
+                val body = post(token, store.deviceId, batch.map { SegmentRules.strip(it) })
+                markSent(movement, batch)
                 if (notify) announce(ctx, body)
             } catch (e: ServerException) {
                 // A rejected batch must not block the rest: retry its segments one by one.
                 if (e.code in listOf(400, 413, 422) && batch.size > 1) {
                     for (one in batch) {
                         try {
-                            val body = post(token, store.deviceId, listOf(one))
-                            movement.remove(listOf(one.optString("id")))
+                            val body = post(token, store.deviceId, listOf(SegmentRules.strip(one)))
+                            markSent(movement, listOf(one))
                             if (notify) announce(ctx, body)
                         } catch (_: ServerException) {
                             // Stays queued and ages out after 14 days.
@@ -67,6 +76,12 @@ object MovementSync {
                 }
             }
         }
+        return prepared.nextCheckMs
+    }
+
+    private fun markSent(movement: MovementStore, sent: List<JSONObject>) {
+        for (seg in sent) movement.addHistory(SegmentRules.summary(seg, true, null))
+        movement.remove(sent.flatMap { SegmentRules.ids(it) })
     }
 
     private fun wantedByRules(seg: JSONObject, s: AppSettingsData): Boolean {
@@ -129,7 +144,7 @@ class MovementWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val ctx = applicationContext
         if (Store(ctx).token == null) return Result.success()
         return try {
-            MovementSync.flush(ctx)
+            MovementSync.flush(ctx)?.let { MovementSync.enqueueUpload(ctx, it) }
             Result.success()
         } catch (e: CancellationException) {
             throw e

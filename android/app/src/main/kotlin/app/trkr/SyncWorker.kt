@@ -78,7 +78,8 @@ class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 
         // Activity detection rides on the hourly run: register again (cheap) and flush queued segments.
         try {
-            Detection.register(ctx)
+            // Hourly: also re-request the location sampling (PendingIntent requests do not survive a reboot).
+            Detection.register(ctx, forceSampling = true)
             MovementSync.flush(ctx)
         } catch (e: CancellationException) {
             throw e

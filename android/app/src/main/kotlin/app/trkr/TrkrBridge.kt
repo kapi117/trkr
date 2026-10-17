@@ -74,6 +74,7 @@ class TrkrBridge(
                 movement.lastType?.let { JSONObject().put("type", it).put("end", movement.lastEnd ?: JSONObject.NULL) }
                     ?: JSONObject.NULL,
             )
+            .put("detection", detectionDebug(movement))
             .put("batteryUnrestricted", batteryUnrestricted())
             .put("version", BuildConfig.VERSION_NAME)
             .put(
@@ -174,6 +175,13 @@ class TrkrBridge(
         }
         main.post { activity.setThemeMode(m) }
     }
+
+    /** Debug view for Settings: the last 5 segments (queued ones included) and the location sampler state. */
+    private fun detectionDebug(movement: MovementStore): JSONObject =
+        JSONObject()
+            .put("lastSegments", org.json.JSONArray(movement.recentSegments(5)))
+            .put("samplingMode", movement.trackMode)
+            .put("samplingError", movement.trackError ?: JSONObject.NULL)
 
     private fun batteryUnrestricted(): Boolean =
         (activity.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager)

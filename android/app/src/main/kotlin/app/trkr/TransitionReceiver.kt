@@ -46,7 +46,7 @@ class BootReceiver : BroadcastReceiver() {
                 ReminderScheduler.scheduleAll(app)
                 withTimeoutOrNull(9_000) {
                     coroutineScope {
-                        launch { Detection.register(app) }
+                        launch { Detection.register(app, forceSampling = true) }
                         launch { ReminderScheduler.refresh(app) }
                     }
                 }

@@ -43,6 +43,20 @@ object Sync {
         WorkManager.getInstance(ctx).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, req)
     }
 
+    /**
+     * App opened or resumed: queue the Health Connect and movement sync so the data is fresh, at most
+     * every 10 minutes (the hourly worker keeps running independently).
+     */
+    fun syncOnOpen(ctx: Context) {
+        val app = ctx.applicationContext
+        if (Store(app).token == null) return
+        val prefs = app.getSharedPreferences("trkr_settings", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("lastOpenSyncMs", 0) < 10 * 60_000L) return
+        prefs.edit().putLong("lastOpenSyncMs", now).apply()
+        syncNow(app)
+    }
+
     fun cancelAll(ctx: Context) {
         WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC)
         WorkManager.getInstance(ctx).cancelUniqueWork(NOW)

@@ -72,7 +72,9 @@ The app listens to Android's Activity Recognition Transition API (Google Play se
       "end": "2026-10-17T08:03:00Z",
       "startLoc": { "lat": 51.5321, "lng": -0.1053, "accuracyM": 25 },   // optional
       "endLoc": { "lat": 51.5079, "lng": -0.0877, "accuracyM": 30 },     // optional
-      "steps": 2410,                  // optional, from Health Connect
+      "steps": 2410,                  // optional, from Health Connect; omitted when unknown or 0
+      "distanceM": 2480,              // optional, GPS path length (0.6.0)
+      "maxSpeedKmh": 21.4,            // optional, GPS (0.6.0)
       "confidence": 80                // optional
     }
   ]
@@ -84,8 +86,22 @@ Server rules (src/lib/tools/movement.ts):
 - Places: `home` and `office` (Settings > Places, saved with save_places). A ride or walk that starts within 300 m of one and ends within 300 m of the other is a commute (`isCommute`, title "Commute ride" / "Commute walk"). Other titles: "Walk", "Ride", "Run".
 - Skips anything overlapping an existing activity (watch, Caliber, manual). When a watch activity arrives later and overlaps a phone-detected one, the phone one is removed (the watch has better data).
 - Idempotent on `phone:<id>`, source `phone`.
+- A walk or run with `distanceM / duration >= 11 km/h` and steps unknown or under 60 a minute is reclassified as a ride (the phone does the same before upload, so both agree).
 
 Bridge additions: `status()` adds `activityGranted`, `backgroundLocationGranted`, `detecting`, `queuedSegments`; new `openActivityPermissions()` walks through Physical activity, then Location, then "Allow all the time".
+
+## Better ride detection (0.6.0)
+
+A 2.5 km, 10 minute ride was logged as a 23 minute walk (Activity Recognition said WALKING, the end place was a stale cached fix). Changes, all on the phone except the two new segment fields:
+
+- Segments carry `distanceM` (GPS path length, fixes with accuracy over 50 m or an implied speed over 60 km/h ignored) and `maxSpeedKmh`, when the phone had at least two fixes. `steps` is omitted when Health Connect has none or 0 (sparse on this phone): unknown is not zero. `startLoc` and `endLoc` come from a fresh high accuracy fix (20 s) or a fix younger than 2 minutes, else they are omitted; a stale cached fix is never sent.
+- While a walk, run or ride is open the phone samples location (30 s, 20 m displacement, batched) in the background (needs "Allow all the time"), for at most 3 hours. With nothing open it samples at the slower idle cadence (60 s, 50 m, balanced power) and opens a movement itself after two consecutive fixes above 8 km/h, closing it after 3 minutes below 2 km/h unless Activity Recognition confirmed it. Both depend on the remote `detectionEnabled`.
+- Local classification before upload: walk or run at 11 km/h or more average (steps unknown or under 60 a minute) becomes `ride`; an Activity Recognition walk containing a 3 minute or longer stretch at 11 km/h or more becomes a `ride` trimmed to that stretch. Segments of the same final type less than 3 minutes apart are merged (a short segment of another type between two of them is absorbed). Upload is delayed about 3 minutes to allow this, so the "logged" notification comes about 3 minutes after the end.
+- App open or resume enqueues the Health Connect and movement sync (at most every 10 minutes).
+- `POST /api/assistant/quick` now accepts `{ "text": "...", "location": { "lat": 51.5321, "lng": -0.1053, "accuracyM": 12 } }` from the widget: a fresh fix (5 s), else a cached one under 5 minutes old, else `location` is omitted.
+- Bridge: `status().detection` adds `lastSegments` (last 5, newest first: `id`, `type`, `start`, `end`, `distanceM`, `avgSpeedKmh`, `steps`, `uploaded`, optional `note`), `samplingMode` (`off`, `idle`, `segment`) and `samplingError`.
+
+Limits: Android throttles background location for apps without a foreground service, so the requested cadence is not guaranteed and pickup can be late. Activity Recognition stays the primary trigger. Battery: the idle profile is the recurring cost and is only active while `detectionEnabled` is true.
 
 ## Updates, notifications, remote settings (0.3.0)
 

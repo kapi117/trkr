@@ -86,6 +86,11 @@
             android:name=".TransitionReceiver"
             android:exported="false" />
 
+        <!-- Batched location fixes from Play services while detection samples (explicit mutable PendingIntent). -->
+        <receiver
+            android:name=".LocationReceiver"
+            android:exported="false" />
+
         <!-- Transitions are forgotten on reboot and on app update, so register again. -->
         <receiver
             android:name=".BootReceiver"

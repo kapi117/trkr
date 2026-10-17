@@ -408,7 +408,7 @@ class MainActivity : ComponentActivity() {
 
     /** Registers transitions in the background when the permission is there. */
     private fun refreshDetection() {
-        if (Detection.hasActivityPermission(this)) Hc.scope.launch { Detection.register(applicationContext) }
+        Hc.scope.launch { Detection.register(applicationContext) }
     }
 
     /** Bridge entry: walks Physical activity, then Location, then "Allow all the time". */
@@ -532,6 +532,7 @@ class MainActivity : ComponentActivity() {
         webView.onResume()
         refreshGrantedAsync()
         refreshDetection()
+        Sync.syncOnOpen(this)
     }
 
     override fun onPause() {

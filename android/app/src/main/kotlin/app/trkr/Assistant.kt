@@ -55,12 +55,31 @@ class AssistantWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(
             return Result.success()
         }
         return try {
-            val body = JSONObject().put("text", text).toString().toRequestBody("application/json".toMediaType())
+            val json = JSONObject().put("text", text)
+            // Where the phone is, so "here" and "how far to the office" work: fresh fix (5 s), else a
+            // cached one under 5 minutes old, else no location at all.
+            val fix = try {
+                Fixes.best(ctx, 5_000, 5 * 60_000L)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (fix != null) {
+                json.put(
+                    "location",
+                    JSONObject()
+                        .put("lat", Math.round(fix.latitude * 100_000) / 100_000.0)
+                        .put("lng", Math.round(fix.longitude * 100_000) / 100_000.0)
+                        .put("accuracyM", Math.round(fix.accuracy)),
+                )
+            }
+            val body = json.toString().toRequestBody("application/json".toMediaType())
             val req = Http.request("/api/assistant/quick", token).post(body).build()
             withContext(Dispatchers.IO) { Http.client.newCall(req).execute() }.use { res ->
                 val raw = res.body?.string().orEmpty()
-                val json = try { JSONObject(raw) } catch (_: Exception) { null }
-                val reply = json?.optString("reply")?.trim().orEmpty()
+                val resJson = try { JSONObject(raw) } catch (_: Exception) { null }
+                val reply = resJson?.optString("reply")?.trim().orEmpty()
                 when {
                     res.code == 401 -> {
                         Notifier.assistantReply(ctx, nid, "trkr signed this phone out. Connect it again in Settings.", text, openPath = "/settings")
