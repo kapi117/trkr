@@ -108,10 +108,51 @@ async function garminConnected() {
 async function ingestSession(r: Rec, skipGarmin: boolean, t: Tally) {
   if (skipGarmin && r.origin === GARMIN_PACKAGE) return void t.skipped++;
   const startedAt = new Date(r.start);
-  const endedAt = r.end ? new Date(r.end) : null;
-  const durationS = endedAt ? Math.max(0, Math.round((endedAt.getTime() - startedAt.getTime()) / 1000)) : null;
+  let endedAt = r.end ? new Date(r.end) : null;
+  let durationS = endedAt ? Math.max(0, Math.round((endedAt.getTime() - startedAt.getTime()) / 1000)) : null;
+  // Some apps write all-day placeholder sessions; anything over 8 h is not a real session length.
+  if (durationS != null && durationS > 8 * 3600) {
+    durationS = null;
+    endedAt = null;
+  }
   const type = activityTypeFor(str(r.data.exerciseTypeName), int(r.data.exerciseType));
   const externalId = extId(r);
+
+  // A session logged by hand or by the assistant the same day, with a guessed time and no
+  // duration, is the same workout: give it the real times instead of adding a second row.
+  const day = localDate(startedAt);
+  const [guessed] = await db
+    .select({ id: schema.activities.id, notes: schema.activities.notes, calories: schema.activities.calories, avgHr: schema.activities.avgHr })
+    .from(schema.activities)
+    .where(
+      and(
+        eq(schema.activities.type, type),
+        ne(schema.activities.source, "health_connect"),
+        sql`${schema.activities.durationS} is null`,
+        sql`${schema.activities.startedAt} >= ${startOfLocalDay(day).toISOString()}::timestamptz`,
+        sql`${schema.activities.startedAt} < ${new Date(startOfLocalDay(day).getTime() + 86400e3).toISOString()}::timestamptz`,
+      ),
+    )
+    .limit(1);
+  if (guessed && durationS) {
+    await db
+      .update(schema.activities)
+      .set({
+        startedAt,
+        endedAt,
+        durationS,
+        calories: guessed.calories ?? int(r.data.activeKcal),
+        avgHr: guessed.avgHr ?? int(r.data.avgHr),
+        maxHr: int(r.data.maxHr),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.activities.id, guessed.id));
+    // Drop an earlier separate copy of this session, if one was inserted before the merge rule existed.
+    await db
+      .delete(schema.activities)
+      .where(and(eq(schema.activities.source, "health_connect"), eq(schema.activities.externalId, externalId)));
+    return void t.updated++;
+  }
 
   // Same session already recorded by another source (trkr chat, Garmin direct sync)?
   if (endedAt) {
