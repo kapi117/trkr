@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, gte, lt, ne } from "drizzle-orm";
+import { and, eq, gte, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sleepByDay, type SleepRow } from "@/lib/sleep";
 import { addDays, localDate, startOfLocalDay, TZ } from "@/lib/time";
@@ -25,8 +25,15 @@ import { INTERVAL_TITLE, recoverySignal } from "./brief";
 // post-lunch circadian dip, a late-afternoon high when core temperature (and physical
 // performance) peaks, then the wind-down before habitual bedtime. It is a model, not a measurement.
 
-/** Nightly sleep need. 8 h is the middle of the 7-9 h adult range; change here when we learn his. */
-const SLEEP_NEED_H = 8;
+/** Nightly sleep need: the target of his active sleep-average goal, else 8 h (middle of the 7-9 h adult range). */
+async function sleepNeedHours() {
+  const [g] = await db
+    .select({ target: schema.goals.target })
+    .from(schema.goals)
+    .where(and(eq(schema.goals.metric, "sleep_avg_hours"), eq(schema.goals.active, true)))
+    .limit(1);
+  return g?.target && g.target >= 6 && g.target <= 10 ? g.target : 8;
+}
 
 const WEIGHTS = { hrv: 0.25, sleep: 0.25, restingHr: 0.15, sleepDebt: 0.15, regularity: 0.1, load: 0.1 } as const;
 type Key = keyof typeof WEIGHTS;
@@ -71,7 +78,7 @@ type Component = {
   note: string;
 };
 
-function sleepComponents(date: string, nights: Map<string, SleepRow>) {
+function sleepComponents(date: string, nights: Map<string, SleepRow>, SLEEP_NEED_H: number) {
   const last = nights.get(date) ?? null;
   const hours = last?.durationS ? last.durationS / 3600 : null;
 
@@ -236,8 +243,8 @@ function energyCurve(wakeMin: number, bedMin: number, debtH: number | null, nowM
 }
 
 export async function readinessFor(date: string) {
-  const nights = await sleepByDay(addDays(date, -14), addDays(date, 1));
-  const s = sleepComponents(date, nights);
+  const [nights, SLEEP_NEED_H] = await Promise.all([sleepByDay(addDays(date, -14), addDays(date, 1)), sleepNeedHours()]);
+  const s = sleepComponents(date, nights, SLEEP_NEED_H);
   const [{ hrvC, rhrC }, l] = await Promise.all([heartComponents(date), loadComponent(date)]);
   const components: Component[] = [hrvC, s.sleep, rhrC, s.sleepDebt, s.regularity, l.load];
 

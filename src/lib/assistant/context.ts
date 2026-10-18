@@ -1,6 +1,7 @@
 import { INSTRUCTIONS } from "@/lib/agent-instructions";
 import { TZ, localDate } from "@/lib/time";
 import { runTool } from "@/lib/tools/run";
+import { pickSleep } from "@/lib/sleep";
 
 const CHAT_RULES = `
 In-app chat rules:
@@ -60,9 +61,12 @@ async function todaySummary() {
     for (const m of arr(day.meals)) {
       lines.push(`meal: ${[m.name, m.description].filter(Boolean).join(": ")}`);
     }
-    for (const s of arr(day.sleep)) {
+    // Several sources can report the same night; only the one pickSleep chooses counts anywhere.
+    const nights = arr(day.sleep);
+    const counted = pickSleep(nights as unknown as Parameters<typeof pickSleep>[0]);
+    for (const s of nights) {
       const h = num(s.durationS) ? `${((s.durationS as number) / 3600).toFixed(1)} h` : "no duration";
-      lines.push(`sleep: ${h}${s.quality ? `, quality ${s.quality}/5` : ""}, src ${s.source}`);
+      lines.push(`sleep: ${h}${s.quality ? `, quality ${s.quality}/5` : ""}, src ${s.source}${nights.length > 1 ? (s === (counted as unknown) ? " (counted)" : " (duplicate of the same night, not counted)") : ""}`);
     }
     for (const n of arr(day.notes)) lines.push(`note: ${String(n.text ?? n.body ?? "").slice(0, 80)}`);
     for (const e of arr(day.entries)) {
