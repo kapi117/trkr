@@ -23,9 +23,9 @@ export function ReceiptRow({
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span
         className={cn(
-          "inline-flex min-h-8 items-center gap-1.5 rounded-pill border-2 border-line px-3 py-1 text-sm font-bold leading-tight text-on-accent",
+          "inline-flex min-h-8 items-center gap-1.5 rounded-pill border-2 border-line px-3 py-1 text-sm font-bold leading-tight",
           fill,
-          fill === "bg-surface" && "text-ink",
+          receipt.kind ? "text-on-accent" : "text-ink",
           undone && "opacity-55 line-through",
         )}
       >
