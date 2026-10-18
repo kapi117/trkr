@@ -9,6 +9,7 @@ import { num } from "@/components/log/format";
 import { useAsync } from "@/components/log/use-async";
 import type { MorningBrief } from "@/lib/tools/brief";
 import { localKey, rainText, rainWindow, type WeatherState } from "./weather-strip";
+import { ReadinessBlock } from "./readiness";
 
 type Brief = MorningBrief;
 
@@ -79,7 +80,10 @@ export function BriefCard({
 
   const sleepMissing = !brief.sleep || brief.sleep.status === "unknown";
   // The "Today:" line repeats the suggestion that is shown on top, so it is left out here.
-  const lines = brief.text.split("\n").filter((l) => !l.startsWith("Today:"));
+  // Recovery and energy lines are drawn by ReadinessBlock instead.
+  const lines = brief.text.split("\n").filter((l) => !/^(Today:|Recovery|Holding it back|Energy:)/.test(l));
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const nowMinutes = brief.date === localKey(Date.now(), tz).slice(0, 10) ? Number(parts.find((p) => p.type === "hour")?.value) * 60 + Number(parts.find((p) => p.type === "minute")?.value) : null;
   const wx = weatherLine(brief, weather, tz);
   if (wx) lines.push(wx);
   const planned = brief.plan.items.filter((i) => !i.done).map((i) => i.title);
@@ -94,6 +98,7 @@ export function BriefCard({
       </div>
       <p className="mt-3 font-display text-lg font-bold leading-snug text-balance">{brief.readiness.suggestion}</p>
       {planned.length ? <p className="mt-1 text-sm text-ink-muted">Planned today: {planned.join(", ")}</p> : null}
+      {brief.score ? <ReadinessBlock r={brief.score} nowMinutes={nowMinutes} /> : null}
       <ul className="mt-4 flex flex-col gap-2 border-t-2 border-hairline pt-4">
         {lines.map((l) => (
           <li key={l} className="max-w-prose text-base leading-6">

@@ -8,6 +8,8 @@ import { defineTool, isoDate, type ToolContext } from "./registry";
 import { getWeekPlan } from "./goals";
 import { getWeekSummary } from "./summary";
 import { climbingSummary } from "./climbing";
+import { pickSleep } from "@/lib/sleep";
+import { readinessFor } from "./readiness";
 
 // Morning brief and weekly review. Both are read-only compositions over data
 // that already exists. Every judgement below is a plain rule written out in the
@@ -27,8 +29,8 @@ const fmtMin = (m: number) => {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** A session counts as hard when its logged effort (rpe, 1-10) is 7 or more. Unrated sessions are not guessed at. */
-const HARD_RPE = 7;
-const INTERVAL_TITLE = /interval|4\s*x\s*4|hiit|tempo|fartlek/i;
+export const HARD_RPE = 7;
+export const INTERVAL_TITLE = /interval|4\s*x\s*4|hiit|tempo|fartlek/i;
 
 // ---------- Shared pieces ----------
 
@@ -125,7 +127,7 @@ const HRV_LOW_PCT = -10;
 /** Resting HR 5 bpm or more over your own 14-day mean reads as elevated. */
 const RHR_HIGH_BPM = 5;
 
-async function recoverySignal(kind: "hrv" | "resting_hr", date: string) {
+export async function recoverySignal(kind: "hrv" | "resting_hr", date: string) {
   const series = await dailySeries(kind, addDays(date, -18), addDays(date, 1));
   // "Latest" is the most recent reading from the last 3 days (today included).
   const latestDay = [...series.keys()].filter((d) => d >= addDays(date, -3) && d <= date).sort().pop();
@@ -164,8 +166,8 @@ async function recoverySignal(kind: "hrv" | "resting_hr", date: string) {
 
 async function sleepFor(date: string) {
   const rows = await db.select().from(schema.sleep).where(eq(schema.sleep.date, date)).orderBy(desc(schema.sleep.createdAt));
-  // Garmin (it carries a score) first, else the longest entry.
-  const row = [...rows].sort((a, b) => (b.score != null ? 1 : 0) - (a.score != null ? 1 : 0) || (b.durationS ?? 0) - (a.durationS ?? 0))[0];
+  // Watch first, then phone, then what he told the assistant (see lib/sleep).
+  const row = pickSleep(rows);
   if (!row) return null;
   const hours = row.durationS ? round1(row.durationS / 3600) : null;
   // poor: under 6 h or rested 1-2 of 5. short: 6 to under 7 h. ok: otherwise. unknown: nothing to judge by.
@@ -263,13 +265,14 @@ export const morningBrief = defineTool({
   input: z.object({ date: isoDate.optional().describe("Local day, default today") }),
   async run(i, ctx: ToolContext) {
     const date = i.date ?? localDate();
-    const [sleep, hrv, rhr, acts, plan, nudge] = await Promise.all([
+    const [sleep, hrv, rhr, acts, plan, nudge, score] = await Promise.all([
       sleepFor(date),
       recoverySignal("hrv", date),
       recoverySignal("resting_hr", date),
       activitiesIn(addDays(date, -7), date),
       getWeekPlan.run({ weekStart: date }, ctx),
       nutritionNudge(date),
+      readinessFor(date),
     ]);
 
     const last7 = loadWindow(acts);
@@ -332,6 +335,7 @@ export const morningBrief = defineTool({
     } else {
       lines.push("Sleep: not logged for last night. Tell the assistant how you slept and it will log it.");
     }
+    lines.push(...score.text.split("\n"));
     const rec: string[] = [];
     const phrase = (s: NonNullable<typeof hrv>, label: string, word: Record<string, string>) =>
       s.baseline && s.deltaPct != null
@@ -358,6 +362,7 @@ export const morningBrief = defineTool({
       load: { last3Days: last3, last7Days: last7, window: { from: addDays(date, -7), to: date, note: "The days before the date, today excluded." } },
       plan: { items, open: open.length },
       readiness: { level, strain, suggestion: suggest, reasons, missing },
+      score,
       nutrition: nudge,
       text: lines.join("\n"),
     };

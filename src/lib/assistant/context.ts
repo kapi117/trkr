@@ -92,6 +92,7 @@ async function dailyContext() {
     safe(() => runTool("list_goals", {}, ctx) as Promise<Row[]>),
     safe(() => runTool("get_day_plan", {}, ctx) as Promise<Row>),
   ]);
+  const readiness = (await safe(() => runTool("get_readiness", {}, ctx))) as Row | null;
   const wx = (await safe(() => runTool("get_weather", { days: 1 }, ctx))) as Row | null;
   const lines: string[] = [];
   const tasks = arr(dayPlan?.tasks);
@@ -113,6 +114,7 @@ async function dailyContext() {
       `Weather (${wx?.location}): ${wxDay.condition}, ${wxDay.minC} to ${wxDay.maxC} C, rain chance ${wxDay.rainChancePct}%${rainy.length ? ` (likely rain at ${rainy.slice(0, 6).join(", ")})` : ""}, sunset ${String(wxDay.sunset).slice(11, 16)}.`,
     );
   }
+  if (readiness?.text) lines.push(`Readiness (get_readiness for detail): ${String(readiness.text).replace(/\n/g, " ")}`);
   const today = arr(plan?.days).find((d) => d.isToday);
   if (today) {
     const items = arr(today.items).map((i) => `${i.title} (${i.type}, ${i.minutes ?? "?"} min${i.done ? ", done" : ""})`);

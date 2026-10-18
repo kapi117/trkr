@@ -22,6 +22,7 @@ import web from "./web";
 import sync from "./sync";
 import locations from "./locations";
 import brief from "./brief";
+import readiness from "./readiness";
 import todoist from "./todoist";
 
 // Every tool module default-exports an array of tools. Register new modules here.
@@ -49,6 +50,7 @@ export const tools: Tool[] = [
   ...sync,
   ...locations,
   ...brief,
+  ...readiness,
   ...todoist,
 ] as Tool[];
 

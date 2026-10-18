@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, lt, ne } from "drizzle-orm";
+import { sleepByDay } from "@/lib/sleep";
 import { db, schema } from "@/db";
 import { DOZEN, type DozenKey } from "@/lib/dozen";
 import { addDays, localDate, periodRange, startOfLocalDay } from "@/lib/time";
@@ -173,15 +174,8 @@ export async function proteinByDay(from: string, to: string) {
 
 /** Sleep hours per wake date. When several sources exist for a date, the longest wins. */
 export async function sleepHoursByDay(from: string, to: string) {
-  const rows = await db
-    .select({ date: schema.sleep.date, durationS: schema.sleep.durationS })
-    .from(schema.sleep)
-    .where(and(gte(schema.sleep.date, from), lt(schema.sleep.date, to)));
   const out = new Map<string, number>();
-  for (const r of rows) {
-    if (!r.durationS) continue;
-    out.set(r.date, Math.max(out.get(r.date) ?? 0, r.durationS / 3600));
-  }
+  for (const [d, r] of await sleepByDay(from, to)) if (r.durationS) out.set(d, r.durationS / 3600);
   return out;
 }
 
