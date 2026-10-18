@@ -66,7 +66,7 @@ async function todaySummary() {
     const counted = pickSleep(nights as unknown as Parameters<typeof pickSleep>[0]);
     for (const s of nights) {
       const h = num(s.durationS) ? `${((s.durationS as number) / 3600).toFixed(1)} h` : "no duration";
-      lines.push(`sleep: ${h}${s.quality ? `, quality ${s.quality}/5` : ""}, src ${s.source}${nights.length > 1 ? (s === (counted as unknown) ? " (counted)" : " (duplicate of the same night, not counted)") : ""}`);
+      lines.push(`sleep: ${h}${s.quality ? `, quality ${s.quality}/5` : ""}, src ${s.source}${nights.length > 1 ? (s.id === (counted as { id?: unknown } | null)?.id ? " (counted)" : " (duplicate of the same night, not counted)") : ""}`);
     }
     for (const n of arr(day.notes)) lines.push(`note: ${String(n.text ?? n.body ?? "").slice(0, 80)}`);
     for (const e of arr(day.entries)) {
