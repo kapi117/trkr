@@ -85,10 +85,13 @@ def main() -> int:
         created = g.upload_running_workout(workout)
         wid = created["workoutId"]
         print(f"created {workout.workoutName} (id {wid}), max HR {max_hr}")
-        devices = g.get_devices()
-        if devices:
-            g.push_workout_to_device(wid, devices[0]["deviceId"])
-            print(f"sent to {devices[0].get('productDisplayName')}")
+        # The watch he wore most recently (the new one once it is paired), not simply the first listed
+        last = g.get_device_last_used() or {}
+        devices = {d["deviceId"]: d for d in g.get_devices()}
+        target = last.get("userDeviceId") or next(iter(devices), None)
+        if target:
+            g.push_workout_to_device(wid, target)
+            print(f"sent to {devices.get(target, {}).get('productDisplayName') or last.get('lastUsedDeviceName') or target}")
         if args.date:
             g.schedule_workout(wid, args.date)
             print(f"scheduled for {args.date}")
