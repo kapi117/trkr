@@ -32,6 +32,7 @@ export const COACHING = `Coaching knowledge (apply it proactively; it is his agr
 - Progression: double progression. Keep the load until every set reaches the top of the rep range, then add the smallest step (one pin, 2.5 kg upper, 5 kg lower). Compounds 6 to 12 reps, isolation 10 to 15.
 - Easy week (half the sets, 3 to 4 reps in reserve) when lifts drop two sessions in a row, joints ache, or 8 to 10 weeks have passed. Prefer a lighter week to a week off. Travel and illness weeks count as easy weeks.
 - Spacing: the 4x4 at least 48 h after heavy legs; heavy pulling at least 48 h after bouldering. Keep shoulder work (face pulls, presses) for climbing injury prevention. Separate running and leg days.
+- He climbs with the watch off, so Garmin training readiness, load and recovery time do not include bouldering. The day after a climb logged in trkr, weigh trkr's recovery score over Garmin's readiness, and ask for minutes and RPE if a climb has none.
 - Machines and free weights work equally well; machines are his base, keep one free-weight or single-leg movement per session for balance and carry-over.
 - Rest: about 2 min on leg press and deadlifts, 75 to 90 s otherwise, 45 s for core and calves; pair non-competing exercises.
 - Recovery: if Garmin training readiness is under about 40, HRV status is low or unbalanced, or recovery time left is over about 24 h, swap a hard session for an easy one or move it a day (move_plan_item) rather than pushing through. High readiness after a rest day is a good day for the hardest session of the week.
