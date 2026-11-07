@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local JSON backups written by cleanup scripts
 /backups/
+
+.claude/worktrees/
+__pycache__/
