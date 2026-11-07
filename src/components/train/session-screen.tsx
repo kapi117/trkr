@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, EmptyState, Skeleton } from "@/components/ui";
-import { callTool } from "@/lib/api-client";
+import { callTool, isNetworkError } from "@/lib/api-client";
+import { forgetActiveSession, keepPageOffline } from "@/lib/offline/shell";
+import { getOutbox, isOnline, queueWrite, syncNow } from "@/lib/offline/sync";
 import { incrementFor, suggestNext } from "@/lib/strength/progression";
 import { ExerciseCard } from "./exercise-card";
 import { ExerciseSearchSheet } from "./exercise-search-sheet";
@@ -25,6 +27,8 @@ import type {
   StartWorkoutResult,
   WorkoutItem,
 } from "./types";
+import { pruneSessions, readSession, writeSession, type CachedSession } from "./session-cache";
+import { SyncStatus } from "./sync-status";
 import { useLoad, useNow } from "./use-load";
 import { useRestTimer } from "./use-rest-timer";
 import { isTimedItem } from "./format";
@@ -32,25 +36,55 @@ import { isTimedItem } from "./format";
 const RESUME_WINDOW_MS = 12 * 3600 * 1000;
 const DEFAULT_REST_S = 90;
 const WARMUP_REST_S = 45;
+/** With a copy on the phone, a slow network falls back to it after this. */
+const LOAD_TIMEOUT_MS = 6000;
+/** Finishing waits this long for the sync before showing the summary from the phone. */
+const FINISH_WAIT_MS = 3000;
 
 type Loaded =
   | { kind: "detail"; act: ActivityDetail }
   | { kind: "active"; res: StartWorkoutResult }
+  | { kind: "finished"; finished: NonNullable<CachedSession["finished"]> }
   | { kind: "stale"; act: ActivityDetail }
   | { kind: "other-active"; id: string }
+  | { kind: "offline" }
   | { kind: "unsupported" };
+
+/** The phone's copy of the session, as the screen shows it. */
+const fromCache = (c: CachedSession): Loaded => (c.finished ? { kind: "finished", finished: c.finished } : { kind: "active", res: c.res });
+
+/** Exercises added on this phone with no sets yet exist only here; keep them after a reload. */
+function withLocalAdds(res: StartWorkoutResult, cached: CachedSession | null): StartWorkoutResult {
+  const extra = (cached?.res.items ?? []).filter((c) => c.sets.length === 0 && !res.items.some((i) => i.exerciseId === c.exerciseId));
+  return extra.length ? { ...res, items: [...res.items, ...extra] } : res;
+}
 
 /** Loads a session by id and shows the live workout or the finished summary. */
 export function SessionScreen({ id }: { id: string }) {
   const { data, error, loading, reload } = useLoad<Loaded>(async () => {
-    const act = await callTool<ActivityDetail>("get_activity", { id });
-    if (act.type !== "strength") return { kind: "unsupported" };
-    if (act.status !== "in_progress") return { kind: "detail", act };
-    if (Date.now() - new Date(act.startedAt).getTime() > RESUME_WINDOW_MS) return { kind: "stale", act };
-    // Resumes the in-progress session. Only reached when this one is in progress and recent.
-    const res = await callTool<StartWorkoutResult>("start_workout", {});
-    if (res.activity.id !== id) return { kind: "other-active", id: res.activity.id };
-    return { kind: "active", res };
+    const cached = readSession(id);
+    // Changes still queued on this phone: its copy is the newest, so show it and sync behind
+    if (cached && (getOutbox().pending(id).length || !isOnline())) {
+      void syncNow();
+      return fromCache(cached);
+    }
+    const opts = cached ? { timeoutMs: LOAD_TIMEOUT_MS } : {};
+    try {
+      const act = await callTool<ActivityDetail>("get_activity", { id }, opts);
+      if (act.type !== "strength") return { kind: "unsupported" };
+      if (act.status !== "in_progress") {
+        void forgetActiveSession();
+        return { kind: "detail", act };
+      }
+      if (Date.now() - new Date(act.startedAt).getTime() > RESUME_WINDOW_MS) return { kind: "stale", act };
+      // Resumes the in-progress session. Only reached when this one is in progress and recent.
+      const res = await callTool<StartWorkoutResult>("start_workout", {}, opts);
+      if (res.activity.id !== id) return { kind: "other-active", id: res.activity.id };
+      return { kind: "active", res: withLocalAdds(res, cached) };
+    } catch (e) {
+      if (isNetworkError(e)) return cached ? fromCache(cached) : { kind: "offline" };
+      throw e;
+    }
   }, id);
 
   if (error) {
@@ -72,6 +106,28 @@ export function SessionScreen({ id }: { id: string }) {
       return <SessionDetail data={data.act} />;
     case "active":
       return <ActiveWorkout initial={data.res} />;
+    case "finished":
+      return (
+        <div className="flex flex-col gap-4 pt-2">
+          <SyncStatus />
+          <SessionDetail data={data.finished.detail} prevBest={data.finished.prevBest} justFinished />
+        </div>
+      );
+    case "offline":
+      return (
+        <div className="pt-6">
+          <EmptyState
+            kind="strength"
+            title="This workout isn't on this phone yet"
+            description="It loads once you're back online. A workout opened online keeps working offline after that."
+            action={
+              <Button variant="secondary" onClick={reload}>
+                Try again
+              </Button>
+            }
+          />
+        </div>
+      );
     case "stale":
       return <StaleSession act={data.act} onChanged={reload} />;
     case "other-active":
@@ -192,6 +248,31 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
     itemsRef.current = items;
   });
 
+  // The phone's copy of the session, so a reload or a killed app reopens it offline
+  useEffect(() => {
+    writeSession(activity.id, { res: { ...initial, items }, ...(finished ? { finished } : {}) });
+  }, [activity.id, initial, items, finished]);
+
+  useEffect(() => {
+    pruneSessions(activity.id);
+    void keepPageOffline(window.location.pathname);
+  }, [activity.id]);
+
+  // A set the server refused for good (rare: bad input, session deleted elsewhere) leaves the screen
+  useEffect(() => {
+    const seen = new Set<string>();
+    const box = getOutbox();
+    return box.subscribe(() => {
+      const gone = box
+        .getState()
+        .rejected.filter((r) => r.tool === "log_set" && r.activityId === activity.id && !seen.has(r.key));
+      if (!gone.length) return;
+      gone.forEach((r) => seen.add(r.key));
+      const ids = new Set(gone.map((r) => r.input.id));
+      setItems((prev) => prev.map((i) => ({ ...i, sets: i.sets.filter((x) => !ids.has(x.id)) })));
+    });
+  }, [activity.id]);
+
   // Keep the screen awake between sets. Best effort: not every browser has it.
   useEffect(() => {
     if (finished) return;
@@ -241,21 +322,23 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
     }
   };
 
-  async function saveSet(set: SetEntry, patch: Record<string, unknown>) {
-    const row = await callTool<SetEntry>("update_set", { id: set.id, ...patch });
-    onSets(set.exerciseId, (s) => s.map((x) => (x.id === row.id ? row : x)));
+  // Edits apply on screen at once and sync in order behind, also offline
+  async function saveSet(set: SetEntry, patch: Partial<SetEntry>) {
+    onSets(set.exerciseId, (s) => s.map((x) => (x.id === set.id ? { ...x, ...patch } : x)));
+    queueWrite("update_set", activity.id, { id: set.id, ...patch });
   }
 
   async function deleteSet(set: SetEntry) {
-    await callTool("delete_set", { id: set.id });
     onSets(set.exerciseId, (s) => s.filter((x) => x.id !== set.id));
+    queueWrite("delete_set", activity.id, { id: set.id });
   }
 
   async function removeExercise(item: WorkoutItem) {
-    await callTool("remove_session_exercise", {
+    // deleteSets always: the card already asked, and a replay must not stop on a 409
+    queueWrite("remove_session_exercise", activity.id, {
       activityId: activity.id,
       exerciseId: item.exerciseId,
-      deleteSets: item.sets.length > 0,
+      deleteSets: true,
       exerciseOrder: itemsRef.current.map((i) => i.exerciseId),
     });
     const list = itemsRef.current;
@@ -275,7 +358,14 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
     }
     setAdding(true);
     try {
-      const full = await callTool<ExerciseFull>("get_exercise", { exercise: ex.id });
+      let full: ExerciseFull;
+      try {
+        full = await callTool<ExerciseFull>("get_exercise", { exercise: ex.id }, { timeoutMs: LOAD_TIMEOUT_MS });
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+        // Offline: add it from the search row. Cues and last time fill in on the next online load.
+        full = offlineExercise(ex);
+      }
       const ls = full.lastSession;
       const item: WorkoutItem = {
         exerciseId: full.id,
@@ -314,22 +404,54 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
   }
 
   async function finish(input: { rpe?: number; notes?: string }) {
-    await callTool("finish_workout", { activityId: activity.id, ...input });
-    const detail = await callTool<ActivityDetail>("get_activity", { id: activity.id });
+    // endedAt from the tap, so a finish that syncs later keeps the real duration
+    const endedAt = new Date().toISOString();
+    queueWrite("finish_workout", activity.id, { activityId: activity.id, ...input, endedAt });
     const prevBest: Record<string, number> = {};
     for (const i of itemsRef.current) if (i.last?.bestSet) prevBest[i.exerciseId] = i.last.bestSet.e1rm;
+
+    let detail: ActivityDetail = {
+      ...activity,
+      status: "completed",
+      endedAt,
+      durationS: Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(activity.startedAt)) / 1000)),
+      rpe: input.rpe ?? activity.rpe,
+      notes: input.notes ?? activity.notes,
+      sets: itemsRef.current.flatMap((i) => i.sets.map((set) => ({ set, exercise: { id: i.exerciseId, name: i.name } }))),
+    };
+    if (isOnline()) {
+      await Promise.race([syncNow(), new Promise((r) => setTimeout(r, FINISH_WAIT_MS))]);
+      if (!getOutbox().pending(activity.id).length) {
+        detail = await callTool<ActivityDetail>("get_activity", { id: activity.id }, { timeoutMs: LOAD_TIMEOUT_MS }).catch(() => detail);
+      }
+    }
     timer.stop();
     setFinishOpen(false);
     setFinished({ detail, prevBest });
+    void forgetActiveSession();
     window.scrollTo({ top: 0 });
   }
 
   async function discard() {
-    await callTool("delete_activity", { id: activity.id });
+    try {
+      await callTool("delete_activity", { id: activity.id }, { timeoutMs: LOAD_TIMEOUT_MS });
+    } catch (e) {
+      if (isNetworkError(e)) throw new Error("Discarding needs a connection. Save it instead, or try again when you're back online.");
+      throw e;
+    }
+    getOutbox().drop(activity.id);
+    void forgetActiveSession();
     router.replace("/train");
   }
 
-  if (finished) return <SessionDetail data={finished.detail} prevBest={finished.prevBest} justFinished />;
+  if (finished) {
+    return (
+      <div className="flex flex-col gap-4 pt-2">
+        <SyncStatus />
+        <SessionDetail data={finished.detail} prevBest={finished.prevBest} justFinished />
+      </div>
+    );
+  }
 
   const totalWorking = items.reduce((a, i) => a + workingCount(i), 0);
   const title = template?.name ?? activity.title ?? "Strength";
@@ -342,6 +464,9 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
           <p className="mt-1 text-ink-muted">
             Started {fmtTime(activity.startedAt)}, <Elapsed startedAt={activity.startedAt} />
           </p>
+          <div className="mt-2">
+            <SyncStatus />
+          </div>
         </div>
         <Button variant="secondary" onClick={() => setFinishOpen(true)}>
           Finish
@@ -445,4 +570,33 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
       <FinishSheet open={finishOpen} onClose={() => setFinishOpen(false)} totalSets={totalWorking} onFinish={finish} onDiscard={discard} />
     </div>
   );
+}
+
+/** A full exercise built from a search row, for adding one offline. */
+function offlineExercise(ex: ExerciseCompact): ExerciseFull {
+  return {
+    id: ex.id,
+    slug: ex.slug,
+    name: ex.name,
+    isCustom: ex.isCustom,
+    hidden: ex.hidden,
+    aliases: [],
+    mechanic: ex.mechanic,
+    force: null,
+    equipment: ex.equipment,
+    level: ex.level,
+    primaryMuscles: ex.primaryMuscles,
+    secondaryMuscles: [],
+    instructions: [],
+    purpose: ex.purpose,
+    cues: [],
+    setup: [],
+    feel: null,
+    tags: ex.tags,
+    images: ex.image ? [ex.image] : [],
+    imageUrl: null,
+    videoUrl: null,
+    mediaCredit: null,
+    lastSession: null,
+  };
 }

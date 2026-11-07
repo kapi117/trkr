@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Chip, Sheet, Skeleton, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
+import { getOutbox, syncNow } from "@/lib/offline/sync";
 import { ExerciseImage } from "./exercise-image";
 import type { Alternative, TemplateDetail, WorkoutItem } from "./types";
 
@@ -57,6 +58,13 @@ export function SwapSheet({ item, activityId, templateId, order, onClose, onSwap
     if (!item || !pick) return;
     setBusy(true);
     setError(null);
+    // The swap reloads the list from the server, so sets logged offline must be there first
+    await syncNow();
+    if (getOutbox().pending(activityId).length) {
+      setError("Swapping needs a connection, and your logged sets are still syncing. Try again when you're back online.");
+      setBusy(false);
+      return;
+    }
     let items: WorkoutItem[];
     try {
       const res = await callTool<{ items: WorkoutItem[] }>("swap_session_exercise", {

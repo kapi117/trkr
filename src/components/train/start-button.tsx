@@ -3,12 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Sheet } from "@/components/ui";
-import { callTool } from "@/lib/api-client";
+import { callTool, isNetworkError } from "@/lib/api-client";
 import { fmtTime } from "./format";
 import { startWorkout } from "./start";
 import type { ActivityDetail, ActivityRow } from "./types";
 
 const RESUME_WINDOW_MS = 12 * 3600 * 1000;
+
+const startError = (e: unknown) =>
+  isNetworkError(e)
+    ? "Starting a workout needs a connection. Once it has started, logging sets works offline."
+    : e instanceof Error
+      ? e.message
+      : "Could not start the workout.";
 
 /**
  * Big Start button for a template. If another workout is already running it asks first:
@@ -38,7 +45,7 @@ export function StartTemplateButton({ templateId, className }: { templateId: str
       }
       await begin();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the workout.");
+      setError(startError(e));
       setBusy(false);
     }
   }
@@ -53,7 +60,7 @@ export function StartTemplateButton({ templateId, className }: { templateId: str
       else await callTool("finish_workout", { activityId: running.id });
       await begin(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the workout.");
+      setError(startError(e));
       setBusy(false);
     }
   }
