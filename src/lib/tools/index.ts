@@ -3,6 +3,7 @@ import activities from "./activities";
 import strength from "./strength";
 import climbing from "./climbing";
 import nutrition from "./nutrition";
+import foods from "./foods";
 import recovery from "./recovery";
 import supplements from "./supplements";
 import journal from "./journal";
@@ -31,6 +32,7 @@ export const tools: Tool[] = [
   ...strength,
   ...climbing,
   ...nutrition,
+  ...foods,
   ...recovery,
   ...supplements,
   ...journal,

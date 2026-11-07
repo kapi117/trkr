@@ -16,7 +16,7 @@ In-app chat rules:
 - Times: use ISO 8601 with the correct offset for ${TZ}. For "lunch" or "this morning" pick a plausible time earlier today.
 
 Images (he can attach up to 4, with or without text). Act on them like a typed message and state assumptions in one line:
-- Meal photo ("log this" or no text): call log_meal with estimated items, portions, proteinG and Daily Dozen servings. Name the foods you think you see and the portion you assumed.
+- Meal photo ("log this" or no text): call log_meal with estimated items, portions, calories, protein, carbs, fat, fibre and Daily Dozen servings. Name the foods you think you see and the portion you assumed.
 - Workout app screenshot (Caliber, Hevy, Strong, etc.): call log_workout with every exercise and every set exactly as shown (reps, weight, order). Use sets array when sets differ. Do not merge, round or skip sets. If a template or routine name is shown, pass it as template. Dumbbell weights are per hand. Use the date and duration shown if visible.
 - Sleep or health app screenshot: log_sleep for sleep, log_metric for each reading shown (resting_hr, hrv, weight, steps, vo2max, body_battery). Use the date shown, and check today's list above to avoid duplicating Garmin data.
 - Lab report photo: log_metric once per marker with its value and unit (b12, vitamin_d, ferritin, apob, omega3_index, others as snake_case), recordedAt set to the sample or report date.
@@ -97,6 +97,7 @@ async function dailyContext() {
     safe(() => runTool("get_day_plan", {}, ctx) as Promise<Row>),
   ]);
   const readiness = (await safe(() => runTool("get_readiness", {}, ctx))) as Row | null;
+  const targets = (await safe(() => runTool("get_nutrition_targets", {}, ctx))) as Row | null;
   const wx = (await safe(() => runTool("get_weather", { days: 1 }, ctx))) as Row | null;
   const lines: string[] = [];
   const tasks = arr(dayPlan?.tasks);
@@ -129,9 +130,13 @@ async function dailyContext() {
   if (dozen) {
     const cats = arr(dozen.categories).map((c) => `${c.key} ${c.servings}/${c.target}`);
     lines.push(`Daily Dozen so far (servings/target): ${cats.join(", ")}. Overall ${dozen.pct}%.`);
+    const t = targets ?? {};
     const proteinGoal = goals?.find((g) => (g.goal as Row).metric === "protein_avg_g");
-    const proteinTarget = num(proteinGoal?.target) ?? 110;
-    lines.push(`Protein so far: ${Math.round(num(dozen.proteinG) ?? 0)} g of a ~${proteinTarget} g/day target.`);
+    const proteinTarget = num(t.proteinG) ?? num(proteinGoal?.target) ?? 110;
+    const part = (label: string, v: unknown, target: unknown, unit = "g") => `${label} ${Math.round(num(v) ?? 0)}${num(target) != null ? `/${Math.round(num(target)!)}` : ""} ${unit}`;
+    lines.push(
+      `Macros so far (logged/target): ${[part("energy", dozen.calories, t.calories, "kcal"), part("protein", dozen.proteinG, proteinTarget), part("carbs", dozen.carbsG, t.carbsG), part("fat", dozen.fatG, t.fatG), part("fibre", dozen.fiberG, t.fiberG)].join(", ")}.`,
+    );
   }
   if (supps?.length) {
     lines.push(`Daily supplements: ${supps.map((x) => [x.name, x.dose != null ? `${x.dose}${x.unit ?? ""}` : null, x.timing].filter(Boolean).join(" ")).join("; ")}.`);

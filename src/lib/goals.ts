@@ -85,6 +85,9 @@ export type DayNutrition = {
   mealCount: number;
   proteinG: number;
   calories: number;
+  carbsG: number;
+  fatG: number;
+  fiberG: number;
 };
 
 /** Meals aggregated per local day, keyed YYYY-MM-DD. Dozen servings are summed from meals.dozen. */
@@ -95,16 +98,22 @@ export async function nutritionByDay(from: string, to: string) {
       dozen: schema.meals.dozen,
       proteinG: schema.meals.proteinG,
       calories: schema.meals.calories,
+      carbsG: schema.meals.carbsG,
+      fatG: schema.meals.fatG,
+      fiberG: schema.meals.fiberG,
     })
     .from(schema.meals)
     .where(and(gte(schema.meals.eatenAt, startOfLocalDay(from)), lt(schema.meals.eatenAt, startOfLocalDay(to))));
   const out = new Map<string, DayNutrition>();
   for (const r of rows) {
     const day = localDate(r.eatenAt);
-    const d = out.get(day) ?? { servings: {}, mealCount: 0, proteinG: 0, calories: 0 };
+    const d = out.get(day) ?? { servings: {}, mealCount: 0, proteinG: 0, calories: 0, carbsG: 0, fatG: 0, fiberG: 0 };
     d.mealCount += 1;
     d.proteinG += r.proteinG ?? 0;
     d.calories += r.calories ?? 0;
+    d.carbsG += r.carbsG ?? 0;
+    d.fatG += r.fatG ?? 0;
+    d.fiberG += r.fiberG ?? 0;
     for (const [k, v] of Object.entries((r.dozen ?? {}) as Record<string, unknown>)) {
       if (typeof v === "number" && Number.isFinite(v)) {
         d.servings[k as DozenKey] = (d.servings[k as DozenKey] ?? 0) + v;
@@ -151,6 +160,10 @@ export async function dozenForDay(date: string) {
     totalServings: round2(s.categories.reduce((a, c) => a + c.servings, 0)),
     mealCount: n?.mealCount ?? 0,
     proteinG: round1(n?.proteinG ?? 0),
+    calories: Math.round(n?.calories ?? 0),
+    carbsG: round1(n?.carbsG ?? 0),
+    fatG: round1(n?.fatG ?? 0),
+    fiberG: round1(n?.fiberG ?? 0),
     activityMinutes,
   };
 }

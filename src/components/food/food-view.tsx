@@ -8,7 +8,9 @@ import { FormSheet, KindMark } from "@/components/log/fields";
 import { formatDayLabel, formatShortDate, formatTime, shiftDay } from "@/components/log/format";
 import type { DozenDay, Meal } from "@/components/today/types";
 import { DozenGrid } from "./dozen-grid";
+import { MacroCard, macroLine, type NutritionTargets } from "./macros";
 import { MealForm } from "./meal-form";
+import { UsualsRow, type Usual } from "./usuals";
 import { useDozenTaps } from "./use-dozen";
 
 export type WeekDozen = {
@@ -27,12 +29,16 @@ export function FoodView({
   initialDozen,
   initialMeals,
   initialWeek,
+  targets,
+  initialUsuals,
 }: {
   today: string;
   tz: string;
   initialDozen: DozenDay;
   initialMeals: Meal[];
   initialWeek: WeekDozen;
+  targets: NutritionTargets;
+  initialUsuals: Usual[];
 }) {
   const [date, setDate] = useState(today);
   const [dozen, setDozen] = useState(initialDozen);
@@ -87,7 +93,7 @@ export function FoodView({
     <>
       <PageHeader
         title="Food"
-        description="Daily Dozen servings and meals."
+        description="Macros, Daily Dozen servings and meals."
         actions={
           <Button
             onClick={() => {
@@ -129,10 +135,12 @@ export function FoodView({
       ) : null}
 
       <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
+        <MacroCard day={dozen} targets={targets} className="mt-6" />
+        {date === today ? <UsualsRow initial={initialUsuals} onLogged={() => void loadDay(date)} className="mt-6" /> : null}
+
         <section className="mt-6" aria-labelledby="dozen-h">
-          <Card className="grid grid-cols-3 gap-4">
+          <Card className="grid grid-cols-2 gap-4">
             <Stat label="Daily Dozen" kind="nutrition" value={dozen.pct} unit="%" />
-            <Stat label="Protein" value={Math.round(dozen.proteinG)} unit="g" />
             <Stat label="Servings" value={Math.round(dozen.totalServings * 10) / 10} />
           </Card>
           <WeekLine week={week} />
@@ -156,7 +164,7 @@ export function FoodView({
               className="mt-3"
               kind="nutrition"
               title="No meals logged"
-              description="Tell the assistant what you ate and it fills in servings and protein, or add a meal here."
+              description="Tell the assistant what you ate and it fills in macros and servings, or add a meal here from the food database."
               action={
                 <Button variant="secondary" onClick={() => setFormOpen(true)}>
                   <Plus className="size-5" aria-hidden />
@@ -167,7 +175,7 @@ export function FoodView({
           ) : (
             <ul className="mt-2 divide-y divide-hairline border-t-2 border-line">
               {meals.map((m) => {
-                const bits = [m.proteinG ? `${Math.round(m.proteinG)} g protein` : "", m.calories ? `${m.calories} kcal` : ""].filter(Boolean);
+                const bits = [macroLine(m)].filter(Boolean);
                 const servings = Object.entries(m.dozen)
                   .map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`)
                   .join(", ");

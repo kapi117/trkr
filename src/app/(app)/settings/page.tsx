@@ -7,6 +7,8 @@ import { Places } from "@/components/settings/places";
 import { SignOutButton } from "@/components/settings/sign-out";
 import { Todoist } from "@/components/settings/todoist";
 import { Supplements, type Supplement } from "@/components/settings/supplements";
+import { NutritionTargetsSettings } from "@/components/settings/nutrition";
+import type { NutritionTargets } from "@/components/food/macros";
 import { serverTool } from "@/components/today/server";
 import { Button, Card, Chip, PageHeader, Skeleton } from "@/components/ui";
 import { ThemeSettings } from "@/components/settings/theme";
@@ -50,9 +52,10 @@ function H2({ id, children }: { id: string; children: React.ReactNode }) {
 }
 
 async function SettingsData() {
-  const [garmin, supplements, h] = await Promise.all([
+  const [garmin, supplements, nutrition, h] = await Promise.all([
     serverTool<GarminStatus>("garmin_status", {}),
     serverTool<Supplement[]>("list_supplements", { activeOnly: false }),
+    serverTool<NutritionTargets>("get_nutrition_targets", {}),
     headers(),
   ]);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -123,6 +126,8 @@ async function SettingsData() {
           )}
         </Card>
       </section>
+
+      <NutritionTargetsSettings initial={nutrition} />
 
       <Supplements initial={supplements} />
 
