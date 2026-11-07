@@ -77,17 +77,12 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
         </section>
       ) : null}
 
-      {full.cues.length ? (
-        <section className="flex flex-col gap-2">
-          <h3 className="label-caps text-ink-muted">Cues</h3>
-          <ul className="flex flex-col gap-1.5">
-            {full.cues.map((c) => (
-              <li key={c} className="flex gap-3">
-                <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink" />
-                <span>{c}</span>
-              </li>
-            ))}
-          </ul>
+      {full.setup.length ? <List label="Setup" items={full.setup} /> : null}
+      {full.cues.length ? <List label="Cues" items={full.cues} /> : null}
+      {full.feel ? (
+        <section className="flex flex-col gap-1 rounded-lg border-2 border-line bg-nutrition p-4 text-on-accent">
+          <h3 className="label-caps">How to tell it is working</h3>
+          <p className="max-w-prose">{full.feel}</p>
         </section>
       ) : null}
 
@@ -138,5 +133,21 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
         </details>
       ) : null}
     </div>
+  );
+}
+
+function List({ label, items }: { label: string; items: string[] }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="label-caps text-ink-muted">{label}</h3>
+      <ul className="flex flex-col gap-1.5">
+        {items.map((c) => (
+          <li key={c} className="flex gap-3">
+            <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-ink" />
+            <span>{c}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

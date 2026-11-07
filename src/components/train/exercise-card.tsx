@@ -136,22 +136,29 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
 
       {open ? (
         <div className="flex flex-col gap-4 border-t-2 border-hairline p-4">
-          {item.purpose ? <p className="max-w-prose text-sm text-ink-muted">{item.purpose}</p> : null}
+          {item.primaryMuscles.length ? (
+            <p className="text-sm">
+              <span className="label-caps text-ink-muted">Works</span> <span className="font-bold">{item.primaryMuscles.join(", ")}</span>
+            </p>
+          ) : null}
+          {item.purpose ? <p className="-mt-2 max-w-prose text-sm text-ink-muted">{item.purpose}</p> : null}
 
-          {item.cues.length ? (
-            <details className="group -my-1">
+          {item.setup.length || item.cues.length || item.feel ? (
+            // Open until the first set is logged, then out of the way between sets
+            <details className="group -my-1" open={item.sets.length === 0}>
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-bold">
-                Cues
+                How to do it right
                 <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden />
               </summary>
-              <ul className="flex flex-col gap-1.5 pb-2 text-sm">
-                {item.cues.map((c) => (
-                  <li key={c} className="flex gap-3">
-                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
-                    <span>{c}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-3 pb-2 text-sm">
+                {item.setup.length ? <Steps label="Setup" items={item.setup} /> : null}
+                {item.cues.length ? <Steps label="Cues" items={item.cues} /> : null}
+                {item.feel ? (
+                  <p className="rounded-md border-2 border-line bg-nutrition p-3 text-on-accent">
+                    <span className="label-caps">Check</span> {item.feel}
+                  </p>
+                ) : null}
+              </div>
             </details>
           ) : null}
 
@@ -277,5 +284,21 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
         </div>
       ) : null}
     </Card>
+  );
+}
+
+function Steps({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="label-caps text-ink-muted">{label}</p>
+      <ul className="flex flex-col gap-1.5">
+        {items.map((c) => (
+          <li key={c} className="flex gap-3">
+            <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
+            <span>{c}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

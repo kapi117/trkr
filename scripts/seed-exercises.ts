@@ -27,6 +27,8 @@ type Raw = {
 type Curated = {
   purpose: string;
   cues: string[];
+  setup?: string[];
+  feel?: string;
   tags: string[];
   override?: Partial<Pick<Raw, "category" | "mechanic" | "force" | "equipment" | "level">>;
 };
@@ -73,6 +75,8 @@ for (const r of dataset) {
     instructions: r.instructions.map(clean),
     purpose: g?.purpose ?? null,
     cues: g?.cues ?? [],
+    setup: g?.setup ?? [],
+    feel: g?.feel ?? null,
     tags: g?.tags ?? [],
     images: r.images.map((p) => IMAGE_BASE + p),
     isCustom: false,
@@ -89,6 +93,7 @@ for (const c of guidance.custom) {
     secondaryMuscles: c.secondaryMuscles ?? [],
     instructions: c.instructions ?? [],
     cues: c.cues ?? [],
+    setup: c.setup ?? [],
     tags: c.tags ?? [],
     images: [],
     isCustom: true,
@@ -117,6 +122,8 @@ async function main() {
           instructions: excluded("instructions"),
           purpose: excluded("purpose"),
           cues: excluded("cues"),
+          setup: excluded("setup"),
+          feel: excluded("feel"),
           tags: excluded("tags"),
           images: excluded("images"),
           isCustom: excluded("is_custom"),

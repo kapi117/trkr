@@ -91,6 +91,10 @@ export const exercises = pgTable("exercises", {
   // Plain-language "what this is for" guidance shown while training
   purpose: text("purpose"),
   cues: text("cues").array().notNull().default([]),
+  // Machine or station setup (seat height, pad, handles), and how to tell it is working:
+  // where you should feel it and the usual sign it is going wrong
+  setup: text("setup").array().notNull().default([]),
+  feel: text("feel"),
   // Tags such as longevity, grip, climbing, posture, hinge, squat
   tags: text("tags").array().notNull().default([]),
   images: text("images").array().notNull().default([]),

@@ -72,21 +72,16 @@ export type WarmupFocus = "lower" | "upper" | "full";
 
 export type WarmupDrill = { slug: string; prescription: string; cue: string };
 
-export const WARMUP_CARDIO = { name: "Easy bike or rower", minutes: 2, note: "Conversational pace. Just get warm and breathing." };
-
-// Drills come from the library. Hip airplanes are not in it, so hip circles stand in.
-const HIPS: WarmupDrill = { slug: "standing-hip-circles", prescription: "8 each way", cue: "Slow and big, keep the hips level" };
-const BRIDGE: WarmupDrill = { slug: "butt-lift-bridge", prescription: "10 reps", cue: "Squeeze the glutes at the top for a second" };
-const WGS: WarmupDrill = { slug: "worlds-greatest-stretch", prescription: "4 per side", cue: "Rotate the chest open, breathe out" };
-const DEAD_BUG: WarmupDrill = { slug: "dead-bug", prescription: "6 per side", cue: "Low back stays flat on the floor" };
-const PULL_APART: WarmupDrill = { slug: "band-pull-apart", prescription: "15 reps", cue: "Pull the band to your chest, shoulder blades back" };
-const SCAP: WarmupDrill = { slug: "scapular-pull-up", prescription: "8 reps", cue: "Arms straight, shrug your shoulders down and up" };
-
-export const GENERAL_WARMUP_DRILLS: Record<WarmupFocus, WarmupDrill[]> = {
-  lower: [HIPS, BRIDGE, WGS, DEAD_BUG],
-  upper: [PULL_APART, SCAP, { ...WGS, prescription: "3 per side" }, DEAD_BUG],
-  full: [HIPS, BRIDGE, PULL_APART, { ...WGS, prescription: "3 per side" }],
+export const WARMUP_CARDIO = {
+  name: "Easy bike, rower or cross-trainer",
+  minutes: 5,
+  note: "Conversational pace until you are warm and breathing a bit harder. Then make the first set of each exercise a lighter one.",
 };
+
+// Just the cardio: a few minutes of easy cardio plus lighter first sets (the ramp sets
+// below for barbell and heavy dumbbell lifts) is all the warm-up a strength session needs.
+// Drill lists stay per focus so mobility work can come back for a focus that needs it.
+export const GENERAL_WARMUP_DRILLS: Record<WarmupFocus, WarmupDrill[]> = { lower: [], upper: [], full: [] };
 
 const LOWER_MUSCLES = new Set(["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors", "lower back"]);
 

@@ -58,6 +58,8 @@ export type WorkoutItem = ExerciseMediaFields & {
   primaryMuscles: string[];
   purpose: string | null;
   cues: string[];
+  setup: string[];
+  feel: string | null;
   image: string | null;
   target: TemplateTarget | null;
   last: LastTime;
@@ -148,6 +150,8 @@ export type ExerciseFull = {
   instructions: string[];
   purpose: string | null;
   cues: string[];
+  setup: string[];
+  feel: string | null;
   tags: string[];
   images: string[];
   imageUrl: string | null;
@@ -204,6 +208,8 @@ export type TemplateDetail = {
       primaryMuscles: string[];
       purpose: string | null;
       cues: string[];
+      setup: string[];
+      feel: string | null;
       /** Holds, hangs and carries: logged by seconds, not reps. */
       timed: boolean;
     })[];

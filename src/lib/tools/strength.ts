@@ -99,7 +99,7 @@ export const searchExercises = defineTool({
 export const getExercise = defineTool({
   name: "get_exercise",
   description:
-    "Get one exercise in full: instructions, purpose (why it matters), form cues, tags, images, plus your last session with it. Accepts a uuid, slug or name.",
+    "Get one exercise in full: instructions, purpose (why it matters), form cues, setup, feel (how to tell it is working), tags, images, plus your last session with it. Accepts a uuid, slug or name.",
   readOnly: true,
   input: z.object({ exercise: exerciseRef }),
   async run({ exercise }) {
@@ -123,6 +123,8 @@ export const createExercise = defineTool({
     category: z.string().optional().describe("strength, stretching, plyometrics, cardio..."),
     purpose: z.string().optional().describe("One or two plain sentences: what it is for and why it matters"),
     cues: z.array(z.string()).default([]),
+    setup: z.array(z.string()).default([]).describe("Machine or station setup: seat height, pads, handles, start position"),
+    feel: z.string().optional().describe("How to tell it is working: where you should feel it, and the usual sign it is going wrong"),
     tags: z.array(z.string()).default([]),
     instructions: z.array(z.string()).default([]),
   }),
@@ -157,7 +159,7 @@ async function normalizeItems(items: z.infer<typeof templateItem>[]) {
   return out;
 }
 
-/** The 4 to 6 minute general warm-up for a focus, with drills resolved from the library. */
+/** The general warm-up for a focus (easy cardio, plus any drills resolved from the library). */
 async function generalWarmupFor(focus: WarmupFocus): Promise<GeneralWarmup> {
   const bySlug = await exercisesBySlugs(GENERAL_WARMUP_DRILLS[focus].map((d) => d.slug));
   return buildGeneralWarmup(focus, bySlug);
@@ -175,6 +177,8 @@ async function resolveTemplateItems(items: TemplateItem[]) {
       primaryMuscles: e?.primaryMuscles ?? [],
       purpose: e?.purpose ?? null,
       cues: e?.cues ?? [],
+      setup: e?.setup ?? [],
+      feel: e?.feel ?? null,
       image: e ? thumbOf(e) : null,
       images: e?.images ?? [],
       imageUrl: e?.imageUrl ?? null,
@@ -218,7 +222,7 @@ export const listWorkoutTemplates = defineTool({
 export const getWorkoutTemplate = defineTool({
   name: "get_workout_template",
   description:
-    "Get one workout template with its items resolved to exercise names, purpose, cues and images, plus the general warm-up (about 5 min: easy cardio and mobility drills tailored to the template's focus).",
+    "Get one workout template with its items resolved to exercise names, purpose, cues and images, plus the general warm-up (5 min of easy cardio).",
   readOnly: true,
   input: z.object({ id: uuid }),
   async run({ id }) {
@@ -337,7 +341,7 @@ async function lastTime(ex: Exercise, range?: { repsMin?: number; repsMax?: numb
 export const startWorkout = defineTool({
   name: "start_workout",
   description:
-    "Start a live strength session (creates an in_progress strength activity). Optionally pass templateId to preload its exercises. Returns the activity, plus 'items': each exercise with its target (from the template, or the session's own list after swap_session_exercise), last-time sets and a suggested next load (double progression), purpose, cues, images, optional video, and 'warmups' ([{weightKg, reps}] ramp-up sets for the first two compound barbell or heavy dumbbell lifts: empty bar x 10 then about 50, 70 and 85% of the working weight; log them with isWarmup true). Also 'warmup': a 4 to 6 minute general warm-up (easy cardio plus mobility drills) for the session focus. If a strength session is already in progress (started in the last 12 h) it is resumed with its logged sets instead, unless forceNew is true. Then call log_set per set and finish_workout when done.",
+    "Start a live strength session (creates an in_progress strength activity). Optionally pass templateId to preload its exercises. Returns the activity, plus 'items': each exercise with its target (from the template, or the session's own list after swap_session_exercise), last-time sets and a suggested next load (double progression), purpose, cues, images, optional video, and 'warmups' ([{weightKg, reps}] ramp-up sets for the first two compound barbell or heavy dumbbell lifts: empty bar x 10 then about 50, 70 and 85% of the working weight; log them with isWarmup true). Also 'warmup': 5 minutes of easy cardio before the first set. If a strength session is already in progress (started in the last 12 h) it is resumed with its logged sets instead, unless forceNew is true. Then call log_set per set and finish_workout when done.",
   input: z.object({
     templateId: uuid.optional(),
     title: z.string().optional(),
@@ -432,6 +436,8 @@ async function buildSessionItems(activityId: string, base: TemplateItem[]) {
         primaryMuscles: ex.primaryMuscles,
         purpose: ex.purpose,
         cues: ex.cues,
+        setup: ex.setup,
+        feel: ex.feel,
         image: thumbOf(ex),
         images: ex.images,
         imageUrl: ex.imageUrl,
@@ -907,7 +913,7 @@ export const exerciseHistory = defineTool({
 export const generateWorkoutTool = defineTool({
   name: "generate_workout",
   description:
-    "Propose a workout for a goal and time budget. Rule-based and deterministic: compound lifts first, then balanced push, pull, hinge, squat, single-leg, carry and core work chosen from the library, with sets, reps and rest per goal, sized to fit 'minutes' (a 5 min warm-up is assumed). Goals: strength (3-5 reps, long rests), hypertrophy (6-15 reps), longevity (balanced, moderate, includes carries and core), climbing_support (pulling, antagonist pushing, shoulder health, grip). Focus: full, upper, lower or pull. equipment lists what is available, e.g. ['barbell','dumbbell','pull-up bar','bands','bodyweight']; omit for a full gym. Timed exercises (carries, holds) use reps=1 per set with a note. Also returns 'warmup': a 4 to 6 minute general warm-up (easy cardio plus mobility drills) for the focus. Does NOT save: pass 'template' to save_workout_template, then start_workout.",
+    "Propose a workout for a goal and time budget. Rule-based and deterministic: compound lifts first, then balanced push, pull, hinge, squat, single-leg, carry and core work chosen from the library, with sets, reps and rest per goal, sized to fit 'minutes' (a 5 min warm-up is assumed). Goals: strength (3-5 reps, long rests), hypertrophy (6-15 reps), longevity (balanced, moderate, includes carries and core), climbing_support (pulling, antagonist pushing, shoulder health, grip). Focus: full, upper, lower or pull. equipment lists what is available, e.g. ['barbell','dumbbell','pull-up bar','bands','bodyweight']; omit for a full gym. Timed exercises (carries, holds) use reps=1 per set with a note. Also returns 'warmup': 5 minutes of easy cardio. Does NOT save: pass 'template' to save_workout_template, then start_workout.",
   readOnly: true,
   input: z.object({
     goal: z.enum(["strength", "hypertrophy", "longevity", "climbing_support"]).default("longevity"),

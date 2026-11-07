@@ -270,6 +270,8 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         primaryMuscles: full.primaryMuscles,
         purpose: full.purpose,
         cues: full.cues,
+        setup: full.setup,
+        feel: full.feel,
         image: full.images[0] ?? full.imageUrl ?? null,
         images: full.images,
         imageUrl: full.imageUrl,
