@@ -49,6 +49,14 @@ export function ReadinessBlock({ r, nowMinutes }: { r: Readiness; nowMinutes: nu
                   ? "All inputs in range."
                   : `Based on ${scored.length} of ${r.components.length} inputs.`}
           </p>
+          {r.garmin?.trainingReadiness != null ? (
+            <p className="mt-1 text-sm">
+              <span className="label-caps text-ink-muted">Garmin</span>{" "}
+              <span className="font-bold tabular-nums">Training Readiness {r.garmin.trainingReadiness}</span>
+              {r.garmin.hrvStatus ? <span className="text-ink-muted">, HRV {r.garmin.hrvStatus}</span> : null}
+              {r.garmin.recoveryHours ? <span className="text-ink-muted">, recovery {r.garmin.recoveryHours} h</span> : null}
+            </p>
+          ) : null}
         </div>
       </div>
 

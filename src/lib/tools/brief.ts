@@ -10,6 +10,7 @@ import { getWeekSummary } from "./summary";
 import { climbingSummary } from "./climbing";
 import { pickSleep } from "@/lib/sleep";
 import { readinessFor } from "./readiness";
+import { refreshGarmin } from "@/lib/garmin-refresh";
 
 // Morning brief and weekly review. Both are read-only compositions over data
 // that already exists. Every judgement below is a plain rule written out in the
@@ -265,6 +266,8 @@ export const morningBrief = defineTool({
   input: z.object({ date: isoDate.optional().describe("Local day, default today") }),
   async run(i, ctx: ToolContext) {
     const date = i.date ?? localDate();
+    // Last night's Garmin data lands after the 05:00 cron; ask for a fresh pull for next time
+    if (date === localDate()) await refreshGarmin();
     const [sleep, hrv, rhr, acts, plan, nudge, score] = await Promise.all([
       sleepFor(date),
       recoverySignal("hrv", date),

@@ -56,7 +56,32 @@ cron, daily)                  /    session, no password         \--> garmin_upse
 | anything else | `other` |
 | sleep | `sleep` row: duration, deep/light/REM/awake, score, avg overnight HRV, resting HR, respiration |
 | daily summary | `metrics`: `resting_hr`, `steps`, `stress`, `body_battery` (day high) |
-| HRV, VO2 max, weigh-ins | `metrics`: `hrv` (last night avg), `vo2max` (only on the day it changes), `weight` (kg) |
+| HRV, VO2 max, weigh-ins | `metrics`: `hrv` (last night avg, HRV status and baseline in `raw`), `vo2max` (on the day it changed, also from Training Status), `weight` (kg) |
+| sleep extras (Venu 4) | `metrics`: `spo2` (sleep average, %), `skin_temp_dev` (deviation from his baseline, C) |
+| Training Readiness | `metrics`: `training_readiness` (morning score; level, recovery time in minutes and the factors in `raw`) |
+| Training Status | `metrics`: `training_load_acute`, `training_load_chronic`, `acwr` (status phrase and load balance in `raw`) |
+
+`get_readiness` shows Garmin's Training Readiness, HRV status and recovery time next to trkr's own score (not averaged in: Garmin's number already weighs sleep, HRV and load).
+
+### Fresh data after waking
+
+The Vercel cron runs at 05:00 UTC, before he wakes, so last night's Garmin sleep used to arrive a day late. `morning_brief` for today and `finish_workout` now ask `/api/garmin/sync?days=2` for a run after the response (`src/lib/garmin-refresh.ts`): the brief when the last sync is over 90 minutes old, at most every 15 minutes; finishing a workout always (at most every 2 minutes).
+
+### Strength: one session, sets on Garmin
+
+He logs sets in the trkr app, not on the watch.
+
+- **Merge.** A watch "Strength" recording that overlaps a completed strength session logged in trkr (20 min slack either side) is merged into it on upsert (`src/lib/garmin-merge.ts`). The trkr row keeps its id, title, notes, RPE, template and sets, and takes the watch's source, external id, start, duration, heart rate and calories. The Garmin row is deleted. Both originals are kept in `raw._merge`, which later syncs preserve, so a merge can be undone by hand. `garmin_merge_duplicates` runs the same merge over a window.
+- **Push.** After pulling, the sync writes trkr's sets to Garmin (`push_strength` in `trkr_garmin.py`) for completed sessions from the last 14 days:
+  - merged with a watch recording: `PUT /activity-service/activity/{id}/exerciseSets` replaces that activity's sets, and its name becomes the trkr title
+  - no watch recording, 3 h after the session ended (so a recording that is still uploading gets merged instead): a private manual `strength_training` activity is created on Garmin, linked to the trkr session (`garmin_mark_pushed` with `link`), then given the sets. Sessions before 2026-11-07 are not recreated.
+- Sets go up as ACTIVE sets with REST gaps, timed from when each set was logged (spread evenly when they were all logged at once). Weight is in grams. Exercise names map to Garmin's FIT categories by keyword (`CATEGORY_RULES`); sub-category names are only sent when known to be accepted, and a 400 retries without them.
+- A session is pushed again only when its sets change (hash kept in `integrations.config.pushed`).
+- A manual activity has no heart rate, so it does not add to Garmin's own training load or Training Readiness. Recording "Strength" on the watch (one button, no sets) fixes that; trkr then merges it and adds the sets.
+
+### Climbing without the watch
+
+Log the session in the app or tell the assistant (`log_climbing_session` with minutes and RPE). trkr's load counts it; a climb or gym session logged without minutes counts as 60 minutes. Garmin's own load and Training Readiness will not see it.
 
 Daily metrics are stamped at 12:00 local time (`TRKR_TZ`, default Europe/London) so they fall on the right day. Today's steps are updated on each run until the day ends.
 
