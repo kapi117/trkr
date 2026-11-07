@@ -114,6 +114,61 @@ export function foodItem(f: FoodRow, grams: number) {
   };
 }
 
+/** A meal item; with a food key its macros and Daily Dozen servings are filled in. */
+export const mealItemInput = z.object({
+  name: z.string(),
+  quantity: z.number().optional(),
+  unit: z.string().optional().describe("e.g. g, ml, cup, tbsp, slice, piece"),
+  food: z
+    .string()
+    .optional()
+    .describe("Food key from search_foods. With unit 'g' (or no unit) quantity is grams, otherwise portions; missing macros and servings are filled from the food."),
+  foodId: z.string().optional().describe("Set by trkr when the item came from a saved food"),
+  calories: z.number().optional(),
+  proteinG: z.number().optional(),
+  carbsG: z.number().optional(),
+  fatG: z.number().optional(),
+  fiberG: z.number().optional(),
+  dozen: z.record(z.string(), z.number()).optional(),
+});
+
+type ItemIn = z.infer<typeof mealItemInput>;
+
+/**
+ * Fill items that reference a food from its per-100 g values, then derive any meal totals
+ * and Daily Dozen servings the caller left out from the items.
+ */
+export async function resolveItems<T extends { items?: ItemIn[]; calories?: number; proteinG?: number; carbsG?: number; fatG?: number; fiberG?: number; dozen?: Record<string, number | undefined> }>(i: T) {
+  if (!i.items?.length) return i;
+  const used: string[] = [];
+  const items = [];
+  for (const it of i.items) {
+    if (!it.food) {
+      items.push(it);
+      continue;
+    }
+    const f = await ensureFood(it.food);
+    used.push(f.id);
+    const grams = !it.unit || it.unit === "g" ? (it.quantity ?? f.servingG ?? 100) : (it.quantity ?? 1) * (f.servingG ?? 100);
+    const filled = foodItem(f, grams);
+    const { food: _food, ...rest } = it;
+    void _food;
+    items.push({ ...filled, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)), quantity: filled.quantity, unit: "g" });
+  }
+  await countFoodUse(used);
+  const sums = sumMacros(items);
+  return {
+    ...i,
+    items,
+    calories: i.calories ?? sums.calories ?? undefined,
+    proteinG: i.proteinG ?? sums.proteinG ?? undefined,
+    carbsG: i.carbsG ?? sums.carbsG ?? undefined,
+    fatG: i.fatG ?? sums.fatG ?? undefined,
+    fiberG: i.fiberG ?? sums.fiberG ?? undefined,
+    dozen: i.dozen ?? sumDozen(items.map((x) => (x as { dozen?: Record<string, number> }).dozen ?? {})),
+  };
+}
+
 export const searchFoods = defineTool({
   name: "search_foods",
   description:
@@ -336,23 +391,12 @@ const entryInput = z.object({
   note: z.string().optional(),
 });
 
-const itemInput = z.object({
-  name: z.string(),
-  quantity: z.number().optional(),
-  unit: z.string().optional(),
-  food: z.string().optional().describe("Food key from search_foods"),
-  calories: z.number().optional(),
-  proteinG: z.number().optional(),
-  carbsG: z.number().optional(),
-  fatG: z.number().optional(),
-  fiberG: z.number().optional(),
-});
 
 const usualFields = {
   label: z.string().min(1).describe("Short button text, e.g. 'Porridge' or 'Morning routine'"),
   mealName: z.string().optional().describe("breakfast, lunch, dinner, snack..."),
   description: z.string().optional().describe("What the logged meal says. Omit for a routine without food."),
-  items: z.array(itemInput).optional(),
+  items: z.array(mealItemInput).optional().describe("Foods in it, ideally with food keys from search_foods and grams, so it can be adjusted when logged"),
   calories: z.number().int().nonnegative().optional(),
   proteinG: z.number().nonnegative().optional(),
   carbsG: z.number().nonnegative().optional(),
@@ -401,7 +445,9 @@ export const saveUsual = defineTool({
         dozen: m.dozen,
       };
     }
-    const values = { ...base, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) };
+    // Items with food keys get their macros filled in; totals follow the items unless sent
+    const given = f.items?.length ? await resolveItems(f) : f;
+    const values = { ...base, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) };
     if (!id) {
       if (!values.label) throw new ToolError("label is required", 422);
       if (!values.description && !(values.entries as unknown[] | undefined)?.length) {
@@ -441,8 +487,15 @@ export const deleteUsual = defineTool({
 export const logUsual = defineTool({
   name: "log_usual",
   description:
-    "Log a usual with one call: inserts its meal (macros and Daily Dozen servings included) and logs its tracker entries. Pass id or label. eatenAt defaults to now.",
-  input: z.object({ id: uuid.optional(), label: z.string().optional(), eatenAt: isoDateTime.optional(), source: sourceInput }),
+    "Log a usual with one call: inserts its meal (macros and Daily Dozen servings included) and logs its tracker entries. Pass id or label. eatenAt defaults to now. For a variation (oat milk instead of soy, no chia, raspberries instead of berries, more oats) pass items: the usual's items from list_usuals with the changes, swapped foods as search_foods keys with grams. Totals and servings are recomputed from them.",
+  input: z.object({
+    id: uuid.optional(),
+    label: z.string().optional(),
+    eatenAt: isoDateTime.optional(),
+    items: z.array(mealItemInput).optional().describe("Replaces the usual's items for this one log"),
+    description: z.string().optional().describe("Overrides the logged description; built from the items when they change"),
+    source: sourceInput,
+  }),
   async run(i, ctx: ToolContext) {
     if (!i.id && !i.label) throw new ToolError("Pass id or label", 422);
     const u = await db.query.mealPresets.findFirst({
@@ -452,25 +505,32 @@ export const logUsual = defineTool({
     const source = i.source ?? (ctx.channel === "app" ? "manual" : "agent");
     const at = parseWhen(i.eatenAt);
     let meal: typeof schema.meals.$inferSelect | null = null;
-    if (u.description) {
+    if (u.description || i.items?.length) {
+      // A variation: recompute everything from the adjusted items
+      const v = i.items?.length
+        ? ((await resolveItems({ items: i.items })) as { items: ItemIn[]; calories?: number; proteinG?: number; carbsG?: number; fatG?: number; fiberG?: number; dozen?: Record<string, number> })
+        : null;
+      const names = v ? v.items.map((x) => `${x.quantity && x.unit === "g" ? `${x.quantity} g ` : ""}${x.name.replace(/\s*\(.*\)$/, "").toLowerCase()}`) : [];
       [meal] = await db
         .insert(schema.meals)
         .values({
           eatenAt: at,
           name: u.mealName,
-          description: u.description,
-          items: u.items,
-          calories: u.calories,
-          proteinG: u.proteinG,
-          carbsG: u.carbsG,
-          fatG: u.fatG,
-          fiberG: u.fiberG,
-          dozen: u.dozen,
+          description: i.description ?? (v ? `${u.label}: ${names.join(", ")}` : u.description!),
+          items: v ? v.items : u.items,
+          calories: v ? v.calories : u.calories,
+          proteinG: v ? v.proteinG : u.proteinG,
+          carbsG: v ? v.carbsG : u.carbsG,
+          fatG: v ? v.fatG : u.fatG,
+          fiberG: v ? v.fiberG : u.fiberG,
+          dozen: v ? v.dozen : u.dozen,
           source,
         })
         .returning();
-      const foodIds = ((u.items ?? []) as { foodId?: string }[]).map((x) => x.foodId).filter((x): x is string => !!x);
-      await countFoodUse(foodIds);
+      if (!v) {
+        const foodIds = ((u.items ?? []) as { foodId?: string }[]).map((x) => x.foodId).filter((x): x is string => !!x);
+        await countFoodUse(foodIds);
+      }
     }
     const entries = [];
     for (const e of (u.entries ?? []) as z.infer<typeof entryInput>[]) {

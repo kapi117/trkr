@@ -236,7 +236,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
 
           <TrackersCard trackers={data.trackers} tz={tz} onChanged={() => void refresh()} />
 
-          <UsualsRow hideWhenEmpty onLogged={() => void refresh()} />
+          <UsualsRow hideWhenEmpty tz={tz} onLogged={() => void refresh()} />
 
           <DozenCompact date={today} dozen={dozen} setDozen={setDozen} />
         </div>

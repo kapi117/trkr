@@ -1,10 +1,12 @@
 "use client";
 
-import { Check, Plus, Settings2, Trash2, Undo2 } from "lucide-react";
+import { Check, Plus, Settings2, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { FormSheet } from "@/components/log/fields";
+import type { Meal } from "@/components/today/types";
+import { MealForm } from "./meal-form";
 import { macroLine } from "./macros";
 
 export type Usual = {
@@ -22,7 +24,7 @@ export type Usual = {
   useCount: number;
 };
 
-type Logged = { usual: string; meal: { id: string } | null; entries: { id: string }[] };
+type Logged = { usual: string; usualId: string; meal: Meal | null; entries: { id: string }[] };
 
 /**
  * One-tap usuals: the morning porridge, the supplements routine. A tap logs the meal and
@@ -33,8 +35,11 @@ export function UsualsRow({
   onLogged,
   hideWhenEmpty,
   className,
+  tz,
 }: {
   initial?: Usual[];
+  /** His timezone, for the adjust sheet's time field. */
+  tz: string;
   onLogged?: () => void;
   /** On Today an empty row is noise; Food shows how to make one instead. */
   hideWhenEmpty?: boolean;
@@ -45,6 +50,7 @@ export function UsualsRow({
   const [last, setLast] = useState<Logged | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manage, setManage] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -72,7 +78,8 @@ export function UsualsRow({
     setBusyId(u.id);
     setError(null);
     try {
-      setLast(await callTool<Logged>("log_usual", { id: u.id }));
+      const r = await callTool<Omit<Logged, "usualId">>("log_usual", { id: u.id });
+      setLast({ ...r, usualId: u.id });
       onLogged?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not log that.");
@@ -150,6 +157,12 @@ export function UsualsRow({
               <Undo2 className="size-4" aria-hidden />
               Undo
             </button>
+            {last.meal ? (
+              <button type="button" onClick={() => setAdjusting(true)} className="inline-flex min-h-10 items-center gap-1 font-bold underline underline-offset-4">
+                <SlidersHorizontal className="size-4" aria-hidden />
+                Adjust
+              </button>
+            ) : null}
           </p>
         ) : null}
         {error ? (
@@ -158,6 +171,23 @@ export function UsualsRow({
           </p>
         ) : null}
       </div>
+
+      <FormSheet open={adjusting} onClose={() => setAdjusting(false)} title={`Adjust ${last?.usual ?? ""}`}>
+        {last?.meal ? (
+          <MealForm
+            key={last.meal.id}
+            meal={last.meal}
+            tz={tz}
+            usual={{ id: last.usualId, label: last.usual }}
+            onDone={() => {
+              setAdjusting(false);
+              setLast(null);
+              onLogged?.();
+              void load();
+            }}
+          />
+        ) : null}
+      </FormSheet>
 
       <FormSheet open={manage} onClose={() => setManage(false)} title="Usuals">
         <ul className="flex flex-col divide-y divide-hairline border-y-2 border-line">
@@ -187,7 +217,7 @@ export function UsualsRow({
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm text-ink-muted">To change one, ask the assistant, for example &ldquo;make my porridge usual 50 g oats&rdquo;.</p>
+        <p className="mt-4 text-sm text-ink-muted">To change one, log it, tap Adjust and tick &ldquo;Make this my usual&rdquo;. Or ask the assistant, for example &ldquo;porridge with oat milk, no chia&rdquo;.</p>
       </FormSheet>
     </section>
   );

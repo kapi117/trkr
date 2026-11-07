@@ -72,6 +72,7 @@ export function MealForm({
   tz,
   date,
   today,
+  usual,
   onDone,
 }: {
   meal?: Meal;
@@ -79,6 +80,8 @@ export function MealForm({
   /** Day the meal belongs to when adding for a day other than today. */
   date?: string;
   today?: string;
+  /** Opened right after logging a usual: offers to keep the changes as its new default. */
+  usual?: { id: string; label: string };
   onDone: () => void;
 }) {
   const [description, setDescription] = useState(meal?.description ?? "");
@@ -113,6 +116,7 @@ export function MealForm({
   const [searching, setSearching] = useState(false);
   const [usualLabel, setUsualLabel] = useState<string | null>(null);
   const [usualSaved, setUsualSaved] = useState(false);
+  const [updateUsual, setUpdateUsual] = useState(false);
   const { busy, error, run, setError } = useAsync();
 
   /** Recompute totals and servings from the item list, leaving fields he typed alone. */
@@ -159,7 +163,12 @@ export function MealForm({
       items,
       dozen: dz,
     };
-    const ok = await run(() => (meal ? callTool("update_meal", { id: meal.id, ...payload }) : callTool("log_meal", payload)));
+    const ok = await run(async () => {
+      const saved = (await (meal ? callTool("update_meal", { id: meal.id, ...payload }) : callTool("log_meal", payload))) as { id?: string };
+      // Keep this version as the usual's default (description, foods, macros and servings)
+      if (usual && updateUsual) await callTool("save_usual", { id: usual.id, fromMealId: meal?.id ?? saved.id, label: usual.label });
+      return saved;
+    });
     if (ok) onDone();
   }
 
@@ -178,14 +187,32 @@ export function MealForm({
         {items.length ? (
           <ul className="flex flex-col divide-y divide-hairline rounded-md border-2 border-line bg-surface">
             {items.map((it, idx) => (
-              <li key={`${it.name}-${idx}`} className="flex items-center gap-2 py-2 pl-3">
+              <li key={`${it.name}-${idx}-${it.quantity ?? ""}`} className="flex items-center gap-2 py-2 pl-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold">
                     {it.name}
-                    {it.quantity ? <span className="font-medium text-ink-muted"> · {it.quantity} {it.unit ?? ""}</span> : null}
+                    {it.quantity && it.unit !== "g" ? <span className="font-medium text-ink-muted"> · {it.quantity} {it.unit ?? ""}</span> : null}
                   </span>
                   <span className="block truncate text-xs text-ink-muted">{macroLine(it)}</span>
                 </span>
+                {it.quantity && (it.unit ?? "g") === "g" ? (
+                  <label className="flex shrink-0 items-center gap-1 text-sm font-medium">
+                    <span className="sr-only">Grams of {it.name}</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step={5}
+                      defaultValue={it.quantity}
+                      onBlur={(e) => {
+                        const g = Number(e.target.value);
+                        if (g > 0 && g !== it.quantity) applyItems(items.map((x, i) => (i === idx ? scaleItem(x, g) : x)));
+                      }}
+                      className="h-10 w-16 rounded-md border-2 border-line bg-surface px-2 text-right tabular-nums"
+                    />
+                    g
+                  </label>
+                ) : null}
                 <Button variant="ghost" size="icon" aria-label={`Remove ${it.name}`} onClick={() => applyItems(items.filter((_, i) => i !== idx))}>
                   <X className="size-5" aria-hidden />
                 </Button>
@@ -238,6 +265,12 @@ export function MealForm({
           setDozen((d) => ({ ...d, [k]: v }));
         }}
       />
+      {usual ? (
+        <label className="flex min-h-12 items-center gap-3 font-medium">
+          <input type="checkbox" checked={updateUsual} onChange={(e) => setUpdateUsual(e.target.checked)} className="size-5 accent-[var(--color-nutrition)]" />
+          Make this my usual {usual.label} from now on
+        </label>
+      ) : null}
       <FormError message={error} />
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <Button type="submit" size="lg" loading={busy}>
@@ -253,7 +286,7 @@ export function MealForm({
         ) : null}
       </div>
 
-      {meal ? (
+      {meal && !usual ? (
         <div className="flex flex-col gap-3 border-t-2 border-hairline pt-4">
           {usualSaved ? (
             <p className="font-bold">Saved. It is now one tap away on Today and Food.</p>
@@ -283,6 +316,22 @@ export function MealForm({
       ) : null}
     </form>
   );
+}
+
+/** The same food at a new weight: macros and Daily Dozen servings scale with it. */
+function scaleItem<T extends MealItem>(it: T, grams: number): T {
+  const k = grams / (it.quantity || grams);
+  const sc = (v: number | undefined) => (v == null ? undefined : r1(v * k));
+  return {
+    ...it,
+    quantity: r1(grams),
+    calories: it.calories == null ? undefined : Math.round(it.calories * k),
+    proteinG: sc(it.proteinG),
+    carbsG: sc(it.carbsG),
+    fatG: sc(it.fatG),
+    fiberG: sc(it.fiberG),
+    dozen: it.dozen ? Object.fromEntries(Object.entries(it.dozen).map(([d, v]) => [d, Math.round(v * k * 100) / 100])) : it.dozen,
+  };
 }
 
 /** "Rolled oats, blueberries, soy milk" from the picked foods. */

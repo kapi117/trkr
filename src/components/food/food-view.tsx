@@ -136,7 +136,7 @@ export function FoodView({
 
       <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
         <MacroCard day={dozen} targets={targets} className="mt-6" />
-        {date === today ? <UsualsRow initial={initialUsuals} onLogged={() => void loadDay(date)} className="mt-6" /> : null}
+        {date === today ? <UsualsRow initial={initialUsuals} tz={tz} onLogged={() => void loadDay(date)} className="mt-6" /> : null}
 
         <section className="mt-6" aria-labelledby="dozen-h">
           <Card className="grid grid-cols-2 gap-4">

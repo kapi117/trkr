@@ -5,8 +5,7 @@ import { defineTool, isoDate, isoDateTime, sourceInput, uuid, ToolError } from "
 import { addDays, localDate, parseWhen, startOfLocalDay } from "@/lib/time";
 import { DOZEN, DOZEN_KEYS } from "@/lib/dozen";
 import { dozenForDay } from "@/lib/goals";
-import { sumDozen, sumMacros } from "@/lib/foods";
-import { countFoodUse, ensureFood, foodItem } from "./foods";
+import { mealItemInput as itemInput, resolveItems } from "./foods";
 
 const dozenKey = z.enum(DOZEN_KEYS);
 
@@ -15,60 +14,6 @@ const dozenInput = z
   .describe(
     `Daily Dozen servings this meal contributes, by category. Keys: ${DOZEN.map((d) => `${d.key} (1 serving = ${d.serving})`).join("; ")}. Omit categories that are zero. Do not include 'exercise' (it is counted automatically from activities).`,
   );
-
-const itemInput = z.object({
-  name: z.string(),
-  quantity: z.number().optional(),
-  unit: z.string().optional().describe("e.g. g, ml, cup, tbsp, slice, piece"),
-  food: z
-    .string()
-    .optional()
-    .describe("Food key from search_foods. With unit 'g' (or no unit) quantity is grams, otherwise portions; missing macros and servings are filled from the food."),
-  foodId: z.string().optional().describe("Set by trkr when the item came from a saved food"),
-  calories: z.number().optional(),
-  proteinG: z.number().optional(),
-  carbsG: z.number().optional(),
-  fatG: z.number().optional(),
-  fiberG: z.number().optional(),
-  dozen: z.record(z.string(), z.number()).optional(),
-});
-
-type ItemIn = z.infer<typeof itemInput>;
-
-/**
- * Fill items that reference a food from its per-100 g values, then derive any meal totals
- * and Daily Dozen servings the caller left out from the items.
- */
-async function resolveItems<T extends { items?: ItemIn[]; calories?: number; proteinG?: number; carbsG?: number; fatG?: number; fiberG?: number; dozen?: Record<string, number | undefined> }>(i: T) {
-  if (!i.items?.length) return i;
-  const used: string[] = [];
-  const items = [];
-  for (const it of i.items) {
-    if (!it.food) {
-      items.push(it);
-      continue;
-    }
-    const f = await ensureFood(it.food);
-    used.push(f.id);
-    const grams = !it.unit || it.unit === "g" ? (it.quantity ?? f.servingG ?? 100) : (it.quantity ?? 1) * (f.servingG ?? 100);
-    const filled = foodItem(f, grams);
-    const { food: _food, ...rest } = it;
-    void _food;
-    items.push({ ...filled, ...Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)), quantity: filled.quantity, unit: "g" });
-  }
-  await countFoodUse(used);
-  const sums = sumMacros(items);
-  return {
-    ...i,
-    items,
-    calories: i.calories ?? sums.calories ?? undefined,
-    proteinG: i.proteinG ?? sums.proteinG ?? undefined,
-    carbsG: i.carbsG ?? sums.carbsG ?? undefined,
-    fatG: i.fatG ?? sums.fatG ?? undefined,
-    fiberG: i.fiberG ?? sums.fiberG ?? undefined,
-    dozen: i.dozen ?? sumDozen(items.map((x) => (x as { dozen?: Record<string, number> }).dozen ?? {})),
-  };
-}
 
 const mealFields = {
   description: z.string().min(1).describe("What was eaten, in plain words, e.g. 'oats with berries, flaxseed and soy milk'"),
