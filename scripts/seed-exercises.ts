@@ -29,6 +29,7 @@ type Curated = {
   cues: string[];
   setup?: string[];
   feel?: string;
+  aliases?: string[];
   tags: string[];
   override?: Partial<Pick<Raw, "category" | "mechanic" | "force" | "equipment" | "level">>;
 };
@@ -47,6 +48,13 @@ const guidance: { curated: Record<string, Curated>; custom: Custom[] } = JSON.pa
 
 // Dataset text sometimes carries typographic dashes; keep stored text plain.
 const clean = (s: string) => s.replace(new RegExp(`\\s*[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]\\s*`, "g"), ", ");
+
+// Same normalisation as search (src/lib/strength/exercises.ts norm), so aliases compare as words
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 
 export const slugify = (id: string) =>
   id
@@ -77,6 +85,7 @@ for (const r of dataset) {
     cues: g?.cues ?? [],
     setup: g?.setup ?? [],
     feel: g?.feel ?? null,
+    aliases: (g?.aliases ?? []).map(norm),
     tags: g?.tags ?? [],
     images: r.images.map((p) => IMAGE_BASE + p),
     isCustom: false,
@@ -94,6 +103,7 @@ for (const c of guidance.custom) {
     instructions: c.instructions ?? [],
     cues: c.cues ?? [],
     setup: c.setup ?? [],
+    aliases: (c.aliases ?? []).map(norm),
     tags: c.tags ?? [],
     images: [],
     isCustom: true,
@@ -124,6 +134,7 @@ async function main() {
           cues: excluded("cues"),
           setup: excluded("setup"),
           feel: excluded("feel"),
+          aliases: excluded("aliases"),
           tags: excluded("tags"),
           images: excluded("images"),
           isCustom: excluded("is_custom"),

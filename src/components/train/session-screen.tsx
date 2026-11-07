@@ -251,6 +251,20 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
     onSets(set.exerciseId, (s) => s.filter((x) => x.id !== set.id));
   }
 
+  async function removeExercise(item: WorkoutItem) {
+    await callTool("remove_session_exercise", {
+      activityId: activity.id,
+      exerciseId: item.exerciseId,
+      deleteSets: item.sets.length > 0,
+      exerciseOrder: itemsRef.current.map((i) => i.exerciseId),
+    });
+    const list = itemsRef.current;
+    const at = list.findIndex((i) => i.exerciseId === item.exerciseId);
+    const next = list.filter((i) => i.exerciseId !== item.exerciseId);
+    setItems(next);
+    if (openId === item.exerciseId) setOpenId((next.slice(at).find((i) => !isDone(i)) ?? next.find((i) => !isDone(i)))?.exerciseId ?? null);
+  }
+
   async function addExercise(ex: ExerciseCompact) {
     setAddOpen(false);
     setAddError(null);
@@ -374,6 +388,7 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
                 onLogged={onLogged}
                 onInfo={() => setInfo(item)}
                 onSwap={() => setSwapFor(item)}
+                onRemove={removeExercise}
                 onEditSet={(it, set) => setEditing({ item: it, set })}
               />
             </div>

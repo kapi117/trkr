@@ -1,6 +1,8 @@
 "use client";
 
-import { Chip, Skeleton, Stat } from "@/components/ui";
+import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Button, Chip, Skeleton, Stat } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { E1rmChart } from "./e1rm-chart";
 import { ExerciseMedia } from "./exercise-media";
@@ -135,7 +137,95 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
           </ol>
         </details>
       ) : null}
+
+      <ManageExercise full={full} hasHistory={history.totalSessions > 0} onChanged={reload} />
     </div>
+  );
+}
+
+/** Hide from suggestions (history kept), or delete a custom exercise nobody has used. */
+function ManageExercise({ full, hasHistory, onChanged }: { full: ExerciseFull; hasHistory: boolean; onChanged: () => void }) {
+  const [busy, setBusy] = useState<"hide" | "delete" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const canDelete = full.isCustom && !hasHistory;
+
+  async function toggleHidden() {
+    setBusy("hide");
+    setMessage(null);
+    try {
+      await callTool("hide_exercise", { exercise: full.id, hidden: !full.hidden });
+      onChanged();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not save that. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setBusy("delete");
+    setMessage(null);
+    try {
+      await callTool("delete_exercise", { exercise: full.id });
+      setDeleted(true);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not delete it. Try again.");
+      setConfirmDelete(false);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (deleted) {
+    return (
+      <p role="status" className="border-t-2 border-hairline pt-4 font-bold">
+        {full.name} is deleted.
+      </p>
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-3 border-t-2 border-hairline pt-4" aria-label="Manage exercise">
+      {full.hidden ? (
+        <p className="flex flex-wrap items-center gap-2">
+          <Chip>Hidden</Chip>
+          <span className="text-sm text-ink-muted">Not suggested or shown in search. Your history with it is kept.</span>
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" size="sm" onClick={toggleHidden} loading={busy === "hide"}>
+          {full.hidden ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
+          {full.hidden ? "Show in suggestions" : "Hide from suggestions"}
+        </Button>
+        {canDelete ? (
+          <Button variant={confirmDelete ? "danger" : "ghost"} size="sm" onClick={remove} loading={busy === "delete"}>
+            <Trash2 className="size-4" aria-hidden />
+            {confirmDelete ? "Delete for good" : "Delete exercise"}
+          </Button>
+        ) : null}
+      </div>
+      {confirmDelete ? (
+        <p className="text-sm text-ink-muted">
+          You made this one and never logged it, so nothing else is lost.{" "}
+          <button type="button" className="font-bold underline underline-offset-4" onClick={() => setConfirmDelete(false)}>
+            Keep it
+          </button>
+        </p>
+      ) : !full.hidden ? (
+        <p className="text-sm text-ink-muted">Hiding keeps past sets and templates; it only stops trkr suggesting it.</p>
+      ) : null}
+      {message ? (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {message}
+        </p>
+      ) : null}
+    </section>
   );
 }
 

@@ -68,6 +68,16 @@ const MANUAL: Record<string, string> = {
   "dips-triceps-version": "Dips",
   "incline-dumbbell-press": "Incline Bench Press - Dumbbell",
   "barbell-incline-bench-press-medium-grip": "Incline Bench Press - Barbell",
+  // Custom exercises from guidance.json
+  "chest-supported-machine-row": "Seated Row (Machine)",
+  "cable-lateral-raise": "Cable Lateral Raises (Single Arm)",
+  "bulgarian-split-squat": "Bulgarian Squat with Dumbbells",
+  "assisted-pull-up-machine": "Pull Ups on Machine",
+  "assisted-dip-machine": "Triceps Dips (Assisted)",
+  "single-leg-romanian-deadlift": "Single Leg RDL",
+  "machine-pullover": "Pullover Machine",
+  "glute-kickback-machine": "Glute Kickback (Machine)",
+  "cable-y-raise": "Cross-Body Cable Y-Raise",
 };
 
 const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");

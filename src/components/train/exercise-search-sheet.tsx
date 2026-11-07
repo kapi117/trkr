@@ -19,15 +19,22 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ExerciseCompact[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Hidden exercises stay out of search until asked for, so they can be found and shown again
+  const [showHidden, setShowHidden] = useState(false);
   const seq = useRef(0);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const mine = ++seq.current;
+    const q = query.trim() || undefined;
     const t = setTimeout(
       () => {
-        callTool<ExerciseCompact[]>("search_exercises", { query: query.trim() || undefined, limit: 30 })
+        callTool<ExerciseCompact[]>("search_exercises", {
+          query: q,
+          limit: 30,
+          ...(showHidden ? (q ? { includeHidden: true } : { hiddenOnly: true }) : {}),
+        })
           .then((r) => {
             if (mine !== seq.current) return;
             setRows(r);
@@ -41,7 +48,7 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
       query ? 220 : 0,
     );
     return () => clearTimeout(t);
-  }, [query, open]);
+  }, [query, open, showHidden]);
 
   useEffect(() => {
     if (open) {
@@ -78,10 +85,12 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
             ))}
           </div>
         ) : rows.length === 0 ? (
-          <p className="py-6 text-ink-muted">Nothing matches. Try a muscle, like lats, or a piece of gear.</p>
+          <p className="py-6 text-ink-muted">
+            {showHidden && !query ? "No hidden exercises." : "Nothing matches. Try a muscle, like lats, or a piece of gear."}
+          </p>
         ) : (
           <ul className="flex flex-col">
-            {!query ? <li className="label-caps pb-2 text-ink-muted">Staples</li> : null}
+            {!query ? <li className="label-caps pb-2 text-ink-muted">{showHidden ? "Hidden" : "Staples"}</li> : null}
             {rows.map((r) => (
               <li key={r.id} className="border-t border-hairline first:border-t-0">
                 <button
@@ -93,7 +102,7 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{r.name}</span>
                     <span className="block truncate text-sm text-ink-muted">
-                      {[r.equipment, r.primaryMuscles[0]].filter(Boolean).join(", ")}
+                      {[r.hidden ? "Hidden" : null, r.equipment, r.primaryMuscles[0]].filter(Boolean).join(", ")}
                     </span>
                   </span>
                 </button>
@@ -101,6 +110,15 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
             ))}
           </ul>
         )}
+
+        <button
+          type="button"
+          onClick={() => setShowHidden((v) => !v)}
+          aria-pressed={showHidden}
+          className="min-h-12 self-start text-sm font-bold underline underline-offset-4"
+        >
+          {showHidden ? "Back to all exercises" : "Show hidden exercises"}
+        </button>
       </div>
     </Sheet>
   );
