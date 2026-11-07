@@ -95,6 +95,10 @@ export const exercises = pgTable("exercises", {
   // where you should feel it and the usual sign it is going wrong
   setup: text("setup").array().notNull().default([]),
   feel: text("feel"),
+  // Other names people use ("pec deck", "rdl"), lowercase words only, matched by search
+  aliases: text("aliases").array().notNull().default([]),
+  // Hidden exercises stay in history and templates but are never suggested or searched
+  hidden: boolean("hidden").notNull().default(false),
   // Tags such as longevity, grip, climbing, posture, hinge, squat
   tags: text("tags").array().notNull().default([]),
   images: text("images").array().notNull().default([]),

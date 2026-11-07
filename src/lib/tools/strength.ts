@@ -1,16 +1,18 @@
 import { z } from "zod";
-import { and, asc, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, isoDate, isoDateTime, sourceInput, uuid, ToolError, type ToolContext } from "./registry";
 import { addDays, localDate, parseWhen, startOfLocalDay, startOfWeek } from "@/lib/time";
 import {
   compactExercise,
   createExercise as createLibraryExercise,
+  exerciseUsage,
   exercisesByIds,
   exercisesBySlugs,
   findExercise,
   findExerciseByName,
-  norm,
+  searchLibrary,
+  setHidden,
   thumbOf,
   type Exercise,
 } from "@/lib/strength/exercises";
@@ -50,10 +52,10 @@ async function requireExercise(ref: string, minScore = 70) {
 export const searchExercises = defineTool({
   name: "search_exercises",
   description:
-    "Search the exercise library (about 880 exercises, curated ones have a 'purpose' explaining why they matter). Text query matches name, muscles, equipment and tags; filters narrow further. Tags include longevity, climbing, grip, posture, hinge, squat, lunge, push, pull, carry, core, calves, mobility, shoulder-health, running. Returns compact rows; use get_exercise for full instructions. With no input it lists the curated staples.",
+    "Search the exercise library (about 900 exercises, curated ones have a 'purpose' explaining why they matter). Text query matches name, common names and gym shorthand ('pec deck', 'rdl', 'lat pulldown', 'db row'), muscles, equipment and tags, and tolerates typos; filters narrow further. Tags include longevity, climbing, grip, posture, hinge, squat, lunge, push, pull, carry, core, calves, mobility, shoulder-health, running. Hidden exercises (hide_exercise) are left out unless includeHidden or hiddenOnly. Returns compact rows; use get_exercise for full instructions. With no input it lists the curated staples.",
   readOnly: true,
   input: z.object({
-    query: z.string().optional().describe("Free text, e.g. 'pull up', 'hamstring', 'grip'"),
+    query: z.string().optional().describe("Free text, e.g. 'pull up', 'hamstring', 'grip', 'pec deck'"),
     muscle: z
       .string()
       .optional()
@@ -61,39 +63,41 @@ export const searchExercises = defineTool({
     equipment: z.string().optional().describe("e.g. barbell, dumbbell, kettlebells, cable, machine, bands, body only, pull-up bar"),
     tag: z.string().optional().describe("e.g. longevity, climbing, grip, posture, hinge, squat, push, pull, carry, core"),
     curatedOnly: z.boolean().optional().describe("Only exercises with trkr guidance (purpose and cues)"),
+    includeHidden: z.boolean().optional().describe("Also return exercises he hid"),
+    hiddenOnly: z.boolean().optional().describe("Only the exercises he hid, e.g. to show them again"),
     limit: z.number().int().min(1).max(100).default(20),
   }),
   async run(i) {
-    const e = schema.exercises;
-    const where: SQL[] = [];
-    for (const tok of norm(i.query ?? "").split(" ").filter(Boolean)) {
-      const p = `%${tok}%`;
-      where.push(
-        or(
-          ilike(e.name, p),
-          ilike(e.slug, p),
-          sql`array_to_string(${e.primaryMuscles} || ${e.secondaryMuscles}, ' ') ilike ${p}`,
-          sql`array_to_string(${e.tags}, ' ') ilike ${p}`,
-          ilike(e.equipment, p),
-        )!,
-      );
-    }
-    if (i.muscle) {
-      const p = `%${i.muscle}%`;
-      where.push(sql`array_to_string(${e.primaryMuscles} || ${e.secondaryMuscles}, ' ') ilike ${p}`);
-    }
-    if (i.equipment) where.push(ilike(e.equipment, `%${i.equipment}%`));
-    if (i.tag) where.push(sql`${i.tag.toLowerCase()} = any(${e.tags})`);
-    if (i.curatedOnly) where.push(sql`${e.purpose} is not null`);
+    return (await searchLibrary(i)).map(compactExercise);
+  },
+});
 
-    // Curated first, then shorter names (closer to the query), then alphabetical
-    const rows = await db
-      .select()
-      .from(e)
-      .where(and(...where))
-      .orderBy(sql`(${e.purpose} is null)`, sql`length(${e.name})`, asc(e.name))
-      .limit(i.limit);
-    return rows.map(compactExercise);
+export const hideExercise = defineTool({
+  name: "hide_exercise",
+  description:
+    "Hide a library exercise he never wants suggested (hidden: true), or show it again (hidden: false). Hidden exercises drop out of search, alternatives and generate_workout, but logged sets, history and templates that use them are kept. Prefer this over delete_exercise.",
+  input: z.object({ exercise: exerciseRef, hidden: z.boolean().default(true) }),
+  async run({ exercise, hidden }) {
+    const ex = await requireExercise(exercise);
+    const row = await setHidden(ex.id, hidden);
+    return compactExercise(row);
+  },
+});
+
+export const deleteExercise = defineTool({
+  name: "delete_exercise",
+  description:
+    "Permanently delete a custom exercise he created, only when it has no logged sets and no template uses it. Library (dataset) exercises and exercises with history cannot be deleted: use hide_exercise instead, which never loses history.",
+  input: z.object({ exercise: exerciseRef }),
+  async run({ exercise }) {
+    const ex = await requireExercise(exercise);
+    if (!ex.isCustom) throw new ToolError(`${ex.name} is part of the library, so it can only be hidden (hide_exercise).`, 409);
+    const use = await exerciseUsage(ex.id);
+    if (use.sets > 0) throw new ToolError(`${ex.name} has ${use.sets} logged sets, so it can only be hidden. History is never deleted.`, 409);
+    if (use.templates.length)
+      throw new ToolError(`${ex.name} is in ${use.templates.map((t) => t.name).join(", ")}. Remove it there first, or hide it.`, 409);
+    await db.delete(schema.exercises).where(eq(schema.exercises.id, ex.id));
+    return { deleted: true, id: ex.id, name: ex.name };
   },
 });
 
@@ -620,7 +624,7 @@ export const exerciseAlternatives = defineTool({
           sql`${e.secondaryMuscles} && ${muscleArray(target.primaryMuscles)}`,
         )
       : undefined;
-    const library = await db.select().from(e).where(overlap);
+    const library = await db.select().from(e).where(and(eq(e.hidden, false), overlap));
     const ranked = rankAlternatives(target, library, limit);
     return {
       exercise: {
@@ -641,6 +645,62 @@ export const exerciseAlternatives = defineTool({
   },
 });
 
+/**
+ * A live session's exercise list: its own list (after a swap or removal) or the template's,
+ * plus ad hoc exercises added in the app and anything with logged sets, in screen order.
+ */
+async function sessionList(a: Awaited<ReturnType<typeof requireActivity>>, exerciseOrder?: string[]) {
+  const tpl = a.templateId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, a.templateId) }) : null;
+  let list: TemplateItem[] = [...((a.sessionItems as TemplateItem[] | null) ?? ((tpl?.items ?? []) as TemplateItem[]))];
+
+  const logged = await db
+    .select({ id: schema.sets.id, exerciseId: schema.sets.exerciseId, isWarmup: schema.sets.isWarmup })
+    .from(schema.sets)
+    .where(eq(schema.sets.activityId, a.id));
+  const wanted = [...new Set([...(exerciseOrder ?? []), ...logged.map((l) => l.exerciseId)])];
+  for (const id of wanted) {
+    if (!list.some((t) => t.exerciseId === id)) list.push({ exerciseId: id, sets: 3, reps: 8 });
+  }
+  if (exerciseOrder?.length) {
+    const pos = (id: string) => {
+      const at = exerciseOrder.indexOf(id);
+      return at === -1 ? Number.MAX_SAFE_INTEGER : at;
+    };
+    list = list.map((t, n) => ({ t, n })).sort((x, y) => pos(x.t.exerciseId) - pos(y.t.exerciseId) || x.n - y.n).map((x) => x.t);
+  }
+  return { list, logged };
+}
+
+export const removeSessionExercise = defineTool({
+  name: "remove_session_exercise",
+  description:
+    "Drop one exercise from a live strength session (for example the machine is taken or he wants to skip it). Stored on the session only, not the template. If it already has logged sets the call refuses unless deleteSets is true, which also deletes those sets. Pass exerciseOrder (current exercise ids in display order) so ad hoc exercises added in the app are kept. Returns the refreshed 'items' like start_workout.",
+  input: z.object({
+    activityId: uuid,
+    exerciseId: exerciseRef,
+    deleteSets: z.boolean().optional().describe("Also delete its logged sets. Only when he asks for it."),
+    exerciseOrder: z.array(uuid).optional().describe("Current exercise ids in display order"),
+  }),
+  async run(i) {
+    const a = await requireActivity(i.activityId);
+    if (a.status !== "in_progress") throw new ToolError("Only a workout in progress can drop exercises", 422);
+    const ex = await requireExercise(i.exerciseId);
+    const { list, logged } = await sessionList(a, i.exerciseOrder?.filter((id) => id !== ex.id));
+    const mine = logged.filter((l) => l.exerciseId === ex.id);
+    if (mine.length && !i.deleteSets) {
+      throw new ToolError(`${ex.name} has ${mine.length} logged ${mine.length === 1 ? "set" : "sets"}. Pass deleteSets to remove them too.`, 409);
+    }
+    if (mine.length) await db.delete(schema.sets).where(and(eq(schema.sets.activityId, a.id), eq(schema.sets.exerciseId, ex.id)));
+    const next = list.filter((t) => t.exerciseId !== ex.id);
+    const [row] = await db
+      .update(schema.activities)
+      .set({ sessionItems: next, updatedAt: new Date() })
+      .where(eq(schema.activities.id, a.id))
+      .returning();
+    return { activity: { ...row, raw: undefined }, removed: { id: ex.id, name: ex.name, setsDeleted: mine.length }, items: await buildSessionItems(a.id, next) };
+  },
+});
+
 export const swapSessionExercise = defineTool({
   name: "swap_session_exercise",
   description:
@@ -658,25 +718,7 @@ export const swapSessionExercise = defineTool({
     const to = await requireExercise(i.toExerciseId);
     if (from.id === to.id) throw new ToolError("Pick a different exercise", 422);
 
-    const tpl = a.templateId ? await db.query.workoutTemplates.findFirst({ where: eq(schema.workoutTemplates.id, a.templateId) }) : null;
-    let list: TemplateItem[] = [...((a.sessionItems as TemplateItem[] | null) ?? ((tpl?.items ?? []) as TemplateItem[]))];
-
-    // Keep ad hoc exercises, and the order on screen
-    const logged = await db
-      .select({ exerciseId: schema.sets.exerciseId, isWarmup: schema.sets.isWarmup })
-      .from(schema.sets)
-      .where(eq(schema.sets.activityId, a.id));
-    const wanted = [...new Set([...(i.exerciseOrder ?? []), ...logged.map((l) => l.exerciseId)])];
-    for (const id of wanted) {
-      if (!list.some((t) => t.exerciseId === id)) list.push({ exerciseId: id, sets: 3, reps: 8 });
-    }
-    if (i.exerciseOrder?.length) {
-      const pos = (id: string) => {
-        const at = i.exerciseOrder!.indexOf(id);
-        return at === -1 ? Number.MAX_SAFE_INTEGER : at;
-      };
-      list = list.map((t, n) => ({ t, n })).sort((x, y) => pos(x.t.exerciseId) - pos(y.t.exerciseId) || x.n - y.n).map((x) => x.t);
-    }
+    const { list, logged } = await sessionList(a, i.exerciseOrder);
 
     if (list.some((t) => t.exerciseId === to.id)) throw new ToolError(`${to.name} is already in this workout`, 409);
     let at = list.findIndex((t) => t.exerciseId === from.id);
@@ -925,7 +967,10 @@ export const generateWorkoutTool = defineTool({
     focus: z.enum(["full", "upper", "lower", "pull"]).default("full"),
   }),
   async run(i) {
-    const library = await db.select().from(schema.exercises).where(sql`${schema.exercises.purpose} is not null`);
+    const library = await db
+      .select()
+      .from(schema.exercises)
+      .where(and(sql`${schema.exercises.purpose} is not null`, eq(schema.exercises.hidden, false)));
     const generated = generateWorkout(library, i);
     return { ...generated, warmup: await generalWarmupFor(warmupFocusForGenerator(i.focus)) };
   },
@@ -970,6 +1015,8 @@ export default [
   searchExercises,
   getExercise,
   createExercise,
+  hideExercise,
+  deleteExercise,
   listWorkoutTemplates,
   getWorkoutTemplate,
   saveWorkoutTemplate,
@@ -984,5 +1031,6 @@ export default [
   generateWorkoutTool,
   exerciseAlternatives,
   swapSessionExercise,
+  removeSessionExercise,
   muscleVolumeTool,
 ];

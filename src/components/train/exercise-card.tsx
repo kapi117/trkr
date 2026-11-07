@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ChevronDown, Info, Pencil } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Info, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, Chip, cn } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
@@ -20,6 +20,8 @@ type Props = {
   onLogged: (item: WorkoutItem, isWarmup: boolean, workingCount: number) => void;
   onInfo: () => void;
   onSwap: () => void;
+  /** Drop the exercise from this session. Resolves when saved; throws with a reason. */
+  onRemove: (item: WorkoutItem) => Promise<void>;
   onEditSet: (item: WorkoutItem, set: SetEntry) => void;
 };
 
@@ -38,13 +40,32 @@ function prefill(item: WorkoutItem, timed: boolean) {
 
 let tmpCounter = 0;
 
-export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onEditSet }: Props) {
+export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onRemove, onEditSet }: Props) {
   const timed = isTimedItem(item);
   const init = prefill(item, timed);
   const [weight, setWeight] = useState(init.w ? fmtNum(init.w) : "");
   const [amount, setAmount] = useState(init.a != null ? String(init.a) : "");
   const [warm, setWarm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Removing an exercise with logged sets deletes them, so that takes a second tap
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
+  async function remove() {
+    if (item.sets.length && !confirmRemove) {
+      setConfirmRemove(true);
+      return;
+    }
+    setRemoving(true);
+    setError(null);
+    try {
+      await onRemove(item);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove it. Try again.");
+      setRemoving(false);
+      setConfirmRemove(false);
+    }
+  }
 
   const working = item.sets.filter((s) => !s.isWarmup).length;
   const planned = item.target?.sets ?? item.suggested?.sets ?? null;
@@ -197,7 +218,20 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
               Swap
               <span className="sr-only"> {item.name} for another exercise</span>
             </Button>
+            <Button variant={confirmRemove ? "danger" : "ghost"} size="sm" onClick={remove} loading={removing}>
+              <Trash2 className="size-4" aria-hidden />
+              {confirmRemove ? `Remove with ${item.sets.length} ${item.sets.length === 1 ? "set" : "sets"}` : "Remove"}
+              <span className="sr-only"> {item.name} from this workout</span>
+            </Button>
           </div>
+          {confirmRemove ? (
+            <p className="-mt-2 text-sm text-ink-muted">
+              This also deletes the sets you logged for it today.{" "}
+              <button type="button" className="font-bold underline underline-offset-4" onClick={() => setConfirmRemove(false)}>
+                Keep it
+              </button>
+            </p>
+          ) : null}
 
           {item.sets.length ? (
             <ol aria-label="Logged sets" className="flex flex-col">

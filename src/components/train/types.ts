@@ -136,12 +136,16 @@ export type ExerciseCompact = {
   purpose: string | null;
   image: string | null;
   isCustom: boolean;
+  hidden: boolean;
 };
 
 export type ExerciseFull = {
   id: string;
   slug: string;
   name: string;
+  isCustom: boolean;
+  hidden: boolean;
+  aliases: string[];
   mechanic: string | null;
   force: string | null;
   equipment: string | null;

@@ -91,6 +91,11 @@
         "running",
         "longevity",
         "staple"
+      ],
+      "aliases": [
+        "rdl",
+        "barbell rdl",
+        "romanian deadlift"
       ]
     },
     "Trap_Bar_Deadlift": {
@@ -320,7 +325,11 @@
         "Knees just off the end of the pad, lined up with the pivot",
         "Ankle pad just above your heels"
       ],
-      "feel": "Back of the thighs. If your hips lift off the pad or your back arches, lighten it."
+      "feel": "Back of the thighs. If your hips lift off the pad or your back arches, lighten it.",
+      "aliases": [
+        "lying hamstring curl",
+        "prone leg curl"
+      ]
     },
     "Hyperextensions_Back_Extensions": {
       "purpose": "Strengthens the lower back and glutes. A resilient back is the foundation of long-term lifting and climbing.",
@@ -339,7 +348,13 @@
         "Hip pad just below the hip crease so you can bend freely at the hips",
         "Heels under the foot pads"
       ],
-      "feel": "Glutes and hamstrings, with your lower back holding position. If it is only the lower back or it pinches, stop at a straight line from head to heels and squeeze your glutes to finish."
+      "feel": "Glutes and hamstrings, with your lower back holding position. If it is only the lower back or it pinches, stop at a straight line from head to heels and squeeze your glutes to finish.",
+      "aliases": [
+        "back extension",
+        "45 degree back extension",
+        "roman chair",
+        "hyperextension"
+      ]
     },
     "Superman": {
       "purpose": "A gentle posture and back-endurance exercise. Counters hours of sitting and rounding from climbing.",
@@ -576,7 +591,12 @@
         "Thigh pad snug on your thighs so you cannot lift off",
         "Grip just outside shoulder width; a neutral or closer grip is kinder to elbows after climbing"
       ],
-      "feel": "Under your armpits and down the sides of your back (lats). If it is mostly biceps or forearms, think of driving your elbows into your back pockets and grip more loosely. If your neck or upper traps take over, lighten it and start each rep with the shoulders down."
+      "feel": "Under your armpits and down the sides of your back (lats). If it is mostly biceps or forearms, think of driving your elbows into your back pockets and grip more loosely. If your neck or upper traps take over, lighten it and start each rep with the shoulders down.",
+      "aliases": [
+        "lat pulldown",
+        "wide grip pulldown",
+        "pulldown"
+      ]
     },
     "Bent_Over_Barbell_Row": {
       "purpose": "A heavy horizontal pull for the whole back. Builds posture and balances pressing and climbing.",
@@ -629,7 +649,13 @@
         "Feet on the platform, knees softly bent",
         "Sit far enough back that the weight lifts off the stack with arms straight and back tall"
       ],
-      "feel": "Between and around your shoulder blades (mid back), and your lats. If your lower back is working or you rock to move the weight, it is too heavy. If it is mostly arms, lead with the elbows."
+      "feel": "Between and around your shoulder blades (mid back), and your lats. If your lower back is working or you rock to move the weight, it is too heavy. If it is mostly arms, lead with the elbows.",
+      "aliases": [
+        "seated row",
+        "cable row",
+        "low row",
+        "seated cable row"
+      ]
     },
     "Inverted_Row": {
       "purpose": "A bodyweight row that scales by body angle. Builds horizontal pulling strength and scapular control that supports climbing.",
@@ -694,7 +720,11 @@
         "Pulley at upper chest or face height with a rope",
         "Step back so the stack lifts with arms straight"
       ],
-      "feel": "The back of your shoulders and between the shoulder blades. If your lower back arches or you lean back, the weight is too heavy."
+      "feel": "The back of your shoulders and between the shoulder blades. If your lower back arches or you lean back, the weight is too heavy.",
+      "aliases": [
+        "face pull",
+        "rope face pull"
+      ]
     },
     "Band_Pull_Apart": {
       "purpose": "A quick rear-delt and upper-back activator. Easy daily dose of shoulder health for climbers.",
@@ -977,7 +1007,11 @@
         "Cable handle at chest height",
         "Stand side-on to the machine, a step or two away so the cable is taut"
       ],
-      "feel": "The sides of your waist and deep abs working to stop you twisting. If you feel nothing, step further out or add weight. If you rotate toward the machine, step closer."
+      "feel": "The sides of your waist and deep abs working to stop you twisting. If you feel nothing, step further out or add weight. If you rotate toward the machine, step closer.",
+      "aliases": [
+        "pallof",
+        "anti rotation press"
+      ]
     },
     "Hanging_Leg_Raise": {
       "purpose": "A hard core exercise that also trains grip and shoulder stability. Directly relevant to body tension in climbing.",
@@ -994,7 +1028,11 @@
       ],
       "override": {
         "equipment": "pull-up bar"
-      }
+      },
+      "aliases": [
+        "hanging leg raise",
+        "toes to bar"
+      ]
     },
     "Ab_Roller": {
       "purpose": "A demanding trunk extension exercise for the abs and lats. Builds the anti-extension strength that protects the lower back.",
@@ -1007,6 +1045,11 @@
         "core",
         "posture",
         "climbing"
+      ],
+      "aliases": [
+        "ab wheel",
+        "ab wheel rollout",
+        "rollout"
       ]
     },
     "Standing_Dumbbell_Calf_Raise": {
@@ -1041,7 +1084,11 @@
         "Shoulder pads snug, balls of the feet on the platform edge",
         "Knees straight but not locked"
       ],
-      "feel": "The calves. Bending the knees to move it or a short bouncy range means too heavy."
+      "feel": "The calves. Bending the knees to move it or a short bouncy range means too heavy.",
+      "aliases": [
+        "standing calf raise machine",
+        "calf raise machine"
+      ]
     },
     "Seated_Calf_Raise": {
       "purpose": "Targets the soleus, the calf muscle that matters most for running and Achilles health.",
@@ -1060,7 +1107,11 @@
         "Knee pad snug on your lower thighs",
         "Balls of the feet on the platform edge"
       ],
-      "feel": "The lower calf (soleus), which matters for running. If the range is tiny or bouncy, use less weight and pause at the bottom."
+      "feel": "The lower calf (soleus), which matters for running. If the range is tiny or bouncy, use less weight and pause at the bottom.",
+      "aliases": [
+        "seated calf raise",
+        "seated calf machine"
+      ]
     },
     "Thigh_Adductor": {
       "purpose": "Strengthens the inner thigh. Adductors stabilise the pelvis and knee during running and climbing.",
@@ -1078,7 +1129,13 @@
         "Back against the pad",
         "Pads on the inside of the knees, start at a comfortable width"
       ],
-      "feel": "Inner thighs. A strain feeling in the groin at the start means the starting width is too wide."
+      "feel": "Inner thighs. A strain feeling in the groin at the start means the starting width is too wide.",
+      "aliases": [
+        "hip adduction",
+        "adductor machine",
+        "hip adductor",
+        "inner thigh machine"
+      ]
     },
     "Monster_Walk": {
       "purpose": "Band walks for glute medius activation. Keeps knees tracking well in running and squatting.",
@@ -1207,7 +1264,11 @@
         "Seat height so the handles start at about chin or shoulder level",
         "Back flat on the pad, feet planted"
       ],
-      "feel": "The front and sides of your shoulders, then the backs of your arms near lockout. If your lower back arches off the pad, lighten it and brace. Pinching at the top of the shoulder means the seat is too low or the range is too deep."
+      "feel": "The front and sides of your shoulders, then the backs of your arms near lockout. If your lower back arches off the pad, lighten it and brace. Pinching at the top of the shoulder means the seat is too low or the range is too deep.",
+      "aliases": [
+        "hammer strength shoulder press",
+        "plate loaded shoulder press"
+      ]
     },
     "Reverse_Machine_Flyes": {
       "tags": [
@@ -1228,7 +1289,13 @@
         "Sit facing the pad, chest against it",
         "Handles set to the rear position, at shoulder height"
       ],
-      "feel": "The back of your shoulders. If your upper traps or neck take over, the weight is too heavy or you are shrugging: drop the shoulders and go lighter. Squeezing the shoulder blades hard together means mid back is doing it, so shorten the range a little."
+      "feel": "The back of your shoulders. If your upper traps or neck take over, the weight is too heavy or you are shrugging: drop the shoulders and go lighter. Squeezing the shoulder blades hard together means mid back is doing it, so shorten the range a little.",
+      "aliases": [
+        "reverse pec deck",
+        "rear delt machine",
+        "rear delt fly machine",
+        "reverse fly machine"
+      ]
     },
     "Seated_Leg_Curl": {
       "tags": [
@@ -1248,7 +1315,13 @@
         "Ankle pad just above your heels, thigh pad tight on top of your thighs",
         "Lean slightly forward and grip the handles"
       ],
-      "feel": "The backs of your thighs, especially near the knee. Cramping usually means too heavy or too few warm-up reps. If your hips lift or your back arches, lighten it."
+      "feel": "The backs of your thighs, especially near the knee. Cramping usually means too heavy or too few warm-up reps. If your hips lift or your back arches, lighten it.",
+      "aliases": [
+        "hamstring curl",
+        "seated hamstring curl",
+        "leg curl",
+        "leg curl machine"
+      ]
     },
     "Machine_Bench_Press": {
       "purpose": "A guided chest press for chest, front shoulders and triceps. Lets you push hard close to failure without needing a spotter.",
@@ -1266,6 +1339,11 @@
       "setup": [
         "Seat height so the handles line up with mid-chest",
         "Back flat on the pad, feet planted"
+      ],
+      "aliases": [
+        "chest press",
+        "machine chest press",
+        "seated chest press"
       ]
     },
     "Leverage_Chest_Press": {
@@ -1284,6 +1362,11 @@
       "setup": [
         "Seat height so the handles start at mid-chest",
         "Back and head on the pad, feet flat"
+      ],
+      "aliases": [
+        "hammer strength chest press",
+        "iso lateral chest press",
+        "plate loaded chest press"
       ]
     },
     "Leverage_Incline_Chest_Press": {
@@ -1302,6 +1385,11 @@
       "setup": [
         "Seat so the handles start around upper chest or collarbone height",
         "Back flat on the pad"
+      ],
+      "aliases": [
+        "incline chest press",
+        "incline machine press",
+        "hammer strength incline press"
       ]
     },
     "Leverage_Decline_Chest_Press": {
@@ -1338,6 +1426,10 @@
       "setup": [
         "Bench placed so the bar touches mid-chest at the bottom",
         "Set the safety stops just below chest height"
+      ],
+      "aliases": [
+        "smith bench",
+        "smith machine bench"
       ]
     },
     "Smith_Machine_Incline_Bench_Press": {
@@ -1447,6 +1539,13 @@
       "setup": [
         "Seat height so the handles are at chest height",
         "Back flat on the pad"
+      ],
+      "aliases": [
+        "pec deck",
+        "pec fly",
+        "machine fly",
+        "chest fly machine",
+        "machine chest fly"
       ]
     },
     "Cable_Crossover": {
@@ -1464,6 +1563,12 @@
       "setup": [
         "Pulleys set high",
         "Step forward until there is tension with arms out wide"
+      ],
+      "aliases": [
+        "cable fly",
+        "cable flye",
+        "cable chest fly",
+        "standing cable fly"
       ]
     },
     "Low_Cable_Crossover": {
@@ -1550,6 +1655,11 @@
       "setup": [
         "Seat so the handles start around shoulder height",
         "Back flat on the pad"
+      ],
+      "aliases": [
+        "shoulder press machine",
+        "machine shoulder press",
+        "seated shoulder press machine"
       ]
     },
     "Smith_Machine_Overhead_Shoulder_Press": {
@@ -1854,6 +1964,11 @@
       "setup": [
         "Thigh pad snug",
         "V handle on the high pulley"
+      ],
+      "aliases": [
+        "close grip pulldown",
+        "neutral grip pulldown",
+        "v bar pulldown"
       ]
     },
     "Underhand_Cable_Pulldowns": {
@@ -1946,6 +2061,10 @@
       "setup": [
         "High pulley with a straight bar",
         "Step back and hinge slightly forward"
+      ],
+      "aliases": [
+        "straight arm pulldown",
+        "lat prayer"
       ]
     },
     "Rope_Straight-Arm_Pulldown": {
@@ -2021,6 +2140,11 @@
       "setup": [
         "Seat height so the handles line up with lower chest",
         "Chest pad set so you can just reach the handles"
+      ],
+      "aliases": [
+        "hammer strength iso row",
+        "iso lateral row",
+        "plate loaded iso row"
       ]
     },
     "Leverage_High_Row": {
@@ -2039,6 +2163,11 @@
       "setup": [
         "Seat so the handles are slightly above shoulder height",
         "Thigh or chest pad snug"
+      ],
+      "aliases": [
+        "hammer strength high row",
+        "high row",
+        "plate loaded high row"
       ]
     },
     "Lying_T-Bar_Row": {
@@ -2057,6 +2186,11 @@
       "feel": "Mid back and lats. Lifting your chest off the pad means too heavy.",
       "setup": [
         "Pad height so your arms hang straight at the bottom"
+      ],
+      "aliases": [
+        "chest supported t bar row",
+        "t bar row machine",
+        "chest supported t-bar"
       ]
     },
     "Smith_Machine_Bent_Over_Row": {
@@ -2143,6 +2277,11 @@
       "setup": [
         "High pulley with a straight bar",
         "Stand close, slight forward lean"
+      ],
+      "aliases": [
+        "tricep pushdown",
+        "cable pushdown",
+        "pushdown"
       ]
     },
     "Triceps_Pushdown_-_Rope_Attachment": {
@@ -2160,6 +2299,10 @@
       "setup": [
         "High pulley with a rope",
         "Stand close, slight forward lean"
+      ],
+      "aliases": [
+        "rope pushdown",
+        "tricep rope pushdown"
       ]
     },
     "Triceps_Pushdown_-_V-Bar_Attachment": {
@@ -2340,6 +2483,10 @@
       "feel": "Triceps and lower chest. A pinch in the front of the shoulder means the range is too deep: raise the seat.",
       "setup": [
         "Seat height so the handles start around chest level"
+      ],
+      "aliases": [
+        "seated dip machine",
+        "tricep dip machine"
       ]
     },
     "Cable_Preacher_Curl": {
@@ -2373,6 +2520,10 @@
       "feel": "The biceps. Lifting your elbows off the pad means too heavy.",
       "setup": [
         "Seat so your armpits sit on top of the pad"
+      ],
+      "aliases": [
+        "preacher curl machine",
+        "machine curl"
       ]
     },
     "Machine_Bicep_Curl": {
@@ -2540,6 +2691,12 @@
       "setup": [
         "Back and hips flat on the pad",
         "Feet about shoulder width in the middle of the platform"
+      ],
+      "aliases": [
+        "leg press",
+        "45 degree leg press",
+        "plate loaded leg press",
+        "sled leg press"
       ]
     },
     "Narrow_Stance_Leg_Press": {
@@ -2589,6 +2746,10 @@
       "setup": [
         "Feet shoulder width, mid platform",
         "Shoulder pads snug"
+      ],
+      "aliases": [
+        "hack squat",
+        "hack squat machine"
       ]
     },
     "Narrow_Stance_Hack_Squats": {
@@ -2623,6 +2784,10 @@
         "Bar across the upper back",
         "Feet slightly in front of the bar",
         "Safety stops just below your bottom position"
+      ],
+      "aliases": [
+        "smith squat",
+        "smith machine squat"
       ]
     },
     "Smith_Single-Leg_Split_Squat": {
@@ -2659,6 +2824,11 @@
         "Knee joint lined up with the machine's pivot",
         "Ankle pad just above your feet",
         "Back against the pad"
+      ],
+      "aliases": [
+        "leg extension",
+        "quad extension",
+        "leg extension machine"
       ]
     },
     "Single-Leg_Leg_Extension": {
@@ -2714,6 +2884,10 @@
       "feel": "Back of the thighs and glutes. Cramping is common at first: do fewer reps, or use your hands for help.",
       "setup": [
         "Knees just behind the pad, feet locked under the rollers"
+      ],
+      "aliases": [
+        "ghr",
+        "glute ham raise"
       ]
     },
     "Reverse_Hyperextension": {
@@ -2748,6 +2922,10 @@
       "setup": [
         "Low pulley with a rope, facing away",
         "Rope between your legs, step forward"
+      ],
+      "aliases": [
+        "cable pull through",
+        "pull through"
       ]
     },
     "Smith_Machine_Stiff-Legged_Deadlift": {
@@ -2813,6 +2991,12 @@
       "feel": "Outer hips and the side of the glutes. Hips lifting off the seat means too heavy.",
       "setup": [
         "Back against the pad, pads on the outside of the knees"
+      ],
+      "aliases": [
+        "hip abduction",
+        "abductor machine",
+        "hip abductor",
+        "outer thigh machine"
       ]
     },
     "Cable_Hip_Adduction": {
@@ -2914,6 +3098,11 @@
       "setup": [
         "Seat so the pads sit on your chest or shoulders",
         "Feet hooked if there are rollers"
+      ],
+      "aliases": [
+        "crunch machine",
+        "ab machine",
+        "machine crunch"
       ]
     },
     "Cable_Crunch": {
@@ -2930,6 +3119,10 @@
       "setup": [
         "High pulley with a rope, kneel facing the stack",
         "Rope beside your head"
+      ],
+      "aliases": [
+        "kneeling cable crunch",
+        "rope crunch"
       ]
     },
     "Rope_Crunch": {
@@ -3021,6 +3214,11 @@
       "setup": [
         "High pulley, stand side-on",
         "Feet shoulder width"
+      ],
+      "aliases": [
+        "woodchop",
+        "wood chop",
+        "cable woodchop"
       ]
     },
     "Standing_Cable_Lift": {
@@ -3158,6 +3356,31 @@
         "longevity"
       ],
       "feel": "Stretch in the back of the thighs, then glutes. Lower-back strain means you went too low or let the dumbbells drift forward."
+    },
+    "Dumbbell_Incline_Row": {
+      "purpose": "A row lying chest-down on an incline bench, so the back does the work and the lower back rests. A free-weight option when the row machines are busy.",
+      "cues": [
+        "Chest stays on the bench",
+        "Pull the dumbbells to your lower ribs, elbows back",
+        "Full stretch at the bottom"
+      ],
+      "setup": [
+        "Bench at about 30 to 45 degrees",
+        "Lie chest-down with your chin just over the top of the pad"
+      ],
+      "feel": "Between and around your shoulder blades. If your chest lifts off the bench, go lighter. If it is mostly biceps, lead with the elbows.",
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ],
+      "aliases": [
+        "chest supported dumbbell row",
+        "incline dumbbell row",
+        "seal row",
+        "chest supported db row"
+      ]
     }
   },
   "custom": [
@@ -3262,7 +3485,12 @@
         "longevity",
         "staple"
       ],
-      "feel": "Back of the thighs, working hard as you lower. Cramping is normal early on: use your hands to help and do fewer reps."
+      "feel": "Back of the thighs, working hard as you lower. Cramping is normal early on: use your hands to help and do fewer reps.",
+      "aliases": [
+        "nordic",
+        "nordics",
+        "nordic hamstring curl"
+      ]
     },
     {
       "slug": "tibialis-raise",
@@ -3328,6 +3556,10 @@
         "climbing",
         "longevity",
         "staple"
+      ],
+      "aliases": [
+        "copenhagen",
+        "copenhagen adductor plank"
       ]
     },
     {
@@ -3427,6 +3659,10 @@
         "vertical-pull",
         "upper",
         "climbing"
+      ],
+      "aliases": [
+        "lat pulldown",
+        "cable pulldown"
       ]
     },
     {
@@ -3464,6 +3700,905 @@
         "squat",
         "lower",
         "unilateral"
+      ],
+      "aliases": [
+        "single leg press",
+        "one leg press"
+      ]
+    },
+    {
+      "slug": "pendulum-squat",
+      "category": "strength",
+      "name": "Pendulum Squat",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "quadriceps"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "adductors"
+      ],
+      "instructions": [
+        "Step onto the platform with your back against the pad and shoulders under the pads.",
+        "Release the safety and sink down by bending your knees, letting them travel forward over your toes.",
+        "Go as deep as you can with your back flat on the pad, then drive the platform away to stand.",
+        "Stop just short of locking the knees and reset the safety when you finish."
+      ],
+      "purpose": "A guided squat on an arc that puts the load on your quads with almost no strain on the lower back. A safe way to train legs hard without balancing a bar.",
+      "cues": [
+        "Back and hips stay glued to the pad",
+        "Let the knees travel well forward",
+        "Control the way down, drive up through the whole foot"
+      ],
+      "setup": [
+        "Shoulder pads snug on top of your shoulders",
+        "Feet mid-platform, about hip width, toes slightly out"
+      ],
+      "feel": "The front of your thighs, burning near the bottom. If your lower back peels off the pad, cut the depth a little. Pain at the front of the knee usually means the feet are too low: move them up the platform.",
+      "tags": [
+        "squat",
+        "lower",
+        "longevity"
+      ],
+      "aliases": [
+        "pendulum",
+        "pendulum squat machine"
+      ]
+    },
+    {
+      "slug": "belt-squat",
+      "category": "strength",
+      "name": "Belt Squat",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "quadriceps"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "adductors",
+        "hamstrings"
+      ],
+      "instructions": [
+        "Clip the belt around your hips and stand on the platform with feet just outside hip width.",
+        "Hold the handles lightly for balance and release the stop.",
+        "Squat down by sitting between your heels, keeping your chest up.",
+        "Stand back up by pushing the floor away, then lock the stop when done."
+      ],
+      "purpose": "A squat loaded at the hips, so the legs work hard while the spine carries nothing. Good for building leg strength around a sore back or on top of climbing and running.",
+      "cues": [
+        "Hips sink straight down between the heels",
+        "Chest tall, hands only for balance",
+        "Knees push out in line with the toes"
+      ],
+      "setup": [
+        "Belt low on the hips, chain centred under you",
+        "Feet just outside hip width, toes slightly out"
+      ],
+      "feel": "Quads and glutes, with no load on your shoulders or back. If you tip forward, hold the handles a bit more and sit straighter down.",
+      "tags": [
+        "squat",
+        "lower",
+        "longevity"
+      ],
+      "aliases": [
+        "belt squat machine",
+        "hip belt squat"
+      ]
+    },
+    {
+      "slug": "hip-thrust-machine",
+      "category": "strength",
+      "name": "Hip Thrust Machine",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "instructions": [
+        "Sit with your upper back against the pad and the belt or pad across your hips.",
+        "Plant your feet so your shins are vertical at the top.",
+        "Drive through your heels and lift your hips until your body is flat from knees to shoulders.",
+        "Pause and squeeze, then lower slowly."
+      ],
+      "purpose": "The easiest way to load the glutes heavily without setting up a barbell. Strong glutes support running, knees and the lower back.",
+      "cues": [
+        "Tuck the chin and keep the ribs down",
+        "Shins vertical at the top",
+        "Pause and squeeze for a second at lockout"
+      ],
+      "setup": [
+        "Pad or belt across the hip crease, not the stomach",
+        "Upper back on the pad at shoulder-blade height"
+      ],
+      "feel": "Your glutes, hard at the top. If your lower back takes it, you are arching: tuck the ribs and stop at flat. If you feel it in your hamstrings, move your feet a little closer.",
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity"
+      ],
+      "aliases": [
+        "glute drive",
+        "hip thrust machine",
+        "machine hip thrust",
+        "glute thrust machine"
+      ]
+    },
+    {
+      "slug": "glute-kickback-machine",
+      "category": "strength",
+      "name": "Glute Kickback Machine",
+      "equipment": "machine",
+      "mechanic": "isolation",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "instructions": [
+        "Set up on the machine with your chest on the pad and one foot on the plate or under the roller.",
+        "Push the leg back and up by squeezing your glute, keeping the hips square.",
+        "Pause at the top, then return slowly. Finish all reps, then switch legs."
+      ],
+      "purpose": "Isolates one glute at a time. Useful to fix side-to-side differences and add glute work without loading the back.",
+      "cues": [
+        "Hips stay square to the machine",
+        "Push with the heel, not the toes",
+        "Stop before your lower back arches"
+      ],
+      "setup": [
+        "Chest pad at a height where your back is flat",
+        "Working foot centred on the plate"
+      ],
+      "feel": "The glute of the working leg. If your lower back arches or you feel it there, shorten the range at the top.",
+      "tags": [
+        "hinge",
+        "lower",
+        "unilateral"
+      ],
+      "aliases": [
+        "glute kickback machine",
+        "machine glute kickback",
+        "glute press"
+      ]
+    },
+    {
+      "slug": "assisted-pull-up-machine",
+      "category": "strength",
+      "name": "Assisted Pull-Up Machine",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "middle back",
+        "forearms"
+      ],
+      "instructions": [
+        "Choose the assistance weight; more weight means more help.",
+        "Kneel or stand on the pad and grip the handles just outside shoulder width.",
+        "Pull your chest towards the bar by driving the elbows down.",
+        "Lower until your arms are straight and your shoulders are stretched."
+      ],
+      "purpose": "A pull-up with a counterweight, so you can practise the full movement with good form and build up to bodyweight pull-ups. Directly useful for climbing.",
+      "cues": [
+        "Start each rep by pulling the shoulders down",
+        "Chest to the bar, elbows to your ribs",
+        "Full hang at the bottom, no bouncing"
+      ],
+      "setup": [
+        "Pick assistance that lets you do the target reps with 1 to 2 left",
+        "Knees on the pad, body hanging straight"
+      ],
+      "feel": "Lats under your armpits and down your back. If it is mostly arms, think elbows to back pockets. Progress by lowering the assistance, not by kipping.",
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "aliases": [
+        "assisted pull up",
+        "assisted pullup",
+        "assisted chin up",
+        "gravitron",
+        "pull up machine"
+      ]
+    },
+    {
+      "slug": "assisted-dip-machine",
+      "category": "strength",
+      "name": "Assisted Dip Machine",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "triceps"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "shoulders"
+      ],
+      "instructions": [
+        "Choose the assistance weight; more weight means more help.",
+        "Kneel on the pad and hold the dip handles with straight arms.",
+        "Lower by bending the elbows until your upper arms are about parallel to the floor.",
+        "Press back up to straight arms."
+      ],
+      "purpose": "A dip with a counterweight. Builds pressing strength in triceps and chest, and balances the pulling from climbing.",
+      "cues": [
+        "Shoulders down, chest proud",
+        "Lower until upper arms are parallel, not deeper",
+        "Lean slightly forward for more chest, upright for more triceps"
+      ],
+      "setup": [
+        "Pick assistance that lets you do the target reps with 1 to 2 left",
+        "Handles about shoulder width"
+      ],
+      "feel": "Backs of the arms and lower chest. Pain at the front of the shoulder means you are going too deep: stop higher.",
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "aliases": [
+        "assisted dip",
+        "assisted dips",
+        "dip assist"
+      ]
+    },
+    {
+      "slug": "chest-supported-machine-row",
+      "category": "strength",
+      "name": "Chest-Supported Machine Row",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "middle back"
+      ],
+      "secondaryMuscles": [
+        "lats",
+        "biceps",
+        "shoulders"
+      ],
+      "instructions": [
+        "Sit facing the machine with your chest on the pad.",
+        "Grab the handles with arms straight and shoulders reaching forward.",
+        "Row the handles towards you, driving your elbows back and squeezing your shoulder blades.",
+        "Return slowly to a full stretch."
+      ],
+      "purpose": "A row with your chest supported, so the back does the work and the lower back rests. Great for posture and to balance desk time and pushing.",
+      "cues": [
+        "Chest stays on the pad the whole time",
+        "Drive the elbows back, squeeze the shoulder blades",
+        "Full stretch forward each rep"
+      ],
+      "setup": [
+        "Seat height so the handles line up with the bottom of your chest",
+        "Chest pad set so you can just reach the handles with straight arms"
+      ],
+      "feel": "Between and around your shoulder blades. If your chest lifts off the pad to move the weight, it is too heavy. If it is mostly biceps, loosen the grip and lead with the elbows.",
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "staple"
+      ],
+      "aliases": [
+        "machine row",
+        "seated row machine",
+        "chest supported row",
+        "hammer strength row",
+        "plate loaded row",
+        "seated machine row"
+      ]
+    },
+    {
+      "slug": "machine-lateral-raise",
+      "category": "strength",
+      "name": "Machine Lateral Raise",
+      "equipment": "machine",
+      "mechanic": "isolation",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "shoulders"
+      ],
+      "secondaryMuscles": [
+        "traps"
+      ],
+      "instructions": [
+        "Sit with your chest against the pad or back against the seat, arms against the arm pads.",
+        "Raise your arms out to the sides until they are about shoulder height.",
+        "Lower slowly."
+      ],
+      "purpose": "Builds the side of the shoulders with a smooth, steady resistance. Broader, stronger shoulders also help keep the joint healthy.",
+      "cues": [
+        "Lead with the elbows",
+        "Stop at shoulder height",
+        "Slow on the way down"
+      ],
+      "setup": [
+        "Seat height so your shoulder lines up with the machine's pivot",
+        "Arm pads just above the elbows"
+      ],
+      "feel": "The side of your shoulders. If your upper traps or neck take over, the weight is too heavy or you are shrugging: drop the shoulders and go lighter.",
+      "tags": [
+        "push",
+        "upper",
+        "shoulder-health"
+      ],
+      "aliases": [
+        "lateral raise machine",
+        "machine side raise",
+        "side raise machine"
+      ]
+    },
+    {
+      "slug": "cable-lateral-raise",
+      "category": "strength",
+      "name": "Cable Lateral Raise",
+      "equipment": "cable",
+      "mechanic": "isolation",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "shoulders"
+      ],
+      "secondaryMuscles": [
+        "traps"
+      ],
+      "instructions": [
+        "Set a handle at the lowest pulley and stand side-on, holding it in the far hand.",
+        "Raise the arm out to the side, slightly in front of your body, to about shoulder height.",
+        "Lower slowly. Finish all reps, then switch sides."
+      ],
+      "purpose": "A lateral raise that keeps tension on the side delt through the whole range, which dumbbells do not. Good for shoulder size and health.",
+      "cues": [
+        "Soft elbow, lead with the elbow",
+        "Stop at shoulder height",
+        "Hold the machine with the free hand and stay still"
+      ],
+      "setup": [
+        "Handle at the lowest pulley",
+        "Stand a small step away, side-on, cable crossing in front of you"
+      ],
+      "feel": "The side of the working shoulder. Neck or trap takeover means too heavy or shrugging. A pinch at the top means you went too high.",
+      "tags": [
+        "push",
+        "upper",
+        "shoulder-health",
+        "unilateral"
+      ],
+      "aliases": [
+        "cable side raise",
+        "single arm cable lateral raise",
+        "cable lateral",
+        "cable laterals"
+      ]
+    },
+    {
+      "slug": "cable-y-raise",
+      "category": "strength",
+      "name": "Cable Y-Raise",
+      "equipment": "cable",
+      "mechanic": "isolation",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "shoulders"
+      ],
+      "secondaryMuscles": [
+        "traps",
+        "middle back"
+      ],
+      "instructions": [
+        "Set both pulleys low and cross the cables, holding the left handle in your right hand and the right in your left.",
+        "Raise your arms up and out into a Y shape above your head.",
+        "Lower slowly to the start."
+      ],
+      "purpose": "Trains the lower traps and rear shoulders that keep the shoulder blades moving well overhead. Very useful for climbers and desk workers.",
+      "cues": [
+        "Thumbs up, arms finish in a Y",
+        "Shoulders stay down, away from the ears",
+        "Light weight, slow and smooth"
+      ],
+      "setup": [
+        "Both pulleys at the lowest setting",
+        "Stand centred, a small step back from the stack"
+      ],
+      "feel": "Between and below the shoulder blades and the back of the shoulders. If your neck tightens, go lighter and keep the shoulders down.",
+      "tags": [
+        "pull",
+        "upper",
+        "posture",
+        "shoulder-health",
+        "climbing"
+      ],
+      "aliases": [
+        "y raise",
+        "cable y raise",
+        "y raises"
+      ]
+    },
+    {
+      "slug": "bulgarian-split-squat",
+      "category": "strength",
+      "name": "Bulgarian Split Squat",
+      "equipment": "dumbbell",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "intermediate",
+      "primaryMuscles": [
+        "quadriceps"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings",
+        "adductors"
+      ],
+      "instructions": [
+        "Stand a long stride in front of a bench and rest the top of your back foot on it.",
+        "Hold dumbbells at your sides, or no weight to start.",
+        "Lower straight down until the back knee is near the floor.",
+        "Drive up through the front foot. Finish all reps, then switch legs."
+      ],
+      "purpose": "A single-leg squat with the back foot raised. Builds leg strength, balance and hip mobility one side at a time, and carries over directly to running.",
+      "cues": [
+        "Most of the weight on the front foot",
+        "Torso tall, or a slight lean for more glutes",
+        "Lower straight down, do not lunge forward"
+      ],
+      "setup": [
+        "Bench at about knee height",
+        "Front foot far enough out that the front shin stays fairly upright at the bottom"
+      ],
+      "feel": "Front thigh and glute of the front leg. If the back leg's hip flexor burns, step the front foot further out. Wobbling means start lighter or hold something for balance.",
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ],
+      "aliases": [
+        "bulgarian split squat",
+        "rear foot elevated split squat",
+        "rfess",
+        "bss",
+        "bulgarian squat"
+      ]
+    },
+    {
+      "slug": "dumbbell-romanian-deadlift",
+      "category": "strength",
+      "name": "Dumbbell Romanian Deadlift",
+      "equipment": "dumbbell",
+      "mechanic": "compound",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "lower back"
+      ],
+      "instructions": [
+        "Stand tall holding dumbbells in front of your thighs.",
+        "With a soft bend in the knees, push your hips back and slide the dumbbells down your legs.",
+        "Lower until you feel a strong stretch in the hamstrings, usually around mid-shin.",
+        "Drive your hips forward to stand tall."
+      ],
+      "purpose": "Teaches and strengthens the hip hinge with weights that are easy to set up. Strong hamstrings protect the knees and lower back and help running.",
+      "cues": [
+        "Hips back, not down",
+        "Dumbbells stay close to your legs",
+        "Flat back, stop at the stretch"
+      ],
+      "feel": "A big stretch in the backs of your thighs, then glutes on the way up. If your lower back works hardest, you are rounding or going too low: stop at the stretch.",
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity",
+        "staple"
+      ],
+      "aliases": [
+        "db rdl",
+        "dumbbell rdl",
+        "dumbbell romanian deadlift",
+        "db romanian deadlift"
+      ]
+    },
+    {
+      "slug": "single-leg-romanian-deadlift",
+      "category": "strength",
+      "name": "Single-Leg Romanian Deadlift",
+      "equipment": "dumbbell",
+      "mechanic": "compound",
+      "force": "pull",
+      "level": "intermediate",
+      "primaryMuscles": [
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "lower back",
+        "abductors"
+      ],
+      "instructions": [
+        "Stand on one leg holding a dumbbell in the opposite hand.",
+        "Hinge forward at the hip while the free leg reaches straight back.",
+        "Lower until your torso is near parallel or you feel a strong hamstring stretch.",
+        "Return to standing by driving the hip forward. Switch legs after the set."
+      ],
+      "purpose": "Hinge strength plus single-leg balance in one move. Balance and hip stability are strong markers of healthy ageing and help prevent running injuries.",
+      "cues": [
+        "Hips stay square to the floor",
+        "Back leg and torso move as one line",
+        "Soft knee on the standing leg"
+      ],
+      "feel": "The hamstring and glute of the standing leg. If you lose balance often, use a light weight or touch a wall. If the hip opens out, think of pointing the back toes at the floor.",
+      "tags": [
+        "hinge",
+        "lower",
+        "unilateral",
+        "running",
+        "longevity"
+      ],
+      "aliases": [
+        "single leg rdl",
+        "sl rdl",
+        "one leg rdl",
+        "single leg romanian deadlift"
+      ]
+    },
+    {
+      "slug": "suitcase-carry",
+      "category": "strength",
+      "name": "Suitcase Carry",
+      "equipment": "dumbbell",
+      "mechanic": "compound",
+      "force": "static",
+      "level": "beginner",
+      "primaryMuscles": [
+        "abdominals"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "traps",
+        "glutes"
+      ],
+      "instructions": [
+        "Pick up one heavy dumbbell or kettlebell at your side.",
+        "Stand tall and walk for the set distance or time without leaning.",
+        "Put it down, switch hands and repeat."
+      ],
+      "purpose": "A one-sided carry that trains grip and the side of the core to keep you upright. Grip strength and trunk stability are both linked to healthy ageing.",
+      "cues": [
+        "Stand tall, do not lean away from the weight",
+        "Shoulders level",
+        "Short, steady steps"
+      ],
+      "feel": "The side of your waist opposite the weight, plus your grip. If you lean, go lighter.",
+      "tags": [
+        "carry",
+        "core",
+        "grip",
+        "longevity",
+        "climbing"
+      ],
+      "aliases": [
+        "suitcase carry",
+        "one arm farmers carry",
+        "single arm carry"
+      ]
+    },
+    {
+      "slug": "reverse-nordic-curl",
+      "category": "strength",
+      "name": "Reverse Nordic Curl",
+      "equipment": "body only",
+      "mechanic": "isolation",
+      "force": "push",
+      "level": "intermediate",
+      "primaryMuscles": [
+        "quadriceps"
+      ],
+      "secondaryMuscles": [
+        "abdominals"
+      ],
+      "instructions": [
+        "Kneel on a pad with your body upright, knees hip width.",
+        "Keeping a straight line from knees to head, lean back slowly as far as you can control.",
+        "Pull yourself back up with your thighs."
+      ],
+      "purpose": "Strengthens the quads at long lengths and builds tolerance in the knees. A simple tool for knee health in runners.",
+      "cues": [
+        "Straight line from knees to head",
+        "Squeeze the glutes, do not bend at the hips",
+        "Only go as far back as you can come up from"
+      ],
+      "feel": "A strong stretch and burn along the front of the thighs. Knee pain means stop shorter; build range slowly over weeks.",
+      "tags": [
+        "squat",
+        "lower",
+        "running",
+        "longevity"
+      ],
+      "aliases": [
+        "reverse nordic",
+        "reverse nordics"
+      ]
+    },
+    {
+      "slug": "machine-pullover",
+      "category": "strength",
+      "name": "Machine Pullover",
+      "equipment": "machine",
+      "mechanic": "isolation",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "triceps"
+      ],
+      "instructions": [
+        "Sit with your back on the pad and the arm pads on the backs of your upper arms.",
+        "Start with the arms high and stretched overhead.",
+        "Pull the arms down in an arc to your sides, then return slowly."
+      ],
+      "purpose": "Trains the lats without involving the biceps or grip much, which is handy the day after climbing.",
+      "cues": [
+        "Push with the elbows, hands relaxed",
+        "Ribs down, do not arch",
+        "Slow return to a full stretch"
+      ],
+      "setup": [
+        "Seat height so your shoulders line up with the machine's pivot",
+        "Belt or back pad snug"
+      ],
+      "feel": "Lats along the sides of your back. If your lower back arches, lighten it and keep the ribs down.",
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "aliases": [
+        "pullover machine",
+        "lat pullover",
+        "nautilus pullover"
+      ]
+    },
+    {
+      "slug": "machine-back-extension",
+      "category": "strength",
+      "name": "Machine Back Extension",
+      "equipment": "machine",
+      "mechanic": "isolation",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "lower back"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "instructions": [
+        "Sit with the back pad at the middle of your back and feet on the platform.",
+        "Lean back against the pad until your body is straight.",
+        "Return slowly to the start."
+      ],
+      "purpose": "A seated, guided way to strengthen the lower back muscles with an easy-to-control load. A resilient back supports lifting and climbing.",
+      "cues": [
+        "Move at the hips, keep the spine fairly neutral",
+        "Stop at a straight line, no overextending",
+        "Slow and smooth"
+      ],
+      "setup": [
+        "Seat so the pivot lines up with your hips",
+        "Back pad around mid-back, belt across the thighs if there is one"
+      ],
+      "feel": "The muscles either side of your lower spine and your glutes. Any pinching means you are leaning back too far: stop at upright.",
+      "tags": [
+        "hinge",
+        "lower",
+        "posture",
+        "longevity"
+      ],
+      "aliases": [
+        "lower back machine",
+        "back extension machine",
+        "seated back extension"
+      ]
+    },
+    {
+      "slug": "landmine-press",
+      "category": "strength",
+      "name": "Landmine Press",
+      "equipment": "barbell",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "shoulders"
+      ],
+      "secondaryMuscles": [
+        "chest",
+        "triceps",
+        "abdominals"
+      ],
+      "instructions": [
+        "Wedge one end of a barbell in a landmine or corner and hold the other end at shoulder height.",
+        "Stand in a split stance with your core braced.",
+        "Press the bar up and forward until the arm is straight.",
+        "Lower it back to your shoulder."
+      ],
+      "purpose": "A shoulder-friendly press on an angle. Builds pressing strength for people whose shoulders do not love straight overhead pressing, which is common in climbers.",
+      "cues": [
+        "Ribs down, squeeze the glutes",
+        "Press up and slightly forward",
+        "Let the shoulder blade move with the arm"
+      ],
+      "feel": "Front of the shoulder and upper chest. If your lower back arches, use a split stance and brace harder.",
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper",
+        "shoulder-health",
+        "climbing"
+      ],
+      "aliases": [
+        "landmine press",
+        "single arm landmine press",
+        "landmine shoulder press"
+      ]
+    },
+    {
+      "slug": "bird-dog",
+      "category": "strength",
+      "name": "Bird Dog",
+      "equipment": "body only",
+      "mechanic": "compound",
+      "force": "static",
+      "level": "beginner",
+      "primaryMuscles": [
+        "lower back"
+      ],
+      "secondaryMuscles": [
+        "abdominals",
+        "glutes",
+        "shoulders"
+      ],
+      "instructions": [
+        "Start on hands and knees with a flat back.",
+        "Reach one arm forward and the opposite leg back until both are level with your body.",
+        "Hold for a second, return, and switch sides."
+      ],
+      "purpose": "A gentle back and core stability exercise from spine research. Builds a back that stays steady while the limbs move.",
+      "cues": [
+        "Back stays flat, like a table",
+        "Reach long, not high",
+        "Slow, with a pause at the end"
+      ],
+      "feel": "Low back muscles and glutes working lightly to keep you level. If your hips rotate, shorten the reach.",
+      "tags": [
+        "core",
+        "posture",
+        "longevity",
+        "mobility"
+      ],
+      "aliases": [
+        "bird dogs",
+        "quadruped arm leg raise"
+      ]
+    },
+    {
+      "slug": "hanging-knee-raise",
+      "category": "strength",
+      "name": "Hanging Knee Raise",
+      "equipment": "pull-up bar",
+      "mechanic": "isolation",
+      "force": "pull",
+      "level": "beginner",
+      "primaryMuscles": [
+        "abdominals"
+      ],
+      "secondaryMuscles": [
+        "forearms",
+        "lats"
+      ],
+      "instructions": [
+        "Hang from a bar or use a captain's chair, shoulders engaged.",
+        "Bring your knees up towards your chest by curling your pelvis.",
+        "Lower slowly without swinging."
+      ],
+      "purpose": "An easier version of the hanging leg raise that trains the lower abs and grip. Useful for climbing body tension.",
+      "cues": [
+        "Curl the pelvis up, not just the knees",
+        "No swinging",
+        "Lower slowly"
+      ],
+      "feel": "Lower abs, with grip and lats holding you. If it is mostly hip flexors, focus on tilting the pelvis up at the top.",
+      "tags": [
+        "core",
+        "grip",
+        "climbing"
+      ],
+      "aliases": [
+        "knee raise",
+        "knee raises",
+        "captains chair",
+        "captain's chair knee raise"
+      ]
+    },
+    {
+      "slug": "seated-leg-press",
+      "category": "strength",
+      "name": "Seated Leg Press",
+      "equipment": "machine",
+      "mechanic": "compound",
+      "force": "push",
+      "level": "beginner",
+      "primaryMuscles": [
+        "quadriceps"
+      ],
+      "secondaryMuscles": [
+        "glutes",
+        "hamstrings"
+      ],
+      "instructions": [
+        "Sit in the machine with your back flat on the pad and feet on the platform.",
+        "Press the platform away until your legs are almost straight.",
+        "Bend your knees to lower under control as deep as you can with your hips still on the seat."
+      ],
+      "purpose": "The horizontal, selectorized leg press found in most UK gyms. A safe way to train legs hard with no balance or back loading.",
+      "cues": [
+        "Lower back stays on the pad",
+        "Knees in line with the toes",
+        "Do not lock the knees at the top"
+      ],
+      "setup": [
+        "Seat position so your knees are near your chest at the bottom without the hips lifting",
+        "Feet hip width, mid-platform"
+      ],
+      "feel": "Quads, plus glutes if the feet are higher. If your hips roll off the seat at the bottom, move the seat back or shorten the range.",
+      "tags": [
+        "squat",
+        "lower",
+        "longevity"
+      ],
+      "aliases": [
+        "seated leg press",
+        "horizontal leg press",
+        "leg press machine"
       ]
     }
   ]
