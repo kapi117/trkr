@@ -148,10 +148,24 @@ export type PlanItem = {
   sortOrder: number;
   done: boolean;
   activityId: string | null;
+  /** The usual weekday when this item was moved for this week only. */
+  movedFrom: number | null;
+  /** Local date of the session that ticked it, when that was not the planned day. */
+  doneOn: string | null;
+};
+
+/** A way to adjust the rest of the week, with the one-week moves that apply it. */
+export type PlanSuggestion = {
+  key: string;
+  kind: "missed" | "repeat";
+  itemId: string;
+  title: string;
+  text: string;
+  moves: { itemId: string; toWeekday: number }[];
 };
 
 export type PlanDay = { weekday: number; date: string; isToday: boolean; items: PlanItem[] };
-export type WeekPlan = { weekStart: string; weekEnd: string; days: PlanDay[] };
+export type WeekPlan = { weekStart: string; weekEnd: string; days: PlanDay[]; suggestions: PlanSuggestion[] };
 
 export type CallTool = <T = unknown>(name: string, input?: unknown) => Promise<T>;
 

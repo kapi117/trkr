@@ -6,6 +6,7 @@ import { nutritionByDay } from "@/lib/goals";
 import { addDays, localDate, startOfLocalDay, startOfWeek } from "@/lib/time";
 import { defineTool, isoDate, type ToolContext } from "./registry";
 import { getWeekPlan } from "./goals";
+import { INTERVAL_TITLE } from "@/lib/plan";
 import { getWeekSummary } from "./summary";
 import { climbingSummary } from "./climbing";
 import { pickSleep } from "@/lib/sleep";
@@ -30,7 +31,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** A session counts as hard when its logged effort (rpe, 1-10) is 7 or more. Unrated sessions are not guessed at. */
 export const HARD_RPE = 7;
-export const INTERVAL_TITLE = /interval|4\s*x\s*4|hiit|tempo|fartlek/i;
+export { INTERVAL_TITLE };
 
 // ---------- Shared pieces ----------
 
@@ -72,7 +73,11 @@ const isHard = (a: ActRow) => a.rpe != null && a.rpe >= HARD_RPE;
 const isHardCardio = (a: ActRow) =>
   (["run", "ride"].includes(a.type) && isHard(a)) || (a.type === "run" && INTERVAL_TITLE.test(a.title ?? ""));
 
-function loadWindow(acts: ActRow[]) {
+/** An unrated walk is everyday movement (often phone-detected), not a training session. */
+const isEverydayWalk = (a: ActRow) => a.type === "walk" && a.rpe == null;
+
+function loadWindow(all: ActRow[]) {
+  const acts = all.filter((a) => !isEverydayWalk(a));
   const byType = new Map<string, { type: string; sessions: number; minutes: number }>();
   for (const a of acts) {
     const t = byType.get(a.type) ?? { type: a.type, sessions: 0, minutes: 0 };
@@ -87,6 +92,7 @@ function loadWindow(acts: ActRow[]) {
     strengthSessions: acts.filter((a) => a.type === "strength").length,
     hardSessions: acts.filter(isHard).length,
     unratedSessions: acts.filter((a) => a.rpe == null && a.type !== "ride" && a.type !== "walk").length,
+    everydayWalkMinutes: Math.round(all.filter(isEverydayWalk).reduce((s, a) => s + minutesOf(a), 0)),
   };
 }
 
@@ -350,6 +356,7 @@ export const morningBrief = defineTool({
       }.`,
     );
     lines.push(`Today: ${open.length ? open.map((it) => it.title).join(", ") + ". " : ""}${suggest}`);
+    if (plan.suggestions.length) lines.push(`This week: ${plan.suggestions.map((x) => x.text).join(" ")}`);
     if (nudge.top.length) {
       lines.push(`Food lately: ${nudge.top.map((t) => `${t.label.toLowerCase()} ran low, try ${t.idea}`).join(". ")}.`);
     }
@@ -360,7 +367,7 @@ export const morningBrief = defineTool({
       sleepPrompt: sleep && sleep.status !== "unknown" ? null : "No sleep logged for last night. You can log it by telling the assistant, or with the Log sleep button.",
       recovery: { hrv, restingHr: rhr },
       load: { last3Days: last3, last7Days: last7, window: { from: addDays(date, -7), to: date, note: "The days before the date, today excluded." } },
-      plan: { items, open: open.length },
+      plan: { items, open: open.length, suggestions: plan.suggestions },
       readiness: { level, strain, suggestion: suggest, reasons, missing },
       score,
       nutrition: nudge,

@@ -1,9 +1,11 @@
 import type { TrackerRow } from "@/components/track/types";
-import type { CallTool, DayData, DayTask, GoalProgress, PlanDay, SleepRow, WeekPlan } from "./types";
+import type { CallTool, DayData, DayTask, GoalProgress, PlanDay, PlanSuggestion, SleepRow, WeekPlan } from "./types";
 
 export type TodayData = {
   day: DayData;
   plan: PlanDay | null;
+  /** Ways to adjust the rest of this week (missed or repeated sessions). */
+  planSuggestions: PlanSuggestion[];
   goals: GoalProgress[];
   /** Last night's sleep, or the most recent night when today's is not in yet. */
   sleep: SleepRow | null;
@@ -33,5 +35,5 @@ export async function loadToday(call: CallTool): Promise<TodayData> {
     const recent = await call<SleepRow[]>("list_sleep", { limit: 3 });
     sleep = pickSleep(recent.filter((r) => r.date === recent[0]?.date));
   }
-  return { day, plan: plan.days.find((d) => d.isToday) ?? null, goals, sleep, trackers, dayTasks: dayPlan.tasks };
+  return { day, plan: plan.days.find((d) => d.isToday) ?? null, planSuggestions: plan.suggestions ?? [], goals, sleep, trackers, dayTasks: dayPlan.tasks };
 }

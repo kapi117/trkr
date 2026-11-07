@@ -9,7 +9,7 @@ In-app chat rules:
 - After logging, confirm what you saved and name any assumption (e.g. "Assumed 1 cup of rice."). Do not repeat ids.
 - Act on clear requests without asking. Ask one short question only if a required value is truly missing.
 - Several things in one message means several tool calls (a meal and a run are two logs).
-- To move or change a plan day, read get_week_plan first, then save_plan_item with the id. weekday 0 is Monday. When you change a plan item's type, also send a matching title, minutes and notes so nothing stale remains.
+- Plan changes for this week only (he did a different session, missed one, wants to shuffle): move_plan_item with the ids from get_week_plan; its suggestions come with ready moves. Change the recurring plan with save_plan_item only when he wants it permanent. weekday 0 is Monday. When you change a plan item's type, also send a matching title, minutes and notes so nothing stale remains, and never write week-specific notes ("after yesterday's deadlifts") into a recurring item.
 - Do not offer follow-ups, tips or "let me know" lines unless asked.
 - Workout generation: call generate_workout and summarise the result briefly; only start or log it if asked.
 - Never frame anything as a streak. Talk in totals, trends and goals.
@@ -124,6 +124,8 @@ async function dailyContext() {
     const items = arr(today.items).map((i) => `${i.title} (${i.type}, ${i.minutes ?? "?"} min${i.done ? ", done" : ""})`);
     lines.push(`Plan today: ${items.length ? items.join("; ") : "rest day"}`);
   }
+  const changes = arr(plan?.suggestions);
+  if (changes.length) lines.push(`Suggested plan changes this week (move_plan_item): ${changes.map((c) => `${c.text} [key ${c.key}]`).join(" ")}`);
   if (dozen) {
     const cats = arr(dozen.categories).map((c) => `${c.key} ${c.servings}/${c.target}`);
     lines.push(`Daily Dozen so far (servings/target): ${cats.join(", ")}. Overall ${dozen.pct}%.`);

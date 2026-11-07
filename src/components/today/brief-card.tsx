@@ -81,7 +81,7 @@ export function BriefCard({
   const sleepMissing = !brief.sleep || brief.sleep.status === "unknown";
   // The "Today:" line repeats the suggestion that is shown on top, so it is left out here.
   // Recovery and energy lines are drawn by ReadinessBlock instead.
-  const lines = brief.text.split("\n").filter((l) => !/^(Today:|Recovery|Holding it back|Energy:)/.test(l));
+  const lines = brief.text.split("\n").filter((l) => !/^(Today:|Recovery|Holding it back|Energy:|This week:)/.test(l));
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
   const nowMinutes = brief.date === localKey(Date.now(), tz).slice(0, 10) ? Number(parts.find((p) => p.type === "hour")?.value) * 60 + Number(parts.find((p) => p.type === "minute")?.value) : null;
   const wx = weatherLine(brief, weather, tz);

@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { and, eq, gte, lt, ne } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, isoDate, uuid, ToolError } from "./registry";
-import { addDays, localDate, startOfLocalDay, startOfWeek } from "@/lib/time";
+import { addDays, localDate, startOfWeek } from "@/lib/time";
+import { applyMoves, dismissSuggestion, matchWeek, planActivities, planSuggestions, readMoves } from "@/lib/plan";
 import { activeGoalProgress, GOAL_METRICS, GOAL_METRIC_HELP } from "@/lib/goals";
 
 const activityType = z.enum(schema.activityTypeEnum.enumValues);
@@ -92,43 +93,52 @@ export const deleteGoal = defineTool({
 export const getWeekPlan = defineTool({
   name: "get_week_plan",
   description:
-    "The weekly training plan for the current week (or the week containing weekStart): always 7 days, weekday 0=Monday. Each day has { weekday, date, isToday, items } and each item is a plan item plus `done`, true when an activity of the same type happened that local day (one activity satisfies one item). Use save_plan_item to change the plan.",
+    "The weekly training plan for the current week (or the week containing weekStart): always 7 days, weekday 0=Monday. Each day has { weekday, date, isToday, items }. Each item is a plan item placed on this week's day (movedFrom is the usual weekday when it was moved for this week only) plus `done` and `activityId`: one real session satisfies one item. It must match the item's type, cover a fair share of the planned minutes, fit its template or 'Strength A/B' letter, be an interval for an interval item, and not be a phone-detected fragment (those only count for commute rides). A session on another day of the week still ticks its item, and then `doneOn` is that date. For the current week `suggestions` lists ways to adjust the rest of the week (missed items, today's session repeating one from the last two days), each with `moves` to pass to move_plan_item. Use save_plan_item to change the recurring plan.",
   readOnly: true,
   input: z.object({ weekStart: isoDate.optional().describe("Any date in the target week, default today") }),
   async run({ weekStart }) {
     const today = localDate();
     const monday = startOfWeek(weekStart ?? today);
     const end = addDays(monday, 7);
-    const [items, acts] = await Promise.all([
+    const [items, acts, cfg] = await Promise.all([
       db.select().from(schema.planItems).orderBy(schema.planItems.sortOrder, schema.planItems.createdAt),
-      db
-        .select({ id: schema.activities.id, type: schema.activities.type, startedAt: schema.activities.startedAt })
-        .from(schema.activities)
-        .where(
-          and(
-            gte(schema.activities.startedAt, startOfLocalDay(monday)),
-            lt(schema.activities.startedAt, startOfLocalDay(end)),
-            ne(schema.activities.status, "in_progress"),
-          ),
-        ),
+      // Two days before Monday too, so Monday's "repeats Saturday" check can see the weekend
+      planActivities(addDays(monday, -2), end),
+      readMoves(),
     ]);
-    const available = new Map<string, string[]>(); // `${date}|${type}` -> activity ids
-    for (const a of acts) {
-      const key = `${localDate(a.startedAt)}|${a.type}`;
-      available.set(key, [...(available.get(key) ?? []), a.id]);
-    }
+    const inWeek = acts.filter((a) => localDate(a.startedAt) >= monday);
+    const matched = matchWeek(items, inWeek, monday, cfg.moves?.[monday] ?? {});
     const days = Array.from({ length: 7 }, (_, weekday) => {
       const date = addDays(monday, weekday);
-      const dayItems = items
-        .filter((it) => it.weekday === weekday)
-        .map((it) => {
-          const pool = available.get(`${date}|${it.type}`) ?? [];
-          const activityId = pool.shift();
-          return { ...it, done: activityId != null, activityId: activityId ?? null };
-        });
-      return { weekday, date, isToday: date === today, items: dayItems };
+      return { weekday, date, isToday: date === today, items: matched.filter((it) => it.weekday === weekday) };
     });
-    return { weekStart: monday, weekEnd: addDays(monday, 6), days };
+    const current = today >= monday && today < end;
+    const suggestions = current ? await planSuggestions(matched, monday, today, acts, cfg.dismissed?.[monday]) : [];
+    return { weekStart: monday, weekEnd: addDays(monday, 6), days, suggestions };
+  },
+});
+
+export const movePlanItem = defineTool({
+  name: "move_plan_item",
+  description:
+    "Move planned sessions to another day for ONE week only (default the current week); the recurring plan stays as it is. moves: [{itemId, toWeekday}] with weekday 0=Monday, or toWeekday null to put an item back on its usual day. Pass several moves to swap two days. Use this when he does a different session than planned, misses one, or wants to shuffle this week; the suggestions from get_week_plan come with ready-made moves. Use save_plan_item only for permanent plan changes. To hide a suggestion without moving anything, pass dismiss with its key.",
+  input: z.object({
+    moves: z.array(z.object({ itemId: uuid, toWeekday: z.number().int().min(0).max(6).nullable() })).default([]),
+    weekStart: isoDate.optional().describe("Any date in the target week, default today"),
+    dismiss: z.string().optional().describe("A suggestion key from get_week_plan to hide for this week"),
+  }),
+  async run({ moves, weekStart, dismiss }, ctx) {
+    const monday = startOfWeek(weekStart ?? localDate());
+    if (!moves.length && !dismiss) throw new ToolError("Nothing to do: pass moves or dismiss", 422);
+    if (moves.length) {
+      const ids = moves.map((m) => m.itemId);
+      const found = await db.select({ id: schema.planItems.id }).from(schema.planItems).where(inArray(schema.planItems.id, ids));
+      const missing = ids.filter((id) => !found.some((f) => f.id === id));
+      if (missing.length) throw new ToolError(`Plan item not found: ${missing.join(", ")}`, 404);
+      await applyMoves(monday, moves);
+    }
+    if (dismiss) await dismissSuggestion(monday, dismiss);
+    return getWeekPlan.run({ weekStart: monday }, ctx);
   },
 });
 
@@ -176,4 +186,4 @@ export const deletePlanItem = defineTool({
   },
 });
 
-export default [listGoals, saveGoal, deleteGoal, getWeekPlan, savePlanItem, deletePlanItem];
+export default [listGoals, saveGoal, deleteGoal, getWeekPlan, movePlanItem, savePlanItem, deletePlanItem];
