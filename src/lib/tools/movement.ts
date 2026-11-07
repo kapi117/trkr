@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq, lt, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool } from "./registry";
 import { getAppSettings } from "./app-settings";
@@ -11,6 +11,12 @@ import { getAppSettings } from "./app-settings";
 const PLACES = "places";
 const DEFAULT_RADIUS_M = 300;
 const MIN_MINUTES: Record<string, number> = { walk: 10, run: 5, ride: 5 };
+// Activity Recognition can stay in WALKING for hours while the phone is carried around an
+// office or a flat: 60 to 180 minute "walks" with a few hundred steps. Real walking is 80 to
+// 120 steps a minute, so a walk under this cadence is pottering, not a walk.
+export const MIN_WALK_CADENCE = 40;
+// Without steps, GPS decides: a "walk" that covers less than this is standing about.
+const MIN_WALK_KMH = 1.5;
 
 const point = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), label: z.string().optional() });
 type Point = z.infer<typeof point>;
@@ -156,6 +162,12 @@ export const movementIngest = defineTool({
         skip("too_short");
         continue;
       }
+      if (s.type === "walk") {
+        if (stepsPerMin != null ? stepsPerMin < MIN_WALK_CADENCE : avgKmh != null && avgKmh < MIN_WALK_KMH) {
+          skip(stepsPerMin != null ? "low_cadence" : "stationary");
+          continue;
+        }
+      }
 
       // Anything another source already recorded wins (watch, Caliber, manual, assistant).
       const [overlap] = await db
@@ -172,6 +184,30 @@ export const movementIngest = defineTool({
       if (overlap) {
         skip("overlaps_existing");
         continue;
+      }
+      // The phone can report the same stretch twice under different ids (an open movement and
+      // its closed copy). Keep the one with more steps; replace the stored one if the new one is better.
+      const phoneOverlaps = await db
+        .select({ id: schema.activities.id, raw: schema.activities.raw, durationS: schema.activities.durationS })
+        .from(schema.activities)
+        .where(
+          and(
+            eq(schema.activities.source, "phone"),
+            eq(schema.activities.type, s.type),
+            ne(schema.activities.externalId, `phone:${s.id}`),
+            lt(schema.activities.startedAt, endedAt),
+            sql`coalesce(${schema.activities.endedAt}, ${schema.activities.startedAt} + interval '1 minute') > ${startedAt.toISOString()}::timestamptz`,
+          ),
+        );
+      if (phoneOverlaps.length) {
+        const stepsOf = (raw: unknown) => Number((raw as { steps?: number } | null)?.steps ?? 0);
+        // A stored row from before the cadence rule never blocks a real walk
+        const real = (o: (typeof phoneOverlaps)[number]) => s.type !== "walk" || !o.durationS || stepsOf(o.raw) / (o.durationS / 60) >= MIN_WALK_CADENCE;
+        if (phoneOverlaps.some((o) => real(o) && stepsOf(o.raw) >= (s.steps ?? 0))) {
+          skip("duplicate_phone");
+          continue;
+        }
+        await db.delete(schema.activities).where(inArray(schema.activities.id, phoneOverlaps.map((o) => o.id)));
       }
 
       const from = placeAt(s.startLoc ?? undefined, places);

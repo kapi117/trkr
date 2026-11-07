@@ -37,7 +37,7 @@ export function PlanEditor({ initial }: { initial: WeekPlan }) {
       <h2 id="plan-h" className="font-display text-2xl font-extrabold tracking-tight">
         Weekly plan
       </h2>
-      <p className="mt-1 text-ink-muted">A default to flex around work and recovery, not a rule. Done means an activity of that type was logged.</p>
+      <p className="mt-1 text-ink-muted">A default to flex around work and recovery, not a rule. Done means a matching session happened this week; moves from Today apply to this week only.</p>
       {error ? (
         <p role="alert" className="mt-2 font-medium text-danger">
           {error}
@@ -69,12 +69,13 @@ export function PlanEditor({ initial }: { initial: WeekPlan }) {
                       <p className="text-sm text-ink-muted">
                         {kind ? ACTIVITY[kind].label : capitalize(it.type)}
                         {it.minutes ? ` · ${it.minutes} min` : ""}
+                        {it.movedFrom != null ? ` · Moved from ${weekdayName(it.movedFrom)}, this week only` : ""}
                       </p>
                     </div>
                     {it.done ? (
                       <span className="inline-flex items-center gap-1 text-sm font-bold">
                         <Check className="size-4" aria-hidden />
-                        Done
+                        {it.doneOn ? `Done ${weekdayName((new Date(`${it.doneOn}T12:00:00Z`).getUTCDay() + 6) % 7)}` : "Done"}
                       </span>
                     ) : null}
                     <Button
@@ -83,7 +84,8 @@ export function PlanEditor({ initial }: { initial: WeekPlan }) {
                       aria-label={`Edit ${it.title}`}
                       onClick={() => {
                         setEditing(it);
-                        setWeekday(it.weekday);
+                        // Editing changes the recurring plan, so start from the usual day, not this week's move
+                        setWeekday(it.movedFrom ?? it.weekday);
                         setOpen(true);
                       }}
                     >
@@ -111,7 +113,7 @@ export function PlanEditor({ initial }: { initial: WeekPlan }) {
 }
 
 function PlanForm({ item, weekday: initialDay, onDone }: { item?: PlanItem; weekday: number; onDone: () => void }) {
-  const [weekday, setWeekday] = useState(String(item?.weekday ?? initialDay));
+  const [weekday, setWeekday] = useState(String(item?.movedFrom ?? item?.weekday ?? initialDay));
   const [type, setType] = useState<string>(item?.type ?? "strength");
   const [title, setTitle] = useState(item?.title ?? "");
   const [minutes, setMinutes] = useState(item?.minutes ? String(item.minutes) : "");

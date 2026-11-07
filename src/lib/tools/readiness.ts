@@ -3,6 +3,7 @@ import { and, eq, gte, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sleepByDay, type SleepRow } from "@/lib/sleep";
 import { addDays, localDate, startOfLocalDay, TZ } from "@/lib/time";
+import { collapseOverlaps } from "@/lib/plan";
 import { defineTool, isoDate } from "./registry";
 import { INTERVAL_TITLE, recoverySignal } from "./brief";
 
@@ -38,9 +39,12 @@ async function sleepNeedHours() {
 const WEIGHTS = { hrv: 0.25, sleep: 0.25, restingHr: 0.15, sleepDebt: 0.15, regularity: 0.1, load: 0.1 } as const;
 type Key = keyof typeof WEIGHTS;
 
-/** RPE-equivalent (0-10) assumed for a session with no rating. Interval-titled runs count as hard, like the brief does. */
+/**
+ * RPE-equivalent (0-10) assumed for a session with no rating. Interval-titled runs count as hard, like the brief does.
+ * An unrated walk is everyday movement, not training, so it adds no load (a walk he rates still counts).
+ */
 const DEFAULT_RPE: Record<string, number> = {
-  walk: 2, yoga: 2, mobility: 2, hike: 3, ride: 3, run: 5, swim: 5, sport: 5, strength: 6, climb: 6, other: 4,
+  walk: 0, yoga: 2, mobility: 2, hike: 3, ride: 3, run: 5, swim: 5, sport: 5, strength: 6, climb: 6, other: 4,
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -151,18 +155,30 @@ function sleepComponents(date: string, nights: Map<string, SleepRow>, SLEEP_NEED
 async function loadComponent(date: string) {
   const from = addDays(date, -29);
   const acts = await db
-    .select({ type: schema.activities.type, title: schema.activities.title, startedAt: schema.activities.startedAt, durationS: schema.activities.durationS, rpe: schema.activities.rpe })
+    .select({
+      id: schema.activities.id,
+      type: schema.activities.type,
+      title: schema.activities.title,
+      startedAt: schema.activities.startedAt,
+      endedAt: schema.activities.endedAt,
+      durationS: schema.activities.durationS,
+      rpe: schema.activities.rpe,
+      source: schema.activities.source,
+      templateId: schema.activities.templateId,
+    })
     .from(schema.activities)
     .where(and(gte(schema.activities.startedAt, startOfLocalDay(from)), lt(schema.activities.startedAt, startOfLocalDay(addDays(date, 1))), ne(schema.activities.status, "in_progress")));
 
   const perDay = new Map<string, number>();
   let estimated = 0;
-  for (const a of acts) {
+  // A watch recording and an app log of the same workout count once
+  for (const a of collapseOverlaps(acts)) {
     const min = (a.durationS ?? 0) / 60;
     if (!min) continue;
     let rpe = a.rpe;
     if (rpe == null) {
       rpe = a.type === "run" && INTERVAL_TITLE.test(a.title ?? "") ? 8 : (DEFAULT_RPE[a.type] ?? 4);
+      if (!rpe) continue;
       if (localDate(a.startedAt) >= addDays(date, -2)) estimated++;
     }
     const d = localDate(a.startedAt);

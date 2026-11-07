@@ -11,11 +11,12 @@ import type { ActivityDefaults } from "@/components/log/entry-forms";
 import { EditSheet } from "@/components/log/edit-sheet";
 import { buildEntries, entryIcon, entryKind, entryLabel, entrySummary, type Entry } from "@/components/log/entries";
 import { KindMark } from "@/components/log/fields";
-import { capitalize, formatDuration, formatLongDate, formatShortDate, formatTime, round1 } from "@/components/log/format";
+import { capitalize, formatDuration, formatLongDate, formatShortDate, formatTime, round1, weekdayName } from "@/components/log/format";
 import { AssistantSlot } from "./assistant-slot";
 import { BriefCard } from "./brief-card";
 import { DayPlanCard } from "./day-plan-card";
 import { DozenCompact } from "./dozen-compact";
+import { PlanSuggestions } from "./plan-suggestions";
 import { TrackersCard } from "./trackers-card";
 import { useWeather, WeatherStrip } from "./weather-strip";
 import { templatePreviewHref } from "@/components/train/links";
@@ -131,7 +132,8 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                           <p className="font-display text-lg font-bold leading-6">{it.title}</p>
                           <p className="text-sm text-ink-muted">
                             {kind ? ACTIVITY[kind].label : capitalize(it.type)}
-                            {it.minutes ? ` · ${it.minutes} min` : ""} · See exercises
+                            {it.minutes ? ` · ${it.minutes} min` : ""}
+                            {it.movedFrom != null ? ` · Moved from ${weekdayName(it.movedFrom)}` : ""} · See exercises
                           </p>
                         </Link>
                       ) : (
@@ -140,6 +142,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                           <p className="text-sm text-ink-muted">
                             {kind ? ACTIVITY[kind].label : capitalize(it.type)}
                             {it.minutes ? ` · ${it.minutes} min` : ""}
+                            {it.movedFrom != null ? ` · Moved from ${weekdayName(it.movedFrom)}` : ""}
                           </p>
                         </div>
                       )}
@@ -174,6 +177,7 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
                 .
               </p>
             )}
+            <PlanSuggestions suggestions={data.planSuggestions} onChanged={() => void refresh()} />
           </section>
 
           <section aria-labelledby="logged-h">
