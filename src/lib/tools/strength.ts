@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-o
 import { db, schema } from "@/db";
 import { defineTool, isoDate, isoDateTime, sourceInput, uuid, ToolError, type ToolContext } from "./registry";
 import { addDays, localDate, parseWhen, startOfLocalDay, startOfWeek } from "@/lib/time";
+import { refreshGarmin } from "@/lib/garmin-refresh";
 import {
   compactExercise,
   createExercise as createLibraryExercise,
@@ -590,6 +591,8 @@ export const finishWorkout = defineTool({
       })
       .where(eq(schema.activities.id, a.id))
       .returning();
+    // Merge with a watch recording if one already synced, and send the sets to Garmin
+    await refreshGarmin({ force: true });
     return { activity: { ...row, raw: undefined }, summary: await sessionSummary(a.id) };
   },
 });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq, gte, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { sleepByDay, type SleepRow } from "@/lib/sleep";
 import { addDays, localDate, startOfLocalDay, TZ } from "@/lib/time";
@@ -46,6 +46,8 @@ type Key = keyof typeof WEIGHTS;
 const DEFAULT_RPE: Record<string, number> = {
   walk: 0, yoga: 2, mobility: 2, hike: 3, ride: 3, run: 5, swim: 5, sport: 5, strength: 6, climb: 6, other: 4,
 };
+
+const ASSUMED_SESSION_MIN = 60;
 
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 /** Straight line: `at0` scores 0, `at100` scores 100, clamped outside. */
@@ -173,7 +175,9 @@ async function loadComponent(date: string) {
   let estimated = 0;
   // A watch recording and an app log of the same workout count once
   for (const a of collapseOverlaps(acts)) {
-    const min = (a.durationS ?? 0) / 60;
+    // A climbing or gym session logged without a duration (he climbs without the watch and
+    // may only tell the assistant the grades) still counts, as a typical hour
+    const min = (a.durationS ?? 0) / 60 || (a.type === "climb" || a.type === "strength" ? ASSUMED_SESSION_MIN : 0);
     if (!min) continue;
     let rpe = a.rpe;
     if (rpe == null) {
@@ -232,6 +236,43 @@ async function heartComponents(date: string) {
   return { hrvC, rhrC };
 }
 
+/**
+ * What the watch itself says about the day (Venu 4): Training Readiness, HRV status, recovery
+ * time and skin temperature. Shown next to our score, not mixed into it: Garmin's number already
+ * weighs sleep, HRV and load, so averaging it in would count them twice.
+ */
+async function garminView(date: string) {
+  const rows = await db
+    .select({ kind: schema.metrics.kind, value: schema.metrics.value, raw: schema.metrics.raw })
+    .from(schema.metrics)
+    .where(
+      and(
+        eq(schema.metrics.source, "garmin"),
+        inArray(schema.metrics.kind, ["training_readiness", "hrv", "skin_temp_dev", "acwr"]),
+        gte(schema.metrics.recordedAt, startOfLocalDay(date)),
+        lt(schema.metrics.recordedAt, startOfLocalDay(addDays(date, 1))),
+      ),
+    )
+    .orderBy(desc(schema.metrics.recordedAt));
+  const get = (k: string) => rows.find((r) => r.kind === k);
+  const tr = get("training_readiness");
+  const trRaw = (tr?.raw ?? {}) as { level?: string; feedbackShort?: string; recoveryTime?: number };
+  const hrvStatus = ((get("hrv")?.raw ?? {}) as { status?: string }).status ?? null;
+  const skin = get("skin_temp_dev")?.value ?? null;
+  const acwr = get("acwr");
+  if (!tr && !hrvStatus && skin == null) return null;
+  return {
+    trainingReadiness: tr ? Math.round(tr.value) : null,
+    level: trRaw.level?.toLowerCase() ?? null,
+    feedback: trRaw.feedbackShort?.toLowerCase().replace(/_/g, " ") ?? null,
+    // Garmin reports recovery time in minutes
+    recoveryHours: trRaw.recoveryTime != null ? Math.round(trRaw.recoveryTime / 60) : null,
+    hrvStatus: hrvStatus?.toLowerCase() ?? null,
+    skinTempDevC: skin,
+    trainingStatus: ((acwr?.raw ?? {}) as { trainingStatus?: string }).trainingStatus ?? null,
+  };
+}
+
 /** Day bands in local minutes, from wake time and sleep debt. */
 function energyCurve(wakeMin: number, bedMin: number, debtH: number | null, nowMin: number | null) {
   const debt = debtH ?? 0;
@@ -261,7 +302,7 @@ function energyCurve(wakeMin: number, bedMin: number, debtH: number | null, nowM
 export async function readinessFor(date: string) {
   const [nights, SLEEP_NEED_H] = await Promise.all([sleepByDay(addDays(date, -14), addDays(date, 1)), sleepNeedHours()]);
   const s = sleepComponents(date, nights, SLEEP_NEED_H);
-  const [{ hrvC, rhrC }, l] = await Promise.all([heartComponents(date), loadComponent(date)]);
+  const [{ hrvC, rhrC }, l, garmin] = await Promise.all([heartComponents(date), loadComponent(date), garminView(date)]);
   const components: Component[] = [hrvC, s.sleep, rhrC, s.sleepDebt, s.regularity, l.load];
 
   const used = components.filter((c) => c.score != null);
@@ -292,6 +333,13 @@ export async function readinessFor(date: string) {
   } else {
     lines.push(`Recovery: score still building (${used.length} of ${components.length} inputs). It needs a few more nights of watch data: ${components.filter((c) => c.score == null).map((c) => c.label.toLowerCase()).join(", ")}.`);
   }
+  if (garmin?.trainingReadiness != null) {
+    lines.push(
+      `Garmin: Training Readiness ${garmin.trainingReadiness}${garmin.level ? ` (${garmin.level})` : ""}${garmin.recoveryHours ? `, recovery time ${garmin.recoveryHours} h` : ""}${garmin.hrvStatus ? `, HRV ${garmin.hrvStatus}` : ""}.`,
+    );
+  }
+  // A clear rise in skin temperature can come before feeling ill
+  if (garmin?.skinTempDevC != null && garmin.skinTempDevC >= 0.8) lines.push(`Skin temperature is ${garmin.skinTempDevC} C above your usual: take it easier if you feel off.`);
   if (curve) {
     const peak = curve.bands.find((b) => b.key === "morning_peak");
     const second = curve.bands.find((b) => b.key === "evening_peak");
@@ -311,6 +359,7 @@ export async function readinessFor(date: string) {
     missing: components.filter((c) => c.score == null).map((c) => ({ key: c.key, label: c.label, why: c.note })),
     sleep: { hours: s.hours == null ? null : round1(s.hours), source: s.last?.source ?? null, debtHours: s.debtH == null ? null : round1(s.debtH), needHours: SLEEP_NEED_H },
     load: { todayAU: l.todayAU, ratio: l.ratio == null ? null : round1(l.ratio) },
+    garmin,
     energy: curve ? { ...curve, wake: hhmm(wakeMin!), bedtime: hhmm(bedMin!), usualBedtime: s.habitualBed != null ? hhmm(s.habitualBed) : null, bedtimeTarget, model: "Modelled from wake time and sleep debt, not measured" } : null,
     text: lines.join("\n"),
   };
@@ -321,7 +370,7 @@ export type Readiness = Awaited<ReturnType<typeof readinessFor>>;
 export const getReadiness = defineTool({
   name: "get_readiness",
   description:
-    "His recovery score for a day (default today) and a modelled energy curve. Returns { score 0-100 or null, band primed|good|moderate|low, coverage 0-1 and confidence (how much of the full picture the score stands on), components [{ key, label, score, weight, value, baseline, note }] for HRV, last night's sleep, resting HR, sleep debt, sleep regularity and recent training load (missing ones have score null and say why), sleep { hours, debtHours, needHours }, energy { bands [{label, start, end, energy, tip}] for waking up, morning peak, steady, afternoon dip, second wind, wind down; now (current band); caffeineCutoff; lastBigMeal; bedtimeTarget }, text }. Use it for 'how recovered am I', 'when should I do deep work / train today', 'when should I go to bed'. The energy curve is a model from wake time and sleep debt; say so if asked how it knows.",
+    "His recovery score for a day (default today) and a modelled energy curve. Returns { score 0-100 or null, band primed|good|moderate|low, coverage 0-1 and confidence (how much of the full picture the score stands on), components [{ key, label, score, weight, value, baseline, note }] for HRV, last night's sleep, resting HR, sleep debt, sleep regularity and recent training load (missing ones have score null and say why), sleep { hours, debtHours, needHours }, garmin { trainingReadiness 0-100, level, feedback, recoveryHours, hrvStatus, skinTempDevC, trainingStatus } (what his Garmin watch says, or null), energy { bands [{label, start, end, energy, tip}] for waking up, morning peak, steady, afternoon dip, second wind, wind down; now (current band); caffeineCutoff; lastBigMeal; bedtimeTarget }, text }. Use it for 'how recovered am I', 'when should I do deep work / train today', 'when should I go to bed'. The energy curve is a model from wake time and sleep debt; say so if asked how it knows.",
   readOnly: true,
   input: z.object({ date: isoDate.optional().describe("Local day, default today") }),
   async run({ date }) {

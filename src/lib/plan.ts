@@ -102,7 +102,8 @@ export function collapseOverlaps(acts: ActRow[]) {
   const sorted = [...acts].sort((a, b) => specific(b) - specific(a) || minutes(b) - minutes(a));
   const kept: ActRow[] = [];
   for (const a of sorted) {
-    const dup = kept.find((k) => k.type === a.type && overlapS(k, a) >= 0.5 * Math.min(minutes(k), minutes(a)) * 60);
+    // overlapS > 0 so a session logged without a duration is not taken for a copy of another day's
+    const dup = kept.find((k) => { const o = overlapS(k, a); return k.type === a.type && o > 0 && o >= 0.5 * Math.min(minutes(k), minutes(a)) * 60; });
     if (!dup) kept.push(a);
   }
   return kept;

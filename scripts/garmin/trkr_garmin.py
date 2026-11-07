@@ -290,6 +290,62 @@ def map_daily_metrics(day: str, summary: dict[str, Any] | None, hrv: dict[str, A
     return [m for m in out if m]
 
 
+def map_sleep_metrics(data: dict[str, Any] | None, tz: ZoneInfo) -> list[dict[str, Any]]:
+    """Overnight readings that ride along in the sleep payload (Venu 4 and newer): SpO2 and skin temperature."""
+    d = data or {}
+    dto = d.get("dailySleepDTO") or {}
+    day = dto.get("calendarDate")
+    if not day or not dto.get("sleepTimeSeconds"):
+        return []
+    out = [
+        _metric("spo2", day, dto.get("averageSpO2Value"), "%", tz, raw={k: dto.get(k) for k in ("lowestSpO2Value", "highestSpO2Value", "averageSpO2HRSleep")}),
+    ]
+    if d.get("skinTempDataExists"):
+        # Deviation from his own baseline, not an absolute temperature
+        out.append(_metric("skin_temp_dev", day, d.get("avgSkinTempDeviationC"), "C", tz, raw={"calibrationDays": d.get("skinTempCalibrationDays")}))
+    return [m for m in out if m]
+
+
+def map_training_readiness(day: str, data: Any, tz: ZoneInfo) -> list[dict[str, Any]]:
+    """Garmin's Training Readiness: the morning (after wake) snapshot for the day."""
+    entries = data if isinstance(data, list) else ([data] if isinstance(data, dict) else [])
+    entries = [e for e in entries if (e or {}).get("calendarDate", day) == day and e.get("score") is not None]
+    if not entries:
+        return []
+    e = next((x for x in entries if x.get("inputContext") == "AFTER_WAKEUP_RESET"), entries[-1])
+    keep = (
+        "level", "feedbackShort", "feedbackLong", "recoveryTime", "acuteLoad", "hrvWeeklyAverage", "sleepScore",
+        "sleepScoreFactorPercent", "recoveryTimeFactorPercent", "acwrFactorPercent", "stressHistoryFactorPercent",
+        "hrvFactorPercent", "sleepHistoryFactorPercent", "inputContext", "timestampLocal",
+    )
+    m = _metric("training_readiness", day, e.get("score"), "score", tz, raw={k: e.get(k) for k in keep if k in e})
+    return [m] if m else []
+
+
+def map_training_status(day: str, data: dict[str, Any] | None, tz: ZoneInfo) -> list[dict[str, Any]]:
+    """Training Status, acute and chronic load, and the latest VO2 max, from get_training_status()."""
+    d = data or {}
+    out: list[dict[str, Any] | None] = []
+    vo2 = ((d.get("mostRecentVO2Max") or {}).get("generic")) or {}
+    v = vo2.get("vo2MaxPreciseValue") if vo2.get("vo2MaxPreciseValue") is not None else vo2.get("vo2MaxValue")
+    if v is not None and vo2.get("calendarDate"):
+        out.append(_metric("vo2max", vo2["calendarDate"], v, "ml/kg/min", tz, raw=vo2))
+    by_device = ((d.get("mostRecentTrainingStatus") or {}).get("latestTrainingStatusData")) or {}
+    status = next((s for s in by_device.values() if s.get("primaryTrainingDevice")), None) or next(iter(by_device.values()), None)
+    if status and status.get("calendarDate") == day:
+        acute = status.get("acuteTrainingLoadDTO") or {}
+        balance = next(iter((((d.get("mostRecentTrainingLoadBalance") or {}).get("metricsTrainingLoadBalanceDTOMap")) or {}).values()), {}) or {}
+        info = {
+            "trainingStatus": status.get("trainingStatusFeedbackPhrase"),
+            "acwrStatus": acute.get("acwrStatus"),
+            "loadBalance": balance.get("trainingBalanceFeedbackPhrase"),
+        }
+        out.append(_metric("training_load_acute", day, acute.get("dailyTrainingLoadAcute"), "load", tz, raw=info))
+        out.append(_metric("training_load_chronic", day, acute.get("dailyTrainingLoadChronic"), "load", tz))
+        out.append(_metric("acwr", day, acute.get("dailyAcuteChronicWorkloadRatio"), "ratio", tz, raw=info))
+    return [m for m in out if m]
+
+
 def map_weights(data: dict[str, Any] | None, tz: ZoneInfo) -> list[dict[str, Any]]:
     """Weigh-ins (Garmin stores grams) from get_weigh_ins()."""
     d = data or {}
@@ -358,6 +414,12 @@ class FixtureGarmin:
     def get_weigh_ins(self, start: str, end: str) -> Any:
         return self._load("weigh_ins.json", {})
 
+    def get_training_readiness(self, d: str) -> Any:
+        return self._load("training_readiness.json", {}).get(d)
+
+    def get_training_status(self, d: str) -> Any:
+        return self._load("training_status.json", {}).get(d)
+
 
 # ---------- Pull ----------
 
@@ -407,17 +469,23 @@ def pull(g: Any, days: int, cfg: dict[str, Any], tz: ZoneInfo, log=print) -> Pul
             p.activities.append(m)
 
     for d in day_list:
-        sl = map_sleep(attempt(f"sleep {d}", lambda: g.get_sleep_data(d)))
+        sleep_raw = attempt(f"sleep {d}", lambda: g.get_sleep_data(d))
+        sl = map_sleep(sleep_raw)
         if sl:
             p.sleep.append(sl)
+            p.metrics.extend(map_sleep_metrics(sleep_raw, tz))
         summary = attempt(f"summary {d}", lambda: g.get_user_summary(d))
         hrv = attempt(f"hrv {d}", lambda: g.get_hrv_data(d))
         vo2 = attempt(f"vo2max {d}", lambda: g.get_max_metrics(d))
         p.metrics.extend(map_daily_metrics(d, summary, hrv, vo2, tz))
+        p.metrics.extend(map_training_readiness(d, attempt(f"readiness {d}", lambda: g.get_training_readiness(d)), tz))
+        p.metrics.extend(map_training_status(d, attempt(f"training status {d}", lambda: g.get_training_status(d)), tz))
 
     p.metrics.extend(map_weights(attempt("weight", lambda: g.get_weigh_ins(start, end)), tz))
-    # A sleep payload for 'today' can repeat the previous call's date; keep one per date
+    # A sleep payload for 'today' can repeat the previous call's date; keep one per date.
+    # The latest VO2 max comes back with every day's training status; keep one per id.
     p.sleep = list({s["date"]: s for s in p.sleep}.values())
+    p.metrics = list({m["externalId"]: m for m in p.metrics}.values())
     return p
 
 
@@ -432,6 +500,202 @@ def _garmin_exceptions() -> dict[str, Any]:
             pass
 
         return {"auth": _Never, "rate": _Never}
+
+
+# ---------- Push: strength sessions logged in trkr -> Garmin ----------
+#
+# He logs sets on the phone. Garmin should still show the session with its sets:
+#  - recorded on the watch too (the sync merged it into the trkr session, so it carries the
+#    Garmin activity id): replace that activity's exercise sets with trkr's
+#  - not recorded on the watch: create a private manual strength activity on Garmin, then
+#    give it the sets. Waits CREATE_AFTER_H after the session ends, so a watch recording that
+#    is still syncing gets merged instead of doubled.
+# PUT /activity-service/activity/{id}/exerciseSets replaces all sets; Garmin checks each
+# category against its FIT enum. A changed session is pushed again (hash of the payload).
+
+CREATE_AFTER_H = 3
+CREATE_SINCE = "2026-11-07"  # sessions before the Venu 4 are not recreated on Garmin
+PUSH_DAYS = 14
+
+# First match wins, on the lowercased exercise name. Categories are Garmin's FIT exercise categories.
+CATEGORY_RULES: list[tuple[tuple[str, ...], str]] = [
+    (("leg curl", "nordic", "glute ham", "hamstring curl"), "LEG_CURL"),
+    (("hyperextension", "back extension", "superman", "reverse hyper"), "HYPEREXTENSION"),
+    (("hip thrust", "bridge", "hip raise", "glute raise", "butt lift"), "HIP_RAISE"),
+    (("deadlift", "good morning", "rdl", "pull through"), "DEADLIFT"),
+    (("split squat", "lunge", "step up", "step-up"), "LUNGE"),
+    (("squat", "leg press", "hack"), "SQUAT"),
+    (("calf", "tibialis"), "CALF_RAISE"),
+    (("leg raise", "knee raise"), "LEG_RAISE"),
+    (("crunch", "sit-up", "situp"), "CRUNCH"),
+    (("plank",), "PLANK"),
+    (("pallof", "wood chop", "woodchop", "cable lift", "russian twist", "dead bug"), "CORE"),
+    (("carry", "farmer"), "CARRY"),
+    (("pulldown", "pull-down", "pullup", "pull-up", "pull up", "chin", "dead hang", "scapular"), "PULL_UP"),
+    (("face pull", "rear delt", "reverse fly", "reverse machine fly", "row"), "ROW"),
+    (("shrug",), "SHRUG"),
+    (("lateral raise", "side lateral", "front raise", "deltoid raise"), "LATERAL_RAISE"),
+    (("shoulder press", "overhead press", "military", "arnold", "push press"), "SHOULDER_PRESS"),
+    (("fly", "flye", "crossover", "butterfly", "pec deck", "iron cross"), "FLYE"),
+    (("push-up", "pushup", "push up"), "PUSH_UP"),
+    (("bench press", "chest press", "floor press", "smith machine bench"), "BENCH_PRESS"),
+    (("triceps", "tricep", "pushdown", "skull", "dip"), "TRICEPS_EXTENSION"),
+    (("curl",), "CURL"),
+    (("adduct", "abduct", "hip circle", "clamshell"), "HIP_STABILITY"),
+    (("swing",), "HIP_SWING"),
+    (("clean", "snatch", "jerk"), "OLYMPIC_LIFT"),
+]
+# Sub-category names Garmin is known to accept. Everything else goes up as name=None,
+# which Garmin always accepts under a valid category.
+NAME_RULES: dict[str, str] = {"barbell bench press": "BARBELL_BENCH_PRESS"}
+
+
+def garmin_exercise(name: str) -> dict[str, Any]:
+    import re
+
+    n = (name or "").lower()
+    # Needles match at a word start, so "chin" does not hit "machine" and "row" does not hit "narrow"
+    hit = lambda needles: any(re.search(r"\b" + re.escape(x), n) for x in needles)  # noqa: E731
+    category = next((cat for needles, cat in CATEGORY_RULES if hit(needles)), "UNKNOWN")
+    sub = next((v for k, v in NAME_RULES.items() if k in n), None)
+    return {"category": category, "name": sub, "probability": 100}
+
+
+def _gmt(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.0")
+
+
+def build_exercise_sets(session: dict[str, Any], with_names: bool = True) -> list[dict[str, Any]]:
+    """trkr sets -> Garmin exerciseSets: ACTIVE sets with REST gaps, in the order he logged them.
+
+    Each set ends when he logged it. When the log times are unusable (all logged at once
+    afterwards, or outside the session), the sets are spread evenly over the session.
+    """
+    start = _parse_dt(session["startedAt"])
+    end = _parse_dt(session.get("endedAt")) or (start + timedelta(seconds=session.get("durationS") or 3600))
+    sets = sorted(session.get("sets") or [], key=lambda s: s.get("createdAt") or "")
+    if not sets or start is None:
+        return []
+
+    def work_s(s: dict[str, Any]) -> float:
+        if s.get("durationS"):
+            return float(s["durationS"])
+        return max(20.0, min(90.0, (s.get("reps") or 8) * 3.5))
+
+    logged = [_parse_dt(s.get("createdAt")) for s in sets]
+    usable = all(t and start <= t <= end + timedelta(minutes=30) for t in logged) and (
+        len(sets) < 3 or (max(logged) - min(logged)).total_seconds() > 60 * len(sets) / 3
+    )
+    slot = (end - start).total_seconds() / len(sets)
+    out: list[dict[str, Any]] = []
+    prev_end = start
+    for i, s in enumerate(sets):
+        dur = work_s(s)
+        if usable:
+            set_end = max(logged[i], prev_end + timedelta(seconds=dur))
+        else:
+            set_end = start + timedelta(seconds=slot * (i + 1))
+        set_start = max(prev_end, set_end - timedelta(seconds=dur))
+        rest = (set_start - prev_end).total_seconds()
+        if out and rest >= 5:
+            out.append({"exercises": [], "duration": round(rest, 1), "repetitionCount": None, "weight": None, "setType": "REST", "startTime": _gmt(prev_end), "wktStepIndex": None})
+        ex = garmin_exercise(s.get("exerciseName") or "")
+        if not with_names:
+            ex["name"] = None
+        weight = s.get("weightKg")
+        out.append(
+            {
+                "exercises": [ex],
+                "duration": round((set_end - set_start).total_seconds(), 1),
+                "repetitionCount": s.get("reps"),
+                "weight": round(weight * 1000, 1) if weight else None,  # Garmin stores grams
+                "setType": "ACTIVE",
+                "startTime": _gmt(set_start),
+                "wktStepIndex": None,
+            }
+        )
+        prev_end = set_end
+    for i, s in enumerate(out):
+        s["messageIndex"] = i
+    return out
+
+
+def _put_sets(g: Any, garmin_id: str, session: dict[str, Any]) -> list[dict[str, Any]]:
+    """Replace the activity's sets. Retries without sub-category names if Garmin rejects one."""
+    sets = build_exercise_sets(session)
+    try:
+        g.set_activity_exercise_sets(garmin_id, {"activityId": int(garmin_id), "exerciseSets": sets})
+    except Exception as e:
+        if "400" not in str(e) and "Invalid" not in str(e):
+            raise
+        sets = build_exercise_sets(session, with_names=False)
+        g.set_activity_exercise_sets(garmin_id, {"activityId": int(garmin_id), "exerciseSets": sets})
+    return sets
+
+
+def _session_hash(session: dict[str, Any]) -> str:
+    import hashlib
+
+    basis = [session.get("title"), session.get("startedAt"), session.get("durationS")] + [
+        [s.get("exerciseName"), s.get("reps"), s.get("weightKg"), s.get("durationS"), s.get("createdAt")] for s in session.get("sets") or []
+    ]
+    return hashlib.sha256(json.dumps(basis, default=str).encode()).hexdigest()[:16]
+
+
+def push_strength(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None = None) -> dict[str, Any]:
+    """Push trkr strength sessions from the last PUSH_DAYS days to Garmin. Returns counts and errors."""
+    res: dict[str, Any] = {"updated": 0, "created": 0, "unchanged": 0, "waiting": 0, "errors": []}
+    sessions = trkr.call("garmin_strength_to_push", {"days": PUSH_DAYS, **({"activityId": only} if only else {})}).get("sessions") or []
+    now = datetime.now(timezone.utc)
+    for s in sessions:
+        h = _session_hash(s)
+        pushed = s.get("pushed") or {}
+        garmin_id = s.get("externalId") if s.get("source") == "garmin" else None
+        if pushed.get("hash") == h and (garmin_id is None or pushed.get("externalId") == garmin_id):
+            res["unchanged"] += 1
+            continue
+        try:
+            if garmin_id:
+                _put_sets(g, garmin_id, s)
+                if s.get("title"):
+                    g.update_activity(garmin_id, {"activityName": s["title"]})
+                trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": garmin_id, "hash": h})
+                res["updated"] += 1
+                log(f"  pushed sets to Garmin activity {garmin_id} ({s.get('title')})")
+                continue
+            start = _parse_dt(s["startedAt"])
+            end = _parse_dt(s.get("endedAt")) or (start + timedelta(seconds=s.get("durationS") or 0))
+            if start.astimezone(tz).date().isoformat() < CREATE_SINCE or (now - end) < timedelta(hours=CREATE_AFTER_H):
+                res["waiting"] += 1
+                continue
+            created = g.create_manual_activity_from_json(
+                {
+                    "activityTypeDTO": {"typeKey": "strength_training"},
+                    "accessControlRuleDTO": {"typeId": 2, "typeKey": "private"},
+                    "timeZoneUnitDTO": {"unitKey": str(tz)},
+                    "activityName": s.get("title") or "Strength",
+                    "metadataDTO": {"autoCalcCalories": True},
+                    "summaryDTO": {
+                        "startTimeLocal": start.astimezone(tz).strftime("%Y-%m-%dT%H:%M:%S.000"),
+                        "distance": 0,
+                        "duration": max(60, int((end - start).total_seconds())),
+                    },
+                }
+            )
+            new_id = str(created["activityId"])
+            # Link first: if setting the sets fails, the next run updates this activity instead of creating another
+            trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": new_id, "hash": "", "link": True})
+            _put_sets(g, new_id, s)
+            trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": new_id, "hash": h})
+            res["created"] += 1
+            log(f"  created Garmin activity {new_id} for {s.get('title')}")
+        except Exception as e:
+            if type(e).__name__ in ("GarminConnectAuthenticationError", "GarminConnectTooManyRequestsError"):
+                raise
+            msg = f"push {s.get('id')}: {type(e).__name__}: {str(e)[:200]}"
+            res["errors"].append(msg)
+            log(f"  warn {msg}")
+    return res
 
 
 # ---------- Orchestration ----------
@@ -548,6 +812,13 @@ def run_sync(days: int = 3, dry_run: bool = False, fixtures: str | None = None, 
         return finish(SyncResult("error", f"push to trkr failed: {e}", {**summary, "pushed": results}))
 
     summary["pushed"] = results
+    if not fixtures:
+        try:
+            summary["strength"] = push_strength(g, trkr, tz, log=log)
+            pulled.errors.extend(summary["strength"]["errors"])
+        except Exception as e:
+            pulled.errors.append(f"strength push: {type(e).__name__}: {str(e)[:200]}")
+        _save_if_changed(trkr, g, started_tokens, log)
     if pulled.errors:
         return finish(SyncResult("partial", "; ".join(pulled.errors)[:1500], summary))
     return finish(SyncResult("ok", None, summary))

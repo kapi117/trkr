@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { count, eq, max, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, max, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, isoDate, isoDateTime, ToolError } from "./registry";
 import { encrypt, decrypt } from "@/lib/crypto";
+import { mergeGarminStrength, mergeGarminStrengthSince } from "@/lib/garmin-merge";
 import { removePhoneOverlaps } from "./movement";
 
 // Garmin Connect sync plumbing. The sync itself runs in Python (scripts/garmin,
@@ -114,7 +115,11 @@ export const garminSaveTokens = defineTool({
     if (!parsed || typeof parsed !== "object" || !("di_refresh_token" in parsed)) {
       throw new ToolError("tokens must contain di_refresh_token", 422);
     }
-    await touch({ secret: await encrypt(json), lastStatus: "connected", lastError: null });
+    // Token refreshes happen on every run; only a fresh login (or recovering from a lost
+    // session) should reset the status, so the last sync result stays visible
+    const row = await getRow();
+    const fresh = !row?.secret || row.lastStatus === "reauth_required";
+    await touch({ secret: await encrypt(json), ...(fresh ? { lastStatus: "connected", lastError: null } : {}) });
     return { saved: true };
   },
 });
@@ -192,11 +197,12 @@ const int = (n: number | null | undefined) => (n == null ? null : Math.round(n))
 export const garminUpsertActivities = defineTool({
   name: "garmin_upsert_activities",
   description:
-    "Idempotent upsert of Garmin activities on (source='garmin', external_id). Does not overwrite notes, rpe or isCommute on existing rows. Internal.",
+    "Idempotent upsert of Garmin activities on (source='garmin', external_id). Does not overwrite notes, rpe or isCommute on existing rows. A strength recording that overlaps a session logged in trkr is merged into it (see src/lib/garmin-merge.ts). Internal.",
   internal: true,
   input: z.object({ activities: z.array(garminActivity).max(500) }),
   async run({ activities }) {
     const out: { inserted: boolean }[] = [];
+    const merged: { externalId: string; into: string }[] = [];
     for (const a of activities) {
       const startedAt = new Date(a.startedAt);
       if (Number.isNaN(startedAt.getTime())) throw new ToolError(`Invalid startedAt: ${a.startedAt}`, 422);
@@ -219,15 +225,25 @@ export const garminUpsertActivities = defineTool({
         .values({ ...values, isCommute: a.isCommute ?? false, source: "garmin", externalId: a.externalId })
         .onConflictDoUpdate({
           target: [schema.activities.source, schema.activities.externalId],
-          // title, notes, rpe and isCommute stay as the user left them
-          set: { ...values, title: sql`coalesce(${schema.activities.title}, excluded.title)`, updatedAt: new Date() },
+          // title, notes, rpe and isCommute stay as the user left them; a merge record survives
+          set: {
+            ...values,
+            title: sql`coalesce(${schema.activities.title}, excluded.title)`,
+            raw: sql`case when ${schema.activities.raw} ? '_merge' then coalesce(excluded.raw, '{}'::jsonb) || jsonb_build_object('_merge', ${schema.activities.raw}->'_merge') else excluded.raw end`,
+            updatedAt: new Date(),
+          },
         })
         .returning({ inserted: wasInserted, id: schema.activities.id });
       out.push(row);
       // The watch has better data than phone activity detection for the same window
       await removePhoneOverlaps(startedAt, values.endedAt, row.id);
+      // A watch "Strength" recording of a session he logged in trkr becomes part of that session
+      if (a.type === "strength") {
+        const into = await mergeGarminStrength(row.id);
+        if (into) merged.push({ externalId: a.externalId, into });
+      }
     }
-    return tally(out);
+    return { ...tally(out), merged };
   },
 });
 
@@ -317,6 +333,98 @@ export const garminUpsertMetrics = defineTool({
   },
 });
 
+// ---------- Internal: strength sessions -> Garmin ----------
+
+type Pushed = Record<string, { externalId: string; hash: string; at: string }>;
+
+export const garminStrengthToPush = defineTool({
+  name: "garmin_strength_to_push",
+  description:
+    "Completed strength sessions from the last N days that have sets, with their sets (exercise name, reps, kg, seconds, logged time) and what was last pushed to Garmin. Used by the Garmin sync to write sets to Garmin. Internal.",
+  internal: true,
+  input: z.object({ days: z.number().int().min(1).max(60).default(14), activityId: z.string().uuid().optional() }),
+  async run({ days, activityId }) {
+    const since = new Date(Date.now() - days * 86400_000);
+    const acts = await db
+      .select()
+      .from(schema.activities)
+      .where(
+        and(
+          eq(schema.activities.type, "strength"),
+          eq(schema.activities.status, "completed"),
+          gt(schema.activities.startedAt, since),
+          ...(activityId ? [eq(schema.activities.id, activityId)] : []),
+        ),
+      );
+    if (!acts.length) return { sessions: [] };
+    const sets = await db
+      .select({
+        activityId: schema.sets.activityId,
+        reps: schema.sets.reps,
+        weightKg: schema.sets.weightKg,
+        durationS: schema.sets.durationS,
+        isWarmup: schema.sets.isWarmup,
+        createdAt: schema.sets.createdAt,
+        exerciseName: schema.exercises.name,
+      })
+      .from(schema.sets)
+      .innerJoin(schema.exercises, eq(schema.sets.exerciseId, schema.exercises.id))
+      .where(inArray(schema.sets.activityId, acts.map((a) => a.id)))
+      .orderBy(asc(schema.sets.createdAt));
+    const pushed = (((await getRow())?.config as { pushed?: Pushed } | undefined)?.pushed ?? {}) as Pushed;
+    return {
+      sessions: acts
+        .map((a) => ({
+          id: a.id,
+          title: a.title,
+          source: a.source,
+          externalId: a.externalId,
+          startedAt: a.startedAt,
+          endedAt: a.endedAt,
+          durationS: a.durationS,
+          sets: sets.filter((s) => s.activityId === a.id),
+          pushed: pushed[a.id] ?? null,
+        }))
+        .filter((s) => s.sets.length),
+    };
+  },
+});
+
+export const garminMarkPushed = defineTool({
+  name: "garmin_mark_pushed",
+  description:
+    "Record that a strength session's sets were written to a Garmin activity. link=true also ties the trkr session to that Garmin activity (source garmin, external id), so the sync updates it instead of importing a copy. Internal.",
+  internal: true,
+  input: z.object({ activityId: z.string().uuid(), externalId: z.string().min(1), hash: z.string(), link: z.boolean().optional() }),
+  async run({ activityId, externalId, hash, link }) {
+    if (link) {
+      const [row] = await db
+        .update(schema.activities)
+        .set({ source: "garmin", externalId, updatedAt: new Date() })
+        .where(and(eq(schema.activities.id, activityId), isNull(schema.activities.externalId)))
+        .returning({ id: schema.activities.id });
+      if (!row) throw new ToolError("Session not found, or already linked to a Garmin activity", 409);
+    }
+    const current = ((await getRow())?.config ?? {}) as { pushed?: Pushed };
+    const cutoff = Date.now() - 60 * 86400_000;
+    const pushed: Pushed = Object.fromEntries(Object.entries(current.pushed ?? {}).filter(([, v]) => new Date(v.at).getTime() > cutoff));
+    pushed[activityId] = { externalId, hash, at: new Date().toISOString() };
+    await touch({ config: { ...current, pushed } });
+    return { recorded: true };
+  },
+});
+
+export const garminMergeDuplicates = defineTool({
+  name: "garmin_merge_duplicates",
+  description:
+    "Merge watch strength recordings into the overlapping sessions logged in trkr, over the last N days. Each merged row keeps the originals in raw._merge. Internal.",
+  internal: true,
+  input: z.object({ days: z.number().int().min(1).max(400).default(30) }),
+  async run({ days }) {
+    return { merged: await mergeGarminStrengthSince(new Date(Date.now() - days * 86400_000)) };
+  },
+});
+
 export default [
   garminStatus,
   garminSaveTokens,
@@ -326,4 +434,7 @@ export default [
   garminUpsertActivities,
   garminUpsertSleep,
   garminUpsertMetrics,
+  garminStrengthToPush,
+  garminMarkPushed,
+  garminMergeDuplicates,
 ];
