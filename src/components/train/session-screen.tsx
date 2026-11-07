@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { Button, Card, EmptyState, Skeleton } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { incrementFor, suggestNext } from "@/lib/strength/progression";
 import { ExerciseCard } from "./exercise-card";
@@ -16,6 +16,7 @@ import { SessionDetail } from "./session-detail";
 import { SetEditSheet } from "./set-edit-sheet";
 import { SwapSheet } from "./swap-sheet";
 import { GeneralWarmupCard } from "./warmup-card";
+import { WorkoutMuscles } from "./muscle-map";
 import type {
   ActivityDetail,
   ExerciseCompact,
@@ -268,6 +269,7 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         name: full.name,
         equipment: full.equipment,
         primaryMuscles: full.primaryMuscles,
+        secondaryMuscles: full.secondaryMuscles,
         purpose: full.purpose,
         cues: full.cues,
         setup: full.setup,
@@ -331,6 +333,20 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
           Finish
         </Button>
       </header>
+
+      {items.length ? (
+        <Card as="section" aria-label="Muscles this session" className="mb-4">
+          <h2 className="label-caps pb-2 text-ink-muted">Muscles this session</h2>
+          <WorkoutMuscles
+            work={items.map((i) => ({
+              primaryMuscles: i.primaryMuscles,
+              secondaryMuscles: i.secondaryMuscles ?? [],
+              // Logged sets once they pass the plan, so extra sets show up
+              sets: Math.max(workingCount(i), plannedSets(i) ?? 0) || 1,
+            }))}
+          />
+        </Card>
+      ) : null}
 
       {warmup.steps.length ? (
         <div className="pb-4">

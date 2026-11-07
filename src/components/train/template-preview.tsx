@@ -12,6 +12,7 @@ import { StartTemplateButton } from "./start-button";
 import type { TemplateDetail } from "./types";
 import { useLoad } from "./use-load";
 import { GeneralWarmupList } from "./warmup-card";
+import { WorkoutMuscles } from "./muscle-map";
 
 const GOAL_LABEL: Record<string, string> = {
   strength: "Strength",
@@ -92,6 +93,17 @@ export function TemplatePreview({ id }: { id: string }) {
       </header>
 
       <div className="flex flex-col gap-8">
+        {data.items.length ? (
+          <section aria-labelledby="muscles-h" className="flex flex-col gap-2">
+            <h2 id="muscles-h" className="font-display text-xl font-bold tracking-tight">
+              Muscles
+            </h2>
+            <Card>
+              <WorkoutMuscles work={data.items.map((it) => ({ primaryMuscles: it.primaryMuscles, secondaryMuscles: it.secondaryMuscles ?? [], sets: it.sets }))} />
+            </Card>
+          </section>
+        ) : null}
+
         <section aria-labelledby="warmup-h" className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="warmup-h" className="font-display text-xl font-bold tracking-tight">

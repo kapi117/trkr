@@ -4,6 +4,7 @@ import { Chip, Skeleton, Stat } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
 import { E1rmChart } from "./e1rm-chart";
 import { ExerciseMedia } from "./exercise-media";
+import { ExerciseMuscles } from "./muscle-map";
 import { fmtKg, fmtLocalDate, fmtNum, fmtSet } from "./format";
 import type { ExerciseFull, ExerciseHistory } from "./types";
 import { useLoad } from "./use-load";
@@ -57,6 +58,8 @@ export function ExerciseDetail({ exercise, heading }: { exercise: string; headin
         videoUrl={full.videoUrl}
         mediaCredit={full.mediaCredit}
       />
+
+      <ExerciseMuscles primary={full.primaryMuscles} secondary={full.secondaryMuscles} className="mx-auto w-full max-w-xs" />
 
       <div className="flex flex-wrap gap-2">
         {full.primaryMuscles.map((m) => (

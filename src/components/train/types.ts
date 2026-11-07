@@ -56,6 +56,7 @@ export type WorkoutItem = ExerciseMediaFields & {
   name: string;
   equipment: string | null;
   primaryMuscles: string[];
+  secondaryMuscles: string[];
   purpose: string | null;
   cues: string[];
   setup: string[];
@@ -206,6 +207,7 @@ export type TemplateDetail = {
       image: string | null;
       equipment: string | null;
       primaryMuscles: string[];
+      secondaryMuscles: string[];
       purpose: string | null;
       cues: string[];
       setup: string[];

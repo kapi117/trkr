@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { and, asc, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { defineTool, isoDateTime, sourceInput, uuid, ToolError, type ToolContext } from "./registry";
-import { parseWhen } from "@/lib/time";
+import { defineTool, isoDate, isoDateTime, sourceInput, uuid, ToolError, type ToolContext } from "./registry";
+import { addDays, localDate, parseWhen, startOfLocalDay, startOfWeek } from "@/lib/time";
 import {
   compactExercise,
   createExercise as createLibraryExercise,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/strength/exercises";
 import { bestSetOf, epley1RM, incrementFor, suggestNext, volumeOf } from "@/lib/strength/progression";
 import { recentSessions } from "@/lib/strength/history";
+import { muscleVolume } from "@/lib/strength/muscles";
 import { estimateMinutes, generateWorkout, isTimed, type TemplateItem } from "@/lib/strength/generate";
 import { rankAlternatives, patternsOf, equipmentKey } from "@/lib/strength/alternatives";
 import {
@@ -175,6 +176,7 @@ async function resolveTemplateItems(items: TemplateItem[]) {
       slug: e?.slug ?? null,
       equipment: e?.equipment ?? null,
       primaryMuscles: e?.primaryMuscles ?? [],
+      secondaryMuscles: e?.secondaryMuscles ?? [],
       purpose: e?.purpose ?? null,
       cues: e?.cues ?? [],
       setup: e?.setup ?? [],
@@ -434,6 +436,7 @@ async function buildSessionItems(activityId: string, base: TemplateItem[]) {
         name: ex.name,
         equipment: ex.equipment,
         primaryMuscles: ex.primaryMuscles,
+        secondaryMuscles: ex.secondaryMuscles,
         purpose: ex.purpose,
         cues: ex.cues,
         setup: ex.setup,
@@ -928,6 +931,41 @@ export const generateWorkoutTool = defineTool({
   },
 });
 
+export const muscleVolumeTool = defineTool({
+  name: "muscle_volume",
+  description:
+    "Hard (non-warm-up) strength sets per muscle for one Mon-Sun week (default: current week; weekStart may be any date in it): { weekStart, weekEnd, sessions, muscles: [{ muscle, direct, assist, sets }] } with every library muscle listed, zeros included, head to toe. direct counts sets where it is a primary muscle, assist where it is secondary; sets = direct + 0.5 x assist (fractional counting). Strength sessions only: climbing, runs and rides are not counted. Use it to spot muscles a week has missed.",
+  readOnly: true,
+  input: z.object({ weekStart: isoDate.optional() }),
+  async run({ weekStart }) {
+    const start = startOfWeek(weekStart ?? localDate());
+    const rows = await db
+      .select({
+        activityId: schema.sets.activityId,
+        primaryMuscles: schema.exercises.primaryMuscles,
+        secondaryMuscles: schema.exercises.secondaryMuscles,
+      })
+      .from(schema.sets)
+      .innerJoin(schema.activities, eq(schema.sets.activityId, schema.activities.id))
+      .innerJoin(schema.exercises, eq(schema.sets.exerciseId, schema.exercises.id))
+      .where(
+        and(
+          eq(schema.activities.type, "strength"),
+          gte(schema.activities.startedAt, startOfLocalDay(start)),
+          lt(schema.activities.startedAt, startOfLocalDay(addDays(start, 7))),
+          eq(schema.sets.isWarmup, false),
+          eq(schema.sets.completed, true),
+        ),
+      );
+    return {
+      weekStart: start,
+      weekEnd: addDays(start, 6),
+      sessions: new Set(rows.map((r) => r.activityId)).size,
+      muscles: muscleVolume(rows.map((r) => ({ ...r, sets: 1 }))),
+    };
+  },
+});
+
 export default [
   searchExercises,
   getExercise,
@@ -946,4 +984,5 @@ export default [
   generateWorkoutTool,
   exerciseAlternatives,
   swapSessionExercise,
+  muscleVolumeTool,
 ];
