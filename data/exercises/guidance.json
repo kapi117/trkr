@@ -14,7 +14,12 @@
         "longevity",
         "running",
         "staple"
-      ]
+      ],
+      "setup": [
+        "Rack at mid-chest height, safety arms just below your bottom position",
+        "Bar on the upper back, not the neck"
+      ],
+      "feel": "Quads, glutes and your trunk working to stay upright. Knees caving in or heels lifting means too heavy or too deep for now."
     },
     "Goblet_Squat": {
       "purpose": "A beginner-friendly squat that keeps the torso upright and teaches depth with load. Good for ankle and hip mobility and as a warm-up for heavier squats.",
@@ -106,7 +111,8 @@
           "hamstrings",
           "quadriceps"
         ]
-      }
+      },
+      "feel": "Legs, glutes and the back holding steady. If your back rounds or the hips shoot up first, use less weight."
     },
     "Kettlebell_One-Legged_Deadlift": {
       "purpose": "A single-leg hinge that trains balance and hip stability. Helps runners and climbers stay steady on one foot.",
@@ -176,7 +182,8 @@
         "longevity",
         "climbing",
         "running"
-      ]
+      ],
+      "feel": "Front thigh and glute of the front leg. If the front heel lifts, step further forward. Pain in the back knee means lower more gently."
     },
     "Dumbbell_Step_Ups": {
       "purpose": "A functional single-leg pattern that mirrors stairs, hills and climbing high-steps. Builds glute and quad strength without heavy spinal loading.",
@@ -193,7 +200,8 @@
         "climbing",
         "running",
         "staple"
-      ]
+      ],
+      "feel": "Front thigh and glute of the lead leg. If you push off the back foot or the knee caves in, use a lower box or lighter dumbbells."
     },
     "Step-up_with_Knee_Raise": {
       "purpose": "A bodyweight step-up with a balance finish. Trains single-leg control and hip drive with no equipment.",
@@ -307,7 +315,12 @@
         "hinge",
         "lower",
         "running"
-      ]
+      ],
+      "setup": [
+        "Knees just off the end of the pad, lined up with the pivot",
+        "Ankle pad just above your heels"
+      ],
+      "feel": "Back of the thighs. If your hips lift off the pad or your back arches, lighten it."
     },
     "Hyperextensions_Back_Extensions": {
       "purpose": "Strengthens the lower back and glutes. A resilient back is the foundation of long-term lifting and climbing.",
@@ -356,7 +369,12 @@
         "upper",
         "climbing",
         "staple"
-      ]
+      ],
+      "setup": [
+        "Eyes under the bar, feet planted",
+        "Safety arms set just below chest height"
+      ],
+      "feel": "Chest, front shoulders and triceps. A pinch in the front of the shoulder usually means elbows flared straight out or shoulder blades loose: tuck the elbows and pinch the blades."
     },
     "Dumbbell_Bench_Press": {
       "purpose": "A shoulder-friendly press with free range of motion. Evens out left and right sides and balances climbing-heavy pulling.",
@@ -429,7 +447,8 @@
         "upper",
         "longevity",
         "staple"
-      ]
+      ],
+      "feel": "Shoulders and triceps. If your lower back arches, sit on a bench with back support or use lighter dumbbells."
     },
     "Barbell_Shoulder_Press": {
       "purpose": "A heavy overhead press for shoulder and trunk strength. Rewards a stable core and healthy shoulders.",
@@ -442,7 +461,12 @@
         "push",
         "vertical-push",
         "upper"
-      ]
+      ],
+      "setup": [
+        "Bar in a rack at upper-chest height",
+        "Grip just outside the shoulders"
+      ],
+      "feel": "Shoulders and triceps. If your lower back arches, squeeze the glutes and use less weight."
     },
     "Cuban_Press": {
       "purpose": "A rotator cuff and shoulder-health lift. Strengthens the stabilisers that tend to get angry in climbers.",
@@ -471,7 +495,8 @@
         "vertical-push",
         "upper",
         "climbing"
-      ]
+      ],
+      "feel": "Triceps and lower chest. Pain in the front of the shoulder means the dip is too deep: stop higher."
     },
     "Pullups": {
       "purpose": "The best single upper-body pull. Builds lats, biceps and grip, and transfers directly to climbing strength and body control.",
@@ -491,7 +516,8 @@
       ],
       "override": {
         "equipment": "pull-up bar"
-      }
+      },
+      "feel": "Lats and upper back, then biceps. If your neck strains or the shoulders creep to your ears, start each rep by pulling the shoulders down."
     },
     "Chin-Up": {
       "purpose": "A palms-in pull-up with more biceps. Usually a few reps easier than a pull-up, great for building volume of vertical pulling.",
@@ -625,7 +651,12 @@
       "override": {
         "equipment": "body only",
         "level": "beginner"
-      }
+      },
+      "setup": [
+        "Bar or rings at about hip height",
+        "Walk the feet forward to make it harder, back to make it easier"
+      ],
+      "feel": "Between the shoulder blades and the lats. Hips sagging means your core gave up: make it easier by standing more upright."
     },
     "Suspended_Row": {
       "purpose": "A TRX-style row with adjustable difficulty. Builds back and arms and trains shoulder stability.",
@@ -658,7 +689,12 @@
         "climbing",
         "longevity",
         "staple"
-      ]
+      ],
+      "setup": [
+        "Pulley at upper chest or face height with a rope",
+        "Step back so the stack lifts with arms straight"
+      ],
+      "feel": "The back of your shoulders and between the shoulder blades. If your lower back arches or you lean back, the weight is too heavy."
     },
     "Band_Pull_Apart": {
       "purpose": "A quick rear-delt and upper-back activator. Easy daily dose of shoulder health for climbers.",
@@ -731,7 +767,8 @@
         "upper",
         "grip",
         "climbing"
-      ]
+      ],
+      "feel": "Front and outside of the upper arm and the forearm. Swinging the body means too heavy."
     },
     "Reverse_Barbell_Curl": {
       "purpose": "A forearm and brachioradialis exerciser. Balances the elbow against climbing, which can irritate the elbows.",
@@ -999,7 +1036,12 @@
         "lower",
         "running",
         "longevity"
-      ]
+      ],
+      "setup": [
+        "Shoulder pads snug, balls of the feet on the platform edge",
+        "Knees straight but not locked"
+      ],
+      "feel": "The calves. Bending the knees to move it or a short bouncy range means too heavy."
     },
     "Seated_Calf_Raise": {
       "purpose": "Targets the soleus, the calf muscle that matters most for running and Achilles health.",
@@ -1013,7 +1055,12 @@
         "lower",
         "running",
         "longevity"
-      ]
+      ],
+      "setup": [
+        "Knee pad snug on your lower thighs",
+        "Balls of the feet on the platform edge"
+      ],
+      "feel": "The lower calf (soleus), which matters for running. If the range is tiny or bouncy, use less weight and pause at the bottom."
     },
     "Thigh_Adductor": {
       "purpose": "Strengthens the inner thigh. Adductors stabilise the pelvis and knee during running and climbing.",
@@ -1026,7 +1073,12 @@
         "lower",
         "running",
         "unilateral"
-      ]
+      ],
+      "setup": [
+        "Back against the pad",
+        "Pads on the inside of the knees, start at a comfortable width"
+      ],
+      "feel": "Inner thighs. A strain feeling in the groin at the start means the starting width is too wide."
     },
     "Monster_Walk": {
       "purpose": "Band walks for glute medius activation. Keeps knees tracking well in running and squatting.",
@@ -1197,6 +1249,1915 @@
         "Lean slightly forward and grip the handles"
       ],
       "feel": "The backs of your thighs, especially near the knee. Cramping usually means too heavy or too few warm-up reps. If your hips lift or your back arches, lighten it."
+    },
+    "Machine_Bench_Press": {
+      "purpose": "A guided chest press for chest, front shoulders and triceps. Lets you push hard close to failure without needing a spotter.",
+      "cues": [
+        "Shoulder blades back and down, chest up",
+        "Press the handles forward until your arms are nearly straight",
+        "Bring them back slowly until you feel a stretch across the chest"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Across your chest and the front of your shoulders, then triceps near the end. If the front of your shoulder pinches, raise the seat a notch and keep your shoulder blades pulled back. If it is all triceps, let the handles come back further.",
+      "setup": [
+        "Seat height so the handles line up with mid-chest",
+        "Back flat on the pad, feet planted"
+      ]
+    },
+    "Leverage_Chest_Press": {
+      "purpose": "A plate-loaded or lever chest press. Builds pressing strength for chest, front shoulders and triceps on a fixed, safe path.",
+      "cues": [
+        "Shoulder blades back and down, chest up",
+        "Press out smoothly until the arms are nearly straight",
+        "Lower slowly to a comfortable chest stretch"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Across your chest and the front of your shoulders. Shoulder pinching usually means the seat is too low or you let your shoulders roll forward: raise the seat and keep the chest up.",
+      "setup": [
+        "Seat height so the handles start at mid-chest",
+        "Back and head on the pad, feet flat"
+      ]
+    },
+    "Leverage_Incline_Chest_Press": {
+      "purpose": "An incline lever press that biases the upper chest and front shoulders. A safe way to add upper-chest volume.",
+      "cues": [
+        "Chest up, shoulder blades pinned back",
+        "Press up and forward, not straight up",
+        "Lower under control to a stretch"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Upper chest just below the collarbone, plus the front of your shoulders. If it is mostly shoulders, lower the seat so the press angle is less steep.",
+      "setup": [
+        "Seat so the handles start around upper chest or collarbone height",
+        "Back flat on the pad"
+      ]
+    },
+    "Leverage_Decline_Chest_Press": {
+      "purpose": "A decline lever press that biases the lower chest. Often easier on the shoulders than flat pressing.",
+      "cues": [
+        "Chest up, shoulders down",
+        "Press down and forward until arms are nearly straight",
+        "Control the return"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Lower chest and triceps. If you feel it in the front of the shoulder, keep the shoulder blades back and shorten the range slightly.",
+      "setup": [
+        "Seat so the handles start at lower-chest height",
+        "Back on the pad, feet planted"
+      ]
+    },
+    "Smith_Machine_Bench_Press": {
+      "purpose": "A bench press on a fixed vertical track. Lets you press heavy safely, with hooks to rack the bar at any point.",
+      "cues": [
+        "Shoulder blades pinched back and down",
+        "Lower the bar to mid or lower chest",
+        "Press up and lock out without bouncing"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Chest, front shoulders and triceps. If the bar hits your neck or upper chest, slide the bench so it lands lower. Shoulder pain usually means elbows flared straight out: tuck them to about 45 degrees.",
+      "setup": [
+        "Bench placed so the bar touches mid-chest at the bottom",
+        "Set the safety stops just below chest height"
+      ]
+    },
+    "Smith_Machine_Incline_Bench_Press": {
+      "purpose": "An incline press on the Smith machine for upper chest and shoulders, with built-in safety.",
+      "cues": [
+        "Shoulder blades back, chest up",
+        "Lower the bar to the upper chest",
+        "Press up smoothly, no bouncing"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Upper chest and the front of your shoulders. If it is mainly shoulders, lower the bench angle.",
+      "setup": [
+        "Bench at about 30 degrees",
+        "Bench placed so the bar meets your upper chest",
+        "Safety stops just above chest at the bottom"
+      ]
+    },
+    "Smith_Machine_Close-Grip_Bench_Press": {
+      "purpose": "A narrow-grip press on the Smith machine that shifts work to the triceps while keeping the chest involved.",
+      "cues": [
+        "Hands about shoulder width apart",
+        "Elbows close to your sides on the way down",
+        "Press up and lock out the elbows"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Triceps first, then inner chest. Wrist pain means the grip is too narrow: widen it to shoulder width.",
+      "setup": [
+        "Bench placed so the bar meets your lower chest",
+        "Safety stops just above chest height"
+      ]
+    },
+    "Cable_Chest_Press": {
+      "purpose": "A cable press with free arm paths. Trains the chest and shoulders with steady tension and lets the joints move naturally.",
+      "cues": [
+        "Stagger your stance and brace",
+        "Press the handles forward and slightly together",
+        "Return slowly until you feel a chest stretch"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Chest and the front of your shoulders. If you get pulled backward or arch, stagger your feet more or use less weight.",
+      "setup": [
+        "Pulleys at chest height",
+        "Step forward until the weight lifts off the stack"
+      ]
+    },
+    "Standing_Cable_Chest_Press": {
+      "purpose": "A standing cable press that trains the chest while your core holds you steady.",
+      "cues": [
+        "Split stance, ribs down",
+        "Press forward and slightly together",
+        "Control the return"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper",
+        "core"
+      ],
+      "feel": "Chest, front shoulders and your core holding position. Leaning or twisting means the weight is too heavy.",
+      "setup": [
+        "Pulleys at chest height",
+        "Step out so there is tension at the start"
+      ]
+    },
+    "Incline_Cable_Chest_Press": {
+      "purpose": "A cable press on an incline bench for upper chest, with constant tension through the whole movement.",
+      "cues": [
+        "Shoulder blades back on the bench",
+        "Press up and slightly together",
+        "Lower slowly to a stretch"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Upper chest and front shoulders. If your shoulders shrug up, lighten it and keep them down.",
+      "setup": [
+        "Incline bench at about 30 degrees between low pulleys",
+        "Handles start beside your upper chest"
+      ]
+    },
+    "Butterfly": {
+      "purpose": "The pec deck fly. Isolates the chest through a big stretch, with no balance needed. Good after presses.",
+      "cues": [
+        "Soft bend in the elbows, kept the same throughout",
+        "Bring the handles together in a wide arc",
+        "Open slowly to a comfortable stretch"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Across the chest, especially the inner part as the handles meet. Shoulder pinching at the stretch means you are opening too far: shorten the range. If it is biceps, keep the elbow angle fixed.",
+      "setup": [
+        "Seat height so the handles are at chest height",
+        "Back flat on the pad"
+      ]
+    },
+    "Cable_Crossover": {
+      "purpose": "A standing cable fly from high pulleys. Trains the chest, especially the lower fibres, through a long range.",
+      "cues": [
+        "Lean slightly forward with a split stance",
+        "Arms slightly bent, sweep the handles down and together",
+        "Let them open slowly back up"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Chest, especially the lower part as hands meet. Front-of-shoulder pain means the arms are opening too far behind you.",
+      "setup": [
+        "Pulleys set high",
+        "Step forward until there is tension with arms out wide"
+      ]
+    },
+    "Low_Cable_Crossover": {
+      "purpose": "A cable fly from low pulleys that sweeps upward. Biases the upper chest.",
+      "cues": [
+        "Arms slightly bent, palms facing up",
+        "Sweep up and together to about chin height",
+        "Lower slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Upper chest and front of the shoulders. If your shoulders shrug toward your ears, lighten the weight.",
+      "setup": [
+        "Pulleys set at the lowest position",
+        "Step forward so there is tension at the bottom"
+      ]
+    },
+    "Single-Arm_Cable_Crossover": {
+      "purpose": "A one-arm cable fly. Lets you focus on one side of the chest and fix imbalances.",
+      "cues": [
+        "Stand side-on with a staggered stance",
+        "Sweep the handle across your body in an arc",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The chest on the working side. If your torso twists, use less weight and brace.",
+      "setup": [
+        "Pulley at shoulder height or slightly above",
+        "Free hand on your hip or the frame"
+      ]
+    },
+    "Flat_Bench_Cable_Flyes": {
+      "purpose": "A cable fly lying on a flat bench. Keeps tension on the chest at the top where dumbbells go slack.",
+      "cues": [
+        "Soft bend in the elbows",
+        "Bring the handles together over your chest",
+        "Open slowly to a comfortable stretch"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Across the chest. Shoulder pain at the bottom means the stretch is too deep.",
+      "setup": [
+        "Flat bench between two low pulleys",
+        "Handles start out wide at chest level"
+      ]
+    },
+    "Incline_Cable_Flye": {
+      "purpose": "An incline cable fly for the upper chest with tension through the whole range.",
+      "cues": [
+        "Soft elbows, fixed angle",
+        "Bring the handles together above your upper chest",
+        "Open slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Upper chest. If the front of the shoulder takes over, shorten the stretch and use less weight.",
+      "setup": [
+        "Incline bench at about 30 degrees between low pulleys"
+      ]
+    },
+    "Machine_Shoulder_Military_Press": {
+      "purpose": "A guided overhead press for the shoulders and triceps. Safe to push near failure without balancing a bar.",
+      "cues": [
+        "Brace and keep your back on the pad",
+        "Press up until the arms are nearly straight, without shrugging",
+        "Lower under control to about chin height"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper"
+      ],
+      "feel": "Front and sides of your shoulders, then triceps. If your lower back arches off the pad, lighten it and brace your core.",
+      "setup": [
+        "Seat so the handles start around shoulder height",
+        "Back flat on the pad"
+      ]
+    },
+    "Smith_Machine_Overhead_Shoulder_Press": {
+      "purpose": "An overhead press on the Smith machine. A stable way to load the shoulders heavier.",
+      "cues": [
+        "Brace, ribs down",
+        "Press the bar straight up to near lockout",
+        "Lower to chin height under control"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper"
+      ],
+      "feel": "Front and sides of your shoulders and the triceps. Lower-back arching means too heavy. Neck strain means you are shrugging: keep the shoulders down.",
+      "setup": [
+        "Bench upright, placed so the bar clears your face and lands in front of your chin",
+        "Safety stops at about chin height"
+      ]
+    },
+    "Cable_Shoulder_Press": {
+      "purpose": "An overhead press with cables. Steady tension and a free arm path that suits most shoulders.",
+      "cues": [
+        "Brace and stand or sit tall",
+        "Press up and slightly together",
+        "Lower slowly to shoulder height"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper"
+      ],
+      "feel": "Shoulders and triceps. If your back arches, brace harder or use less weight.",
+      "setup": [
+        "Pulleys low, handles starting at shoulder height",
+        "Bench or stance centred between the pulleys"
+      ]
+    },
+    "Seated_Cable_Shoulder_Press": {
+      "purpose": "A seated overhead press with cables. Trains the shoulders with constant tension.",
+      "cues": [
+        "Back against the pad, ribs down",
+        "Press up until the arms are nearly straight",
+        "Lower to shoulder height slowly"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper"
+      ],
+      "feel": "Front and sides of the shoulders. A pinch at the top means pressing too far behind your head: press slightly forward.",
+      "setup": [
+        "Bench upright between low pulleys",
+        "Handles start at shoulder height"
+      ]
+    },
+    "Alternating_Cable_Shoulder_Press": {
+      "purpose": "One arm at a time cable overhead press. Trains each shoulder and asks the core to stay steady.",
+      "cues": [
+        "Brace and stand tall",
+        "Press one handle up while the other stays at the shoulder",
+        "Lower with control, then switch"
+      ],
+      "tags": [
+        "push",
+        "vertical-push",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The working shoulder and your core holding you straight. Leaning to one side means it is too heavy.",
+      "setup": [
+        "Pulleys low, standing between them",
+        "Handles start at shoulder height"
+      ]
+    },
+    "Cable_Seated_Lateral_Raise": {
+      "purpose": "A cable side raise. Builds the side of the shoulder, which keeps shoulders balanced and healthy.",
+      "cues": [
+        "Lead with the elbow, slight bend in the arm",
+        "Raise out to the side up to shoulder height",
+        "Lower slowly, keep tension at the bottom"
+      ],
+      "tags": [
+        "upper",
+        "shoulder-health"
+      ],
+      "feel": "The side of your shoulder. If your upper traps or neck take over, lighten it and think of pushing the hand out wide, not up.",
+      "setup": [
+        "Pulley at the lowest position, handle in the far hand",
+        "Sit or stand side-on to the stack"
+      ]
+    },
+    "Standing_Low-Pulley_Deltoid_Raise": {
+      "purpose": "A standing cable lateral raise for the side delts with tension at the bottom.",
+      "cues": [
+        "Slight bend in the elbow",
+        "Raise out to the side to shoulder height",
+        "Lower slowly"
+      ],
+      "tags": [
+        "upper",
+        "shoulder-health"
+      ],
+      "feel": "The side of your shoulder. Shrugging or swinging means too heavy.",
+      "setup": [
+        "Low pulley, handle in the hand furthest from the machine"
+      ]
+    },
+    "Front_Cable_Raise": {
+      "purpose": "A cable front raise for the front of the shoulder. Usually needs little volume since pressing already trains it.",
+      "cues": [
+        "Arm nearly straight, raise in front to shoulder height",
+        "No leaning back",
+        "Lower slowly"
+      ],
+      "tags": [
+        "upper"
+      ],
+      "feel": "The front of your shoulder. If your lower back arches to lift it, lighten the weight.",
+      "setup": [
+        "Low pulley behind you or between your feet"
+      ]
+    },
+    "Cable_Rear_Delt_Fly": {
+      "purpose": "A cable rear-delt fly. Balances pushing and desk posture, and keeps the shoulders healthy.",
+      "cues": [
+        "Arms long with soft elbows",
+        "Pull the handles out and back in a wide arc",
+        "Slow, controlled reps"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "shoulder-health"
+      ],
+      "feel": "The back of your shoulders. If your neck or upper traps take over, lighten it and keep the shoulders down.",
+      "setup": [
+        "Pulleys at shoulder height, cables crossed",
+        "Step back so there is tension at the start"
+      ]
+    },
+    "Bent_Over_Low-Pulley_Side_Lateral": {
+      "purpose": "A bent-over cable raise for the rear delts with constant tension.",
+      "cues": [
+        "Hinge forward with a flat back",
+        "Raise the arm out to the side with a soft elbow",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "posture",
+        "shoulder-health"
+      ],
+      "feel": "The back of the shoulder. Rounding your back or swinging means too heavy.",
+      "setup": [
+        "Low pulley, handle in the far hand",
+        "Hinge until your torso is close to parallel"
+      ]
+    },
+    "Cable_Rope_Rear-Delt_Rows": {
+      "purpose": "A high rope row with the elbows out. Trains rear delts and upper back for posture.",
+      "cues": [
+        "Elbows high and wide",
+        "Pull the rope toward your face",
+        "Pause, then return slowly"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture",
+        "shoulder-health"
+      ],
+      "feel": "Back of the shoulders and between the shoulder blades. If it is mostly biceps, think of pulling with the elbows.",
+      "setup": [
+        "Pulley at upper chest height with a rope",
+        "Step back so the stack lifts"
+      ]
+    },
+    "External_Rotation_with_Cable": {
+      "purpose": "Rotator cuff work. Keeps the shoulder joint stable for pressing, pulling and climbing.",
+      "cues": [
+        "Elbow pinned to your side, bent at 90 degrees",
+        "Rotate the forearm outward away from your belly",
+        "Slow return, light weight"
+      ],
+      "tags": [
+        "upper",
+        "shoulder-health",
+        "climbing"
+      ],
+      "feel": "Deep in the back of the shoulder. If your elbow drifts away from your side or you twist, the weight is too heavy.",
+      "setup": [
+        "Pulley at elbow height",
+        "Stand side-on, a rolled towel under the elbow helps"
+      ]
+    },
+    "Cable_Internal_Rotation": {
+      "purpose": "Rotator cuff work for the internal rotators. Pairs with external rotation for balanced shoulders.",
+      "cues": [
+        "Elbow pinned at your side, bent at 90 degrees",
+        "Rotate the forearm in across your belly",
+        "Slow return"
+      ],
+      "tags": [
+        "upper",
+        "shoulder-health"
+      ],
+      "feel": "Front of the shoulder and chest, lightly. Keep it light; this is a health exercise, not a strength one.",
+      "setup": [
+        "Pulley at elbow height",
+        "Stand side-on with the machine on your working side"
+      ]
+    },
+    "Upright_Cable_Row": {
+      "purpose": "A cable upright row for the side delts and traps. Keep the range moderate to protect the shoulders.",
+      "cues": [
+        "Hands a bit wider than shoulder width",
+        "Lead with the elbows up to chest height",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "Side of the shoulders and upper traps. Stop at chest height; a pinch in the shoulder means you are pulling too high or too narrow.",
+      "setup": [
+        "Low pulley with a straight bar"
+      ]
+    },
+    "Smith_Machine_Upright_Row": {
+      "purpose": "An upright row on the Smith machine for traps and side delts.",
+      "cues": [
+        "Grip a bit wider than shoulders",
+        "Lead with the elbows to chest height",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "Upper traps and side delts. Any shoulder pinch means too high or too narrow: widen the grip and stop lower.",
+      "setup": [
+        "Bar starts at arm's length on the hooks"
+      ]
+    },
+    "Full_Range-Of-Motion_Lat_Pulldown": {
+      "purpose": "A lat pulldown through a full stretch at the top. Builds the lats and supports pull-up strength.",
+      "cues": [
+        "Let the arms reach fully at the top",
+        "Pull the shoulders down first, then the elbows",
+        "Bar to upper chest, then rise slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "Down the sides of your back. If your biceps take over, loosen the grip and drive the elbows down.",
+      "setup": [
+        "Thigh pad snug",
+        "Grip just outside shoulder width"
+      ]
+    },
+    "Close-Grip_Front_Lat_Pulldown": {
+      "purpose": "A narrow-grip pulldown that trains the lats through a long range. Often easier on elbows and shoulders.",
+      "cues": [
+        "Shoulders down first",
+        "Pull to the upper chest, elbows close in front",
+        "Rise slowly to a full stretch"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "Lats under the armpits and down the back. Biceps doing most of it means you are pulling with the hands: lead with the elbows.",
+      "setup": [
+        "Thigh pad snug",
+        "Hands about shoulder width"
+      ]
+    },
+    "V-Bar_Pulldown": {
+      "purpose": "A neutral-grip pulldown with a V handle. Joint-friendly lat work that suits climbers.",
+      "cues": [
+        "Lean back slightly, chest up",
+        "Pull the handle to your upper chest",
+        "Rise slowly to a full stretch"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "Lats and the mid back. If your lower back swings to move the weight, lighten it.",
+      "setup": [
+        "Thigh pad snug",
+        "V handle on the high pulley"
+      ]
+    },
+    "Underhand_Cable_Pulldowns": {
+      "purpose": "A palms-up pulldown that trains the lats with more biceps help. Similar to a chin-up.",
+      "cues": [
+        "Palms facing you, shoulder width",
+        "Drive the elbows down to your sides",
+        "Rise slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "Lats and biceps. Elbow pain means the grip is too narrow or too heavy.",
+      "setup": [
+        "Thigh pad snug",
+        "Straight bar on the high pulley"
+      ]
+    },
+    "One_Arm_Lat_Pulldown": {
+      "purpose": "A single-arm pulldown. Lets each lat work alone through a big range.",
+      "cues": [
+        "Reach up fully to stretch the lat",
+        "Pull the elbow down toward your hip",
+        "Rise slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "unilateral",
+        "climbing"
+      ],
+      "feel": "The lat on the working side. If your torso twists to pull, use less weight.",
+      "setup": [
+        "Single handle on the high pulley",
+        "Thigh pad snug or kneel facing the stack"
+      ]
+    },
+    "Kneeling_High_Pulley_Row": {
+      "purpose": "A kneeling row from a high pulley. Trains the lats and upper back with the torso stable.",
+      "cues": [
+        "Kneel tall, core braced",
+        "Pull the handle toward your chest, elbows down and back",
+        "Return slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper"
+      ],
+      "feel": "Lats and between the shoulder blades. Leaning back to move it means too heavy.",
+      "setup": [
+        "High pulley, kneel a step back from the stack"
+      ]
+    },
+    "Kneeling_Single-Arm_High_Pulley_Row": {
+      "purpose": "A one-arm kneeling high row for each lat on its own.",
+      "cues": [
+        "Kneel tall, brace",
+        "Pull the elbow down to your side",
+        "Reach up slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The lat on the working side. If you twist, lighten it.",
+      "setup": [
+        "High pulley with a single handle"
+      ]
+    },
+    "Straight-Arm_Pulldown": {
+      "purpose": "A straight-arm pulldown that isolates the lats without the biceps. Useful for climbing and as a pull-up assistance.",
+      "cues": [
+        "Arms nearly straight, slight bend in the elbows",
+        "Sweep the bar down to your thighs",
+        "Return slowly to eye level"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "Down the sides of your back. If your triceps or shoulders burn instead, keep the elbows soft and think of pulling with your armpits.",
+      "setup": [
+        "High pulley with a straight bar",
+        "Step back and hinge slightly forward"
+      ]
+    },
+    "Rope_Straight-Arm_Pulldown": {
+      "purpose": "A straight-arm pulldown with a rope. Lats only, with a slightly longer finish.",
+      "cues": [
+        "Arms nearly straight",
+        "Sweep the rope down past your hips",
+        "Return slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "climbing"
+      ],
+      "feel": "The lats. Bending the elbows turns it into a triceps exercise: keep them fixed.",
+      "setup": [
+        "High pulley with a rope",
+        "Hinge slightly forward"
+      ]
+    },
+    "Seated_One-arm_Cable_Pulley_Rows": {
+      "purpose": "A single-arm seated cable row for the mid back and lats, one side at a time.",
+      "cues": [
+        "Sit tall, do not twist",
+        "Pull the elbow back past your ribs",
+        "Reach forward slowly"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "unilateral",
+        "posture"
+      ],
+      "feel": "Mid back and lat on the working side. Rotating your torso to pull means too heavy.",
+      "setup": [
+        "Low pulley with a single handle",
+        "Feet on the platform, knees soft"
+      ]
+    },
+    "Elevated_Cable_Rows": {
+      "purpose": "A seated cable row with a long range. Builds the mid back and lats.",
+      "cues": [
+        "Sit tall",
+        "Pull to the lower ribs, squeeze the shoulder blades",
+        "Reach forward slowly"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ],
+      "feel": "Between the shoulder blades and the lats. Rocking the torso means too heavy.",
+      "setup": [
+        "Low pulley, feet on the platform"
+      ]
+    },
+    "Leverage_Iso_Row": {
+      "purpose": "A chest-supported machine row. Trains the back hard with no strain on the lower back.",
+      "cues": [
+        "Chest stays on the pad",
+        "Pull the elbows back, squeeze the shoulder blades",
+        "Return slowly to a full stretch"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ],
+      "feel": "Mid back and lats. If your chest comes off the pad or your shoulders shrug, lighten it.",
+      "setup": [
+        "Seat height so the handles line up with lower chest",
+        "Chest pad set so you can just reach the handles"
+      ]
+    },
+    "Leverage_High_Row": {
+      "purpose": "A machine row pulling from high to low. Trains the lats and upper back with a supported chest.",
+      "cues": [
+        "Chest up against the pad",
+        "Pull down and back toward your ribs",
+        "Return slowly"
+      ],
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper"
+      ],
+      "feel": "Lats and between the shoulder blades. Biceps taking over means pull with the elbows.",
+      "setup": [
+        "Seat so the handles are slightly above shoulder height",
+        "Thigh or chest pad snug"
+      ]
+    },
+    "Lying_T-Bar_Row": {
+      "purpose": "A chest-supported T-bar row. Heavy back work without loading the lower back.",
+      "cues": [
+        "Chest on the pad",
+        "Pull the handles toward your lower chest",
+        "Lower to a full stretch"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ],
+      "feel": "Mid back and lats. Lifting your chest off the pad means too heavy.",
+      "setup": [
+        "Pad height so your arms hang straight at the bottom"
+      ]
+    },
+    "Smith_Machine_Bent_Over_Row": {
+      "purpose": "A bent-over row on the Smith machine. Builds the back but asks the lower back to hold position.",
+      "cues": [
+        "Hinge until your torso is about 45 degrees, back flat",
+        "Pull the bar to your lower ribs",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper"
+      ],
+      "feel": "Mid back and lats, with the lower back holding steady. Rounding or standing up to move the bar means too heavy.",
+      "setup": [
+        "Bar starts low on the hooks, about knee height"
+      ]
+    },
+    "Shotgun_Row": {
+      "purpose": "A single-arm cable row with a rotation. Trains the lats and mid back one side at a time.",
+      "cues": [
+        "Stand side-on, brace",
+        "Pull the handle to your hip, palm turning up",
+        "Reach forward slowly"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The lat on the working side. Twisting your hips means too heavy.",
+      "setup": [
+        "Low pulley with a single handle"
+      ]
+    },
+    "Cable_Shrugs": {
+      "purpose": "Cable shrugs for the upper traps. Helps neck and shoulder resilience.",
+      "cues": [
+        "Arms straight, shrug the shoulders straight up",
+        "Pause at the top",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip"
+      ],
+      "feel": "Upper traps at the top of your shoulders. Rolling the shoulders is unnecessary; straight up and down.",
+      "setup": [
+        "Low pulley with a straight bar"
+      ]
+    },
+    "Leverage_Shrug": {
+      "purpose": "Machine shrugs for the upper traps, loaded safely.",
+      "cues": [
+        "Stand tall, arms straight",
+        "Shrug straight up toward your ears",
+        "Pause and lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip"
+      ],
+      "feel": "Upper traps. Bending the elbows to lift means too heavy.",
+      "setup": [
+        "Handles at your sides, set so you can stand tall"
+      ]
+    },
+    "Triceps_Pushdown": {
+      "purpose": "A cable pushdown that isolates the triceps. Easy on the joints and simple to progress.",
+      "cues": [
+        "Elbows pinned to your sides",
+        "Push down until the arms are straight",
+        "Let the bar rise to just above 90 degrees, slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "The back of your upper arm. If your elbows drift forward or your shoulders roll in to move the weight, it is too heavy. Elbow pain usually means too heavy or locking out hard: go lighter and stop just short of a hard snap.",
+      "setup": [
+        "High pulley with a straight bar",
+        "Stand close, slight forward lean"
+      ]
+    },
+    "Triceps_Pushdown_-_Rope_Attachment": {
+      "purpose": "A rope pushdown for the triceps. Splitting the rope at the bottom gives a stronger squeeze.",
+      "cues": [
+        "Elbows pinned to your sides",
+        "Push down and spread the rope apart at the bottom",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "The back of your upper arm. If your elbows drift forward or your shoulders roll in to move the weight, it is too heavy. Elbow pain usually means too heavy or locking out hard: go lighter and stop just short of a hard snap.",
+      "setup": [
+        "High pulley with a rope",
+        "Stand close, slight forward lean"
+      ]
+    },
+    "Triceps_Pushdown_-_V-Bar_Attachment": {
+      "purpose": "A V-bar pushdown for the triceps with a comfortable neutral grip.",
+      "cues": [
+        "Elbows pinned to your sides",
+        "Push down to straight arms",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "The back of your upper arm. If your elbows drift forward or your shoulders roll in to move the weight, it is too heavy. Elbow pain usually means too heavy or locking out hard: go lighter and stop just short of a hard snap.",
+      "setup": [
+        "High pulley with a V-bar"
+      ]
+    },
+    "Reverse_Grip_Triceps_Pushdown": {
+      "purpose": "A palms-up pushdown that hits the triceps from a different angle and works the forearms a little.",
+      "cues": [
+        "Palms up, elbows pinned",
+        "Push down to straight arms",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "The back of your upper arm. If your elbows drift forward or your shoulders roll in to move the weight, it is too heavy. Elbow pain usually means too heavy or locking out hard: go lighter and stop just short of a hard snap.",
+      "setup": [
+        "High pulley with a straight bar"
+      ]
+    },
+    "Triceps_Overhead_Extension_with_Rope": {
+      "purpose": "An overhead cable extension that trains the long head of the triceps in a stretched position.",
+      "cues": [
+        "Elbows point forward, close to your head",
+        "Extend the arms fully",
+        "Lower slowly behind your head to a stretch"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "The back of your upper arm, with a strong stretch at the bottom. Elbows flaring wide or your lower back arching means too heavy.",
+      "setup": [
+        "Pulley at about head height or low behind you, with a rope",
+        "Staggered stance facing away from the stack"
+      ]
+    },
+    "Cable_Rope_Overhead_Triceps_Extension": {
+      "purpose": "An overhead rope extension for the long head of the triceps.",
+      "cues": [
+        "Elbows fixed near your head",
+        "Extend fully, split the rope at the end",
+        "Lower slowly to a stretch"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Back of the upper arm. If your shoulders move instead of your elbows, lighten it.",
+      "setup": [
+        "Low or mid pulley with a rope, face away from the stack"
+      ]
+    },
+    "Kneeling_Cable_Triceps_Extension": {
+      "purpose": "A kneeling overhead cable extension. Stable position for training the triceps through a stretch.",
+      "cues": [
+        "Elbows forward, fixed",
+        "Extend the arms fully",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Back of the upper arm. Leaning forward to move it means too heavy.",
+      "setup": [
+        "High pulley with a rope or bar, kneel facing away"
+      ]
+    },
+    "Cable_One_Arm_Tricep_Extension": {
+      "purpose": "A single-arm cable pushdown for each triceps alone.",
+      "cues": [
+        "Elbow pinned at your side",
+        "Push down to a straight arm",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "Back of the working upper arm. If the elbow drifts, lighten it.",
+      "setup": [
+        "High pulley with a single handle"
+      ]
+    },
+    "Standing_Low-Pulley_One-Arm_Triceps_Extension": {
+      "purpose": "A one-arm overhead cable extension from a low pulley for the triceps long head.",
+      "cues": [
+        "Elbow points up, close to your head",
+        "Extend the arm fully",
+        "Lower slowly behind your head"
+      ],
+      "tags": [
+        "push",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "Back of the upper arm. Elbow flaring out means too heavy.",
+      "setup": [
+        "Low pulley with a single handle, face away from the stack"
+      ]
+    },
+    "Low_Cable_Triceps_Extension": {
+      "purpose": "An overhead triceps extension from a low pulley.",
+      "cues": [
+        "Elbows close to your head",
+        "Extend fully",
+        "Lower slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Back of the upper arm with a stretch at the bottom. Arching your back means too heavy.",
+      "setup": [
+        "Low pulley with a bar or rope, face away from the stack"
+      ]
+    },
+    "Cable_Lying_Triceps_Extension": {
+      "purpose": "A cable skull crusher. Trains the triceps with steady tension and less elbow stress than a bar.",
+      "cues": [
+        "Upper arms angled slightly back, fixed",
+        "Extend the arms fully",
+        "Lower toward your forehead slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Back of the upper arm. If your elbows flare out or ache, use less weight.",
+      "setup": [
+        "Flat bench with your head toward a low pulley",
+        "Straight bar or rope"
+      ]
+    },
+    "Machine_Triceps_Extension": {
+      "purpose": "A machine triceps extension. Isolates the triceps on a fixed path.",
+      "cues": [
+        "Elbows on the pad, lined up with the pivot",
+        "Extend fully",
+        "Return slowly"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Back of the upper arm. If your shoulders lift off the seat, lighten it.",
+      "setup": [
+        "Seat so your elbows line up with the machine's pivot"
+      ]
+    },
+    "Dip_Machine": {
+      "purpose": "A guided dip for triceps and chest. Easier to load and control than bodyweight dips.",
+      "cues": [
+        "Shoulders down and back",
+        "Press down until the arms are straight",
+        "Return slowly, stop before shoulder discomfort"
+      ],
+      "tags": [
+        "push",
+        "upper"
+      ],
+      "feel": "Triceps and lower chest. A pinch in the front of the shoulder means the range is too deep: raise the seat.",
+      "setup": [
+        "Seat height so the handles start around chest level"
+      ]
+    },
+    "Cable_Preacher_Curl": {
+      "purpose": "A preacher curl with a cable. Isolates the biceps with tension at the bottom of the movement.",
+      "cues": [
+        "Upper arms flat on the pad",
+        "Curl up fully, squeeze at the top",
+        "Lower slowly until the arms are nearly straight"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "The biceps, especially near the elbow. Elbow pain at the bottom means too heavy or bouncing: control the stretch.",
+      "setup": [
+        "Preacher bench in front of a low pulley",
+        "Pad height so your armpits rest on top"
+      ]
+    },
+    "Machine_Preacher_Curls": {
+      "purpose": "A preacher curl machine for the biceps on a fixed path.",
+      "cues": [
+        "Upper arms flat on the pad",
+        "Curl up and squeeze",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "The biceps. Lifting your elbows off the pad means too heavy.",
+      "setup": [
+        "Seat so your armpits sit on top of the pad"
+      ]
+    },
+    "Machine_Bicep_Curl": {
+      "purpose": "A machine biceps curl. Simple and safe to take close to failure.",
+      "cues": [
+        "Elbows lined up with the pivot",
+        "Curl up fully",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "The front of your upper arm. If your elbows drift forward or you swing your back to lift it, the weight is too heavy.",
+      "setup": [
+        "Seat so your elbows line up with the machine's pivot"
+      ]
+    },
+    "Standing_Biceps_Cable_Curl": {
+      "purpose": "A standing cable curl for the biceps with tension throughout.",
+      "cues": [
+        "Elbows at your sides",
+        "Curl up fully",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "The front of your upper arm. If your elbows drift forward or you swing your back to lift it, the weight is too heavy.",
+      "setup": [
+        "Low pulley with a straight or EZ bar"
+      ]
+    },
+    "Standing_One-Arm_Cable_Curl": {
+      "purpose": "A one-arm cable curl for each biceps alone.",
+      "cues": [
+        "Elbow at your side",
+        "Curl up and squeeze",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The front of your upper arm. If your elbows drift forward or you swing your back to lift it, the weight is too heavy.",
+      "setup": [
+        "Low pulley with a single handle"
+      ]
+    },
+    "Cable_Hammer_Curls_-_Rope_Attachment": {
+      "purpose": "A rope hammer curl. Trains the brachialis and forearms, which supports grip and elbow health for climbing.",
+      "cues": [
+        "Thumbs up, elbows at your sides",
+        "Curl the rope up",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip",
+        "climbing"
+      ],
+      "feel": "Front and outside of the upper arm and the top of the forearm. Swinging means too heavy.",
+      "setup": [
+        "Low pulley with a rope"
+      ]
+    },
+    "Reverse_Cable_Curl": {
+      "purpose": "A palms-down cable curl. Builds the forearm extensors and brachialis, a good balance for climbers.",
+      "cues": [
+        "Palms down, elbows at your sides",
+        "Curl up",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "grip",
+        "climbing"
+      ],
+      "feel": "Top of the forearm and the outer upper arm. Wrist pain means too heavy.",
+      "setup": [
+        "Low pulley with a straight bar"
+      ]
+    },
+    "High_Cable_Curls": {
+      "purpose": "A biceps curl with the arms raised out to the sides from high pulleys. Good peak contraction.",
+      "cues": [
+        "Arms at shoulder height, elbows fixed",
+        "Curl the handles toward your head",
+        "Return slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper"
+      ],
+      "feel": "The biceps. If your shoulders drop or roll, lighten it.",
+      "setup": [
+        "Both pulleys high, stand centred"
+      ]
+    },
+    "Overhead_Cable_Curl": {
+      "purpose": "A single-arm curl from a high pulley. Trains the biceps in a raised position.",
+      "cues": [
+        "Arm out at shoulder height, elbow fixed",
+        "Curl toward your head",
+        "Return slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "unilateral"
+      ],
+      "feel": "The biceps. Moving the elbow means too heavy.",
+      "setup": [
+        "High pulley with a single handle"
+      ]
+    },
+    "Cable_Wrist_Curl": {
+      "purpose": "Cable wrist curls for the forearm flexors. Supports grip strength.",
+      "cues": [
+        "Forearms resting on your thighs or a bench",
+        "Curl the wrists up",
+        "Lower slowly to a stretch"
+      ],
+      "tags": [
+        "grip",
+        "upper"
+      ],
+      "feel": "Inside of the forearms. Keep it light and smooth; pain in the wrist means too heavy.",
+      "setup": [
+        "Low pulley with a straight bar"
+      ]
+    },
+    "Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl": {
+      "purpose": "Seated cable wrist curls for the forearm flexors.",
+      "cues": [
+        "Forearms on your thighs, palms up",
+        "Curl the wrists up",
+        "Lower slowly"
+      ],
+      "tags": [
+        "grip",
+        "upper"
+      ],
+      "feel": "Inside of the forearms. Lifting the forearms off your legs means too heavy.",
+      "setup": [
+        "Low pulley with a straight bar, sit facing it"
+      ]
+    },
+    "Leg_Press": {
+      "purpose": "A machine squat pattern for quads and glutes. Lets you train legs hard with little load on the spine.",
+      "cues": [
+        "Whole foot flat, knees track over toes",
+        "Lower until your knees are at about 90 degrees or a bit deeper",
+        "Press through mid-foot, do not lock the knees hard"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Quads at the front of your thighs and your glutes. If your lower back or hips lift off the pad at the bottom, shorten the range. Knees caving in means use less weight.",
+      "setup": [
+        "Back and hips flat on the pad",
+        "Feet about shoulder width in the middle of the platform"
+      ]
+    },
+    "Narrow_Stance_Leg_Press": {
+      "purpose": "A leg press with a narrow stance that biases the quads.",
+      "cues": [
+        "Feet hip width, low on the platform",
+        "Lower with control, knees over toes",
+        "Press back up without locking hard"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Front of the thighs. Heels lifting or the lower back rounding means too deep.",
+      "setup": [
+        "Back and hips flat on the pad"
+      ]
+    },
+    "Smith_Machine_Leg_Press": {
+      "purpose": "A leg press done lying under a Smith bar. Quads and glutes on a fixed path.",
+      "cues": [
+        "Feet flat on the bar",
+        "Lower until the knees are at about 90 degrees",
+        "Press up smoothly"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Quads and glutes. Hips lifting off the floor means too deep.",
+      "setup": [
+        "Lie under the Smith bar, feet on it, safeties set"
+      ]
+    },
+    "Hack_Squat": {
+      "purpose": "A machine squat with back support. Builds the quads hard with less balance and spine demand than a barbell squat.",
+      "cues": [
+        "Back and shoulders against the pads",
+        "Lower until thighs are about parallel or deeper",
+        "Drive up through the whole foot"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Front of the thighs and glutes. Heels lifting means feet too low; knee pain often means too deep or too heavy.",
+      "setup": [
+        "Feet shoulder width, mid platform",
+        "Shoulder pads snug"
+      ]
+    },
+    "Narrow_Stance_Hack_Squats": {
+      "purpose": "A narrow-stance hack squat that biases the quads.",
+      "cues": [
+        "Back on the pad",
+        "Lower with control, knees over toes",
+        "Drive up through mid-foot"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Front of the thighs. Heels coming up means move the feet higher.",
+      "setup": [
+        "Feet hip width, a bit lower on the platform"
+      ]
+    },
+    "Smith_Machine_Squat": {
+      "purpose": "A squat on the Smith machine. Lets you load the legs heavy with the safety of hooks.",
+      "cues": [
+        "Brace before each rep",
+        "Sit down between your hips to about parallel",
+        "Drive up through mid-foot"
+      ],
+      "tags": [
+        "squat",
+        "lower"
+      ],
+      "feel": "Quads and glutes. Knee or back strain usually means feet too far back: step them a little forward.",
+      "setup": [
+        "Bar across the upper back",
+        "Feet slightly in front of the bar",
+        "Safety stops just below your bottom position"
+      ]
+    },
+    "Smith_Single-Leg_Split_Squat": {
+      "purpose": "A split squat on the Smith machine. Single-leg strength with less balance demand.",
+      "cues": [
+        "Torso tall",
+        "Lower until the back knee nearly touches",
+        "Push through the front heel"
+      ],
+      "tags": [
+        "lunge",
+        "lower",
+        "unilateral"
+      ],
+      "feel": "Front thigh and glute of the front leg. Front heel lifting means step further forward.",
+      "setup": [
+        "Bar on the upper back",
+        "Long stride, front foot slightly ahead of the bar"
+      ]
+    },
+    "Leg_Extensions": {
+      "purpose": "A machine knee extension that isolates the quads. Strong quads protect the knees, which matters for running and stairs.",
+      "cues": [
+        "Extend until the legs are straight, squeeze for a second",
+        "Lower slowly over two to three seconds",
+        "Hips stay down on the seat"
+      ],
+      "tags": [
+        "lower",
+        "running"
+      ],
+      "feel": "Front of the thighs. Pain at the kneecap usually means the pivot is misaligned or too heavy: realign the seat and go lighter.",
+      "setup": [
+        "Knee joint lined up with the machine's pivot",
+        "Ankle pad just above your feet",
+        "Back against the pad"
+      ]
+    },
+    "Single-Leg_Leg_Extension": {
+      "purpose": "A one-leg knee extension for each quad alone. Good for fixing side-to-side differences.",
+      "cues": [
+        "Extend fully and squeeze",
+        "Lower slowly",
+        "Hips stay down"
+      ],
+      "tags": [
+        "lower",
+        "unilateral",
+        "running"
+      ],
+      "feel": "Front of the working thigh. Kneecap pain means lighter weight or realign the seat.",
+      "setup": [
+        "Knee lined up with the pivot",
+        "Pad just above the ankle"
+      ]
+    },
+    "Standing_Leg_Curl": {
+      "purpose": "A single-leg standing hamstring curl.",
+      "cues": [
+        "Hips pressed into the pad",
+        "Curl the heel up toward your glute",
+        "Lower slowly"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "unilateral",
+        "running"
+      ],
+      "feel": "Back of the thigh near the knee. Arching your back or twisting the hip means too heavy.",
+      "setup": [
+        "Knee lined up with the pivot",
+        "Pad just above the heel"
+      ]
+    },
+    "Glute_Ham_Raise": {
+      "purpose": "A hamstring exercise on a GHD that trains both knee bending and hip extension. Strong protection for the hamstrings.",
+      "cues": [
+        "Body straight from knees to head",
+        "Lower slowly with control",
+        "Pull yourself back up with the hamstrings"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "running",
+        "longevity"
+      ],
+      "feel": "Back of the thighs and glutes. Cramping is common at first: do fewer reps, or use your hands for help.",
+      "setup": [
+        "Knees just behind the pad, feet locked under the rollers"
+      ]
+    },
+    "Reverse_Hyperextension": {
+      "purpose": "A reverse hyper for glutes, hamstrings and lower back with gentle traction on the spine.",
+      "cues": [
+        "Lift the legs to body height, squeeze the glutes",
+        "Do not swing past straight",
+        "Lower with control"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "posture"
+      ],
+      "feel": "Glutes and hamstrings. Pinching in the lower back means you are lifting too high.",
+      "setup": [
+        "Hips at the edge of the pad, holding the handles"
+      ]
+    },
+    "Pull_Through": {
+      "purpose": "A cable hip hinge. Teaches the hinge and builds glutes and hamstrings with low spine load.",
+      "cues": [
+        "Hinge back with soft knees, flat back",
+        "Drive the hips forward to stand tall",
+        "Squeeze the glutes at the top"
+      ],
+      "tags": [
+        "hinge",
+        "lower"
+      ],
+      "feel": "Glutes and hamstrings. If your lower back works or you lean back at the top, finish by squeezing glutes, not by leaning.",
+      "setup": [
+        "Low pulley with a rope, facing away",
+        "Rope between your legs, step forward"
+      ]
+    },
+    "Smith_Machine_Stiff-Legged_Deadlift": {
+      "purpose": "A Romanian-style deadlift on the Smith machine for hamstrings and glutes.",
+      "cues": [
+        "Soft knees, push the hips back",
+        "Bar stays close to your legs",
+        "Stand up by squeezing the glutes"
+      ],
+      "tags": [
+        "hinge",
+        "lower"
+      ],
+      "feel": "A stretch in the back of your thighs, then glutes. Rounding your back means stop higher.",
+      "setup": [
+        "Bar starts at hip height on the hooks"
+      ]
+    },
+    "Leverage_Deadlift": {
+      "purpose": "A lever or plate-loaded deadlift machine. Trains the hinge with a guided path.",
+      "cues": [
+        "Brace and keep a flat back",
+        "Push the floor away, hips and chest rise together",
+        "Lower with control"
+      ],
+      "tags": [
+        "hinge",
+        "lower"
+      ],
+      "feel": "Glutes, hamstrings and the back holding steady. Rounding means too heavy.",
+      "setup": [
+        "Stand centred with handles at your sides"
+      ]
+    },
+    "One-Legged_Cable_Kickback": {
+      "purpose": "A cable glute kickback that isolates the glutes on one side.",
+      "cues": [
+        "Brace, slight forward lean",
+        "Kick the leg back by squeezing the glute",
+        "Return slowly without swinging"
+      ],
+      "tags": [
+        "lower",
+        "unilateral"
+      ],
+      "feel": "The glute of the working leg. Arching your lower back means you are kicking too high.",
+      "setup": [
+        "Ankle strap on a low pulley",
+        "Hold the frame for balance"
+      ]
+    },
+    "Thigh_Abductor": {
+      "purpose": "The outer-thigh machine. Trains the glute medius, which keeps the hips and knees stable for running.",
+      "cues": [
+        "Push the pads apart smoothly",
+        "Pause at the widest point",
+        "Return slowly, do not let the stack slam"
+      ],
+      "tags": [
+        "lower",
+        "running"
+      ],
+      "feel": "Outer hips and the side of the glutes. Hips lifting off the seat means too heavy.",
+      "setup": [
+        "Back against the pad, pads on the outside of the knees"
+      ]
+    },
+    "Cable_Hip_Adduction": {
+      "purpose": "A standing cable inner-thigh exercise. Strong adductors help groin and knee health.",
+      "cues": [
+        "Stand tall, sweep the leg across the body",
+        "Pause, then return slowly",
+        "Upper body stays still"
+      ],
+      "tags": [
+        "lower",
+        "running",
+        "unilateral"
+      ],
+      "feel": "Inner thigh. Leaning to move the leg means too heavy.",
+      "setup": [
+        "Ankle strap on a low pulley, stand side-on"
+      ]
+    },
+    "Calf_Press_On_The_Leg_Press_Machine": {
+      "purpose": "Calf raises on the leg press. Loads the calves heavily with the back supported.",
+      "cues": [
+        "Balls of the feet on the platform edge",
+        "Push up as high as you can",
+        "Lower to a full stretch"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running"
+      ],
+      "feel": "Calves. If it is short and bouncy, slow down and get the full stretch. Keep the safeties on.",
+      "setup": [
+        "Knees straight but not locked",
+        "Safety locks engaged"
+      ]
+    },
+    "Calf_Press": {
+      "purpose": "A machine calf press for the calves.",
+      "cues": [
+        "Push up as high as you can",
+        "Pause at the top",
+        "Lower to a full stretch"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running"
+      ],
+      "feel": "Calves. Bouncing at the bottom means slow down.",
+      "setup": [
+        "Balls of the feet on the platform edge"
+      ]
+    },
+    "Smith_Machine_Calf_Raise": {
+      "purpose": "Standing calf raises under a Smith bar.",
+      "cues": [
+        "Rise as high as you can",
+        "Pause, then lower to a full stretch",
+        "Knees straight"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running"
+      ],
+      "feel": "Calves. If the range is tiny, use less weight.",
+      "setup": [
+        "Bar on the upper back, balls of the feet on a step"
+      ]
+    },
+    "Smith_Machine_Reverse_Calf_Raises": {
+      "purpose": "Toe raises under a Smith bar for the shins, which helps running.",
+      "cues": [
+        "Heels on the step, lift the toes up",
+        "Pause, lower slowly"
+      ],
+      "tags": [
+        "calves",
+        "lower",
+        "running"
+      ],
+      "feel": "Front of the shins. Keep it light; cramping means too heavy.",
+      "setup": [
+        "Bar on the upper back, heels on a low step"
+      ]
+    },
+    "Ab_Crunch_Machine": {
+      "purpose": "A loaded crunch for the abs. A simple way to train the trunk with progressive weight.",
+      "cues": [
+        "Curl your ribs toward your hips",
+        "Breathe out as you crunch",
+        "Return slowly, keep tension"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs at the front of your belly. If your hip flexors or arms are doing it, lighten it and think of curling the spine.",
+      "setup": [
+        "Seat so the pads sit on your chest or shoulders",
+        "Feet hooked if there are rollers"
+      ]
+    },
+    "Cable_Crunch": {
+      "purpose": "A kneeling cable crunch for the abs with easy progression.",
+      "cues": [
+        "Hips stay still",
+        "Curl your ribs down toward your thighs",
+        "Return slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs. If you sit back on your heels to move the weight, the hips are doing it: keep them fixed.",
+      "setup": [
+        "High pulley with a rope, kneel facing the stack",
+        "Rope beside your head"
+      ]
+    },
+    "Rope_Crunch": {
+      "purpose": "A kneeling rope crunch for the abs.",
+      "cues": [
+        "Hips stay still",
+        "Crunch your ribs toward your hips",
+        "Return slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs. Pulling with the arms means too heavy.",
+      "setup": [
+        "High pulley with a rope, kneel facing the stack"
+      ]
+    },
+    "Standing_Rope_Crunch": {
+      "purpose": "A standing cable crunch for the abs.",
+      "cues": [
+        "Knees soft, hips still",
+        "Crunch down by curling the spine",
+        "Return slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs. Bending at the hips instead of the spine means lighter weight.",
+      "setup": [
+        "High pulley with a rope, stand facing away"
+      ]
+    },
+    "Cable_Seated_Crunch": {
+      "purpose": "A seated cable crunch for the abs.",
+      "cues": [
+        "Curl the ribs toward the hips",
+        "Breathe out as you crunch",
+        "Return slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs. Using arms or momentum means too heavy.",
+      "setup": [
+        "Sit facing away from a high pulley, rope over the shoulders"
+      ]
+    },
+    "Cable_Reverse_Crunch": {
+      "purpose": "A reverse crunch with cable resistance. Trains the lower abs.",
+      "cues": [
+        "Lower back flat",
+        "Curl the knees and hips toward your chest",
+        "Lower slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Lower abs. Lower back arching means too heavy.",
+      "setup": [
+        "Lie with feet toward a low pulley, ankle straps on"
+      ]
+    },
+    "Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists": {
+      "purpose": "A cable crunch with a twist that adds the obliques.",
+      "cues": [
+        "Hips still",
+        "Crunch and rotate toward one knee",
+        "Return and switch sides"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Abs and the sides of the waist. Jerky reps mean too heavy.",
+      "setup": [
+        "High pulley with a rope, kneel facing the stack"
+      ]
+    },
+    "Standing_Cable_Wood_Chop": {
+      "purpose": "A diagonal cable chop. Trains rotation through the hips and trunk, useful for sport.",
+      "cues": [
+        "Arms long, rotate from the hips and trunk",
+        "Chop high to low across the body",
+        "Return slowly"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Obliques and core. If it is all arms, rotate the torso and pivot the back foot.",
+      "setup": [
+        "High pulley, stand side-on",
+        "Feet shoulder width"
+      ]
+    },
+    "Standing_Cable_Lift": {
+      "purpose": "A low-to-high cable lift. Rotational core work through a diagonal.",
+      "cues": [
+        "Arms long",
+        "Lift diagonally low to high across the body",
+        "Control the return"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Obliques and core. Lower-back strain means too heavy.",
+      "setup": [
+        "Low pulley, stand side-on"
+      ]
+    },
+    "Pallof_Press_With_Rotation": {
+      "purpose": "A Pallof press with a slow rotation. Adds controlled rotation to anti-rotation core work.",
+      "cues": [
+        "Press straight out",
+        "Rotate slowly away from the machine and back",
+        "Hips stay square"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Sides of the waist. If the hips twist, step closer.",
+      "setup": [
+        "Pulley at chest height, stand side-on"
+      ]
+    },
+    "Cable_Russian_Twists": {
+      "purpose": "A rotational cable twist for the obliques.",
+      "cues": [
+        "Arms out, rotate from the torso",
+        "Slow and controlled",
+        "Hips stay still"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Obliques. If it is mostly arms, rotate more from the trunk.",
+      "setup": [
+        "Pulley at chest height, sit or stand side-on"
+      ]
+    },
+    "One-Arm_High-Pulley_Cable_Side_Bends": {
+      "purpose": "A cable side bend for the obliques and quadratus lumborum.",
+      "cues": [
+        "Bend sideways away from the machine",
+        "Return slowly",
+        "No twisting"
+      ],
+      "tags": [
+        "core"
+      ],
+      "feel": "Side of the waist. Twisting forward means too heavy.",
+      "setup": [
+        "High pulley, stand side-on, handle in the near hand"
+      ]
+    },
+    "Barbell_Incline_Bench_Press_-_Medium_Grip": {
+      "purpose": "An incline barbell press for the upper chest and front shoulders.",
+      "cues": [
+        "Shoulder blades pinched back and down",
+        "Lower the bar to your upper chest",
+        "Press up and slightly back over the shoulders"
+      ],
+      "tags": [
+        "push",
+        "horizontal-push",
+        "upper"
+      ],
+      "feel": "Upper chest below the collarbone and the front of your shoulders. If it is mostly shoulders, lower the bench angle. A shoulder pinch means elbows flared too wide: tuck them to about 45 degrees.",
+      "setup": [
+        "Bench at about 30 degrees",
+        "Eyes under the bar, safety arms set just below chest height"
+      ]
+    },
+    "Bent_Over_Two-Dumbbell_Row": {
+      "purpose": "A bent-over row with two dumbbells for the mid back and lats.",
+      "cues": [
+        "Hinge to about 45 degrees with a flat back",
+        "Pull the dumbbells to your lower ribs",
+        "Lower slowly to a full stretch"
+      ],
+      "tags": [
+        "pull",
+        "horizontal-pull",
+        "upper",
+        "posture"
+      ],
+      "feel": "Between your shoulder blades and the lats, with the lower back holding still. If your back rounds or you stand up to lift, use lighter dumbbells."
+    },
+    "Dumbbell_Lying_Rear_Lateral_Raise": {
+      "purpose": "A chest-supported rear-delt raise. Trains the back of the shoulders with no cheating.",
+      "cues": [
+        "Chest on the bench, arms hanging",
+        "Raise the dumbbells out wide with soft elbows",
+        "Lower slowly"
+      ],
+      "tags": [
+        "pull",
+        "upper",
+        "posture",
+        "shoulder-health"
+      ],
+      "feel": "The back of your shoulders. If your neck or upper traps take over, go lighter and keep the shoulders down."
+    },
+    "Stiff-Legged_Barbell_Deadlift": {
+      "purpose": "A Romanian-style deadlift with a barbell. Builds hamstrings and glutes through a long stretch.",
+      "cues": [
+        "Soft knees, push the hips back",
+        "Bar slides down close to your legs",
+        "Stand up by squeezing the glutes"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "longevity"
+      ],
+      "feel": "A strong stretch in the back of your thighs, then the glutes. If you feel it mostly in the lower back, keep the bar closer and stop when your back starts to round."
+    },
+    "Stiff-Legged_Dumbbell_Deadlift": {
+      "purpose": "A Romanian-style deadlift with dumbbells for hamstrings and glutes.",
+      "cues": [
+        "Soft knees, push the hips back",
+        "Dumbbells close to your legs",
+        "Stand tall and squeeze the glutes"
+      ],
+      "tags": [
+        "hinge",
+        "lower",
+        "longevity"
+      ],
+      "feel": "Stretch in the back of the thighs, then glutes. Lower-back strain means you went too low or let the dumbbells drift forward."
     }
   },
   "custom": [
@@ -1233,7 +3194,8 @@
         "longevity",
         "shoulder-health",
         "staple"
-      ]
+      ],
+      "feel": "Forearms, hands and lats, with a gentle stretch through the shoulders. Sharp pain in fingers or elbows means stop and shorten the hang."
     },
     {
       "slug": "hangboard-repeaters",
@@ -1299,7 +3261,8 @@
         "running",
         "longevity",
         "staple"
-      ]
+      ],
+      "feel": "Back of the thighs, working hard as you lower. Cramping is normal early on: use your hands to help and do fewer reps."
     },
     {
       "slug": "tibialis-raise",
@@ -1330,7 +3293,8 @@
         "running",
         "longevity",
         "staple"
-      ]
+      ],
+      "feel": "Front of the shins. Burning there is the point. If the calves cramp, lean your back on the wall more."
     },
     {
       "slug": "copenhagen-plank",
@@ -1425,6 +3389,81 @@
         "climbing",
         "shoulder-health",
         "longevity"
+      ]
+    },
+    {
+      "slug": "cable-lat-pulldown",
+      "name": "Cable Lat Pulldown",
+      "category": "strength",
+      "mechanic": "compound",
+      "force": "pull",
+      "equipment": "cable",
+      "level": "beginner",
+      "primaryMuscles": [
+        "lats"
+      ],
+      "secondaryMuscles": [
+        "biceps",
+        "middle back"
+      ],
+      "instructions": [
+        "Sit with the thigh pad snug and grip the bar just outside shoulder width.",
+        "Pull the shoulders down, then pull the bar to your upper chest.",
+        "Let the bar rise slowly to a full stretch."
+      ],
+      "purpose": "A cable pulldown for the lats. Builds pulling strength toward pull-ups and supports climbing.",
+      "cues": [
+        "Shoulders down first",
+        "Pull the bar to your upper chest, elbows down",
+        "Control the bar back up"
+      ],
+      "setup": [
+        "Thigh pad snug so you cannot lift off",
+        "Grip just outside shoulder width"
+      ],
+      "feel": "Under the armpits and down the sides of your back. If it is mostly biceps, drive the elbows down and loosen the grip.",
+      "tags": [
+        "pull",
+        "vertical-pull",
+        "upper",
+        "climbing"
+      ]
+    },
+    {
+      "slug": "single-leg-leg-press",
+      "name": "Single-Leg Leg Press",
+      "category": "strength",
+      "mechanic": "compound",
+      "force": "push",
+      "equipment": "machine",
+      "level": "beginner",
+      "primaryMuscles": [
+        "quadriceps",
+        "glutes"
+      ],
+      "secondaryMuscles": [
+        "hamstrings"
+      ],
+      "instructions": [
+        "Sit with your back flat and place one foot in the middle of the platform.",
+        "Lower until the knee is at about 90 degrees.",
+        "Press back up through the whole foot without locking the knee."
+      ],
+      "purpose": "Unilateral leg press to build quad and glute strength while addressing side-to-side imbalances.",
+      "cues": [
+        "Foot flat, knee tracks over the toes",
+        "Lower to about 90 degrees",
+        "Press through mid-foot"
+      ],
+      "setup": [
+        "Back and hips flat on the pad",
+        "Working foot centred on the platform, the other foot on the floor or frame"
+      ],
+      "feel": "Front thigh and glute of the working leg. If the knee caves in or your hip lifts off the pad, use less weight.",
+      "tags": [
+        "squat",
+        "lower",
+        "unilateral"
       ]
     }
   ]
