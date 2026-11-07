@@ -81,7 +81,16 @@ He logs sets in the trkr app, not on the watch.
 
 ### Climbing without the watch
 
-Log the session in the app or tell the assistant (`log_climbing_session` with minutes and RPE). trkr's load counts it; a climb or gym session logged without minutes counts as 60 minutes. Garmin's own load and Training Readiness will not see it.
+Log the session in the app or tell the assistant (`log_climbing_session` with minutes and RPE). trkr's load counts it; a climb or gym session logged without minutes counts as 60 minutes.
+
+After pulling, the sync also puts these climbs on Garmin (`push_climbs` in `trkr_garmin.py`, reading `garmin_climbs_to_push`), with the same rules as strength: completed climbs from the last 14 days, from 2026-11-07 on, 3 h after the session ended.
+
+- A private manual activity is created: `bouldering`, or `indoor_climbing` when the title or notes mention rope, lead, belay or route (or every logged route is lead/top rope), or `rock_climbing` for outdoor/crag. Duration is the logged minutes, else 60. Name is the trkr title, else "Bouldering". RPE is then set with a partial update (`summaryDTO.directWorkoutRpe` = RPE x 10); if Garmin rejects that, the activity stays without RPE.
+- The trkr row is then linked to it (`garmin_mark_pushed` with `link`: source garmin, the new external id), so the next pull updates that row instead of importing a second climb. A climb logged without minutes becomes 60 minutes in trkr after that round trip.
+- A climb that overlaps a climb the watch recorded (20 min slack) is not pushed. Both rows stay in trkr, as before.
+- Later title or RPE edits are sent as partial updates (hash in `integrations.config.pushed`). Time and duration edits are not.
+
+A manual activity has no heart rate, so Garmin's own load and Training Readiness still will not count it.
 
 Daily metrics are stamped at 12:00 local time (`TRKR_TZ`, default Europe/London) so they fall on the right day. Today's steps are updated on each run until the day ends.
 

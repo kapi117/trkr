@@ -390,10 +390,69 @@ export const garminStrengthToPush = defineTool({
   },
 });
 
+// ---------- Internal: climbs logged in trkr -> Garmin ----------
+
+const CLIMB_SLACK_MS = 20 * 60 * 1000;
+const climbEnd = (a: { startedAt: Date; endedAt: Date | null; durationS: number | null }) =>
+  a.endedAt ?? new Date(a.startedAt.getTime() + (a.durationS ?? 3600) * 1000);
+
+export const garminClimbsToPush = defineTool({
+  name: "garmin_climbs_to_push",
+  description:
+    "Completed climbing sessions from the last N days that the watch did not record (or that an earlier push created on Garmin), with RPE, route styles and what was last pushed. A climb overlapping a watch-recorded climb is left out. Used by the Garmin sync to create manual Garmin activities. Internal.",
+  internal: true,
+  input: z.object({ days: z.number().int().min(1).max(60).default(14), activityId: z.string().uuid().optional() }),
+  async run({ days, activityId }) {
+    const since = new Date(Date.now() - days * 86400_000);
+    const acts = await db
+      .select()
+      .from(schema.activities)
+      .where(
+        and(
+          eq(schema.activities.type, "climb"),
+          eq(schema.activities.status, "completed"),
+          gt(schema.activities.startedAt, since),
+          ...(activityId ? [eq(schema.activities.id, activityId)] : []),
+        ),
+      );
+    if (!acts.length) return { sessions: [] };
+    const pushed = (((await getRow())?.config as { pushed?: Pushed } | undefined)?.pushed ?? {}) as Pushed;
+    // Watch recordings: a climb we created on Garmin is linked in place, so these are real recordings
+    const watch = acts.filter((a) => a.source === "garmin" && !pushed[a.id]);
+    const recordedOnWatch = (a: (typeof acts)[number]) =>
+      watch.some(
+        (w) =>
+          w.startedAt.getTime() < climbEnd(a).getTime() + CLIMB_SLACK_MS &&
+          climbEnd(w).getTime() + CLIMB_SLACK_MS > a.startedAt.getTime(),
+      );
+    const candidates = acts.filter((a) => (a.source === "garmin" ? !!pushed[a.id] : !recordedOnWatch(a)));
+    if (!candidates.length) return { sessions: [] };
+    const styles = await db
+      .selectDistinct({ activityId: schema.climbs.activityId, style: schema.climbs.style })
+      .from(schema.climbs)
+      .where(inArray(schema.climbs.activityId, candidates.map((a) => a.id)));
+    return {
+      sessions: candidates.map((a) => ({
+        id: a.id,
+        title: a.title,
+        notes: a.notes,
+        source: a.source,
+        externalId: a.externalId,
+        startedAt: a.startedAt,
+        endedAt: a.endedAt,
+        durationS: a.durationS,
+        rpe: a.rpe,
+        styles: styles.filter((s) => s.activityId === a.id).map((s) => s.style),
+        pushed: pushed[a.id] ?? null,
+      })),
+    };
+  },
+});
+
 export const garminMarkPushed = defineTool({
   name: "garmin_mark_pushed",
   description:
-    "Record that a strength session's sets were written to a Garmin activity. link=true also ties the trkr session to that Garmin activity (source garmin, external id), so the sync updates it instead of importing a copy. Internal.",
+    "Record that a strength session's sets, or a climb, were written to a Garmin activity. link=true also ties the trkr session to that Garmin activity (source garmin, external id), so the sync updates it instead of importing a copy. Internal.",
   internal: true,
   input: z.object({ activityId: z.string().uuid(), externalId: z.string().min(1), hash: z.string(), link: z.boolean().optional() }),
   async run({ activityId, externalId, hash, link }) {
@@ -435,6 +494,7 @@ export default [
   garminUpsertSleep,
   garminUpsertMetrics,
   garminStrengthToPush,
+  garminClimbsToPush,
   garminMarkPushed,
   garminMergeDuplicates,
 ];

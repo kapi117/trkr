@@ -642,6 +642,22 @@ def _session_hash(session: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(basis, default=str).encode()).hexdigest()[:16]
 
 
+def manual_activity(type_key: str, name: str, start: datetime, end: datetime, tz: ZoneInfo) -> dict[str, Any]:
+    """Payload for a private manual Garmin activity."""
+    return {
+        "activityTypeDTO": {"typeKey": type_key},
+        "accessControlRuleDTO": {"typeId": 2, "typeKey": "private"},
+        "timeZoneUnitDTO": {"unitKey": str(tz)},
+        "activityName": name,
+        "metadataDTO": {"autoCalcCalories": True},
+        "summaryDTO": {
+            "startTimeLocal": start.astimezone(tz).strftime("%Y-%m-%dT%H:%M:%S.000"),
+            "distance": 0,
+            "duration": max(60, int((end - start).total_seconds())),
+        },
+    }
+
+
 def push_strength(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None = None) -> dict[str, Any]:
     """Push trkr strength sessions from the last PUSH_DAYS days to Garmin. Returns counts and errors."""
     res: dict[str, Any] = {"updated": 0, "created": 0, "unchanged": 0, "waiting": 0, "errors": []}
@@ -668,20 +684,7 @@ def push_strength(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None 
             if start.astimezone(tz).date().isoformat() < CREATE_SINCE or (now - end) < timedelta(hours=CREATE_AFTER_H):
                 res["waiting"] += 1
                 continue
-            created = g.create_manual_activity_from_json(
-                {
-                    "activityTypeDTO": {"typeKey": "strength_training"},
-                    "accessControlRuleDTO": {"typeId": 2, "typeKey": "private"},
-                    "timeZoneUnitDTO": {"unitKey": str(tz)},
-                    "activityName": s.get("title") or "Strength",
-                    "metadataDTO": {"autoCalcCalories": True},
-                    "summaryDTO": {
-                        "startTimeLocal": start.astimezone(tz).strftime("%Y-%m-%dT%H:%M:%S.000"),
-                        "distance": 0,
-                        "duration": max(60, int((end - start).total_seconds())),
-                    },
-                }
-            )
+            created = g.create_manual_activity_from_json(manual_activity("strength_training", s.get("title") or "Strength", start, end, tz))
             new_id = str(created["activityId"])
             # Link first: if setting the sets fails, the next run updates this activity instead of creating another
             trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": new_id, "hash": "", "link": True})
@@ -693,6 +696,101 @@ def push_strength(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None 
             if type(e).__name__ in ("GarminConnectAuthenticationError", "GarminConnectTooManyRequestsError"):
                 raise
             msg = f"push {s.get('id')}: {type(e).__name__}: {str(e)[:200]}"
+            res["errors"].append(msg)
+            log(f"  warn {msg}")
+    return res
+
+
+# ---------- Push: climbs logged in trkr -> Garmin ----------
+#
+# Climbs he logs without the watch become private manual Garmin activities, with the same
+# CREATE_SINCE and CREATE_AFTER_H rules as strength. The trkr tool leaves out climbs that
+# overlap a watch recording. After creating, the trkr row is linked to the Garmin id, so the
+# next pull updates it in place. Later title or RPE edits are sent as partial updates.
+# typeKeys are from Garmin's activity_types.properties (activity_type_bouldering, ...).
+
+CLIMB_DEFAULT_S = 3600  # trkr counts a climb without minutes as 60
+
+
+def climb_type_key(s: dict[str, Any]) -> str:
+    text = f"{s.get('title') or ''} {s.get('notes') or ''}".lower()
+    styles = set(s.get("styles") or [])
+    if "boulder" in text:
+        return "bouldering"
+    if any(w in text for w in ("outdoor", "crag", "rock climb")):
+        return "rock_climbing"
+    if any(w in text for w in ("rope", "lead", "belay", "route")) or (styles and not styles & {"boulder", "board"}):
+        return "indoor_climbing"
+    return "bouldering"
+
+
+def _climb_title(s: dict[str, Any]) -> str:
+    return s.get("title") or {"indoor_climbing": "Indoor Climbing", "rock_climbing": "Rock Climbing"}.get(climb_type_key(s), "Bouldering")
+
+
+def _climb_rpe(s: dict[str, Any]) -> int | None:
+    rpe = _num(s.get("rpe"))
+    return None if rpe is None else max(1, min(10, round(rpe)))
+
+
+def _climb_hash(s: dict[str, Any]) -> str:
+    import hashlib
+
+    # Only what a later update sends, so the pull rewriting start and duration does not trigger one
+    basis = [_climb_title(s), _climb_rpe(s)]
+    return hashlib.sha256(json.dumps(basis).encode()).hexdigest()[:16]
+
+
+def _set_rpe(g: Any, garmin_id: str, rpe: int | None, log=print) -> None:
+    """Best effort: a rejected RPE is logged, never fails the push."""
+    if rpe is None:
+        return
+    try:
+        # Garmin stores perceived effort as RPE * 10. Partial update only: a full summaryDTO is rejected
+        g.update_activity(garmin_id, {"summaryDTO": {"directWorkoutRpe": rpe * 10}})
+    except Exception as e:
+        if type(e).__name__ in ("GarminConnectAuthenticationError", "GarminConnectTooManyRequestsError"):
+            raise
+        log(f"  warn RPE not set on {garmin_id}: {type(e).__name__}: {str(e)[:200]}")
+
+
+def push_climbs(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None = None) -> dict[str, Any]:
+    """Create Garmin activities for trkr climbs from the last PUSH_DAYS days. Returns counts and errors."""
+    res: dict[str, Any] = {"updated": 0, "created": 0, "unchanged": 0, "waiting": 0, "errors": []}
+    sessions = trkr.call("garmin_climbs_to_push", {"days": PUSH_DAYS, **({"activityId": only} if only else {})}).get("sessions") or []
+    now = datetime.now(timezone.utc)
+    for s in sessions:
+        h = _climb_hash(s)
+        pushed = s.get("pushed") or {}
+        garmin_id = s.get("externalId") if s.get("source") == "garmin" else None
+        if pushed.get("hash") == h and (garmin_id is None or pushed.get("externalId") == garmin_id):
+            res["unchanged"] += 1
+            continue
+        try:
+            if garmin_id:
+                g.update_activity(garmin_id, {"activityName": _climb_title(s)})
+                _set_rpe(g, garmin_id, _climb_rpe(s), log)
+                trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": garmin_id, "hash": h})
+                res["updated"] += 1
+                log(f"  updated Garmin activity {garmin_id} ({_climb_title(s)})")
+                continue
+            start = _parse_dt(s["startedAt"])
+            end = _parse_dt(s.get("endedAt")) or (start + timedelta(seconds=s.get("durationS") or CLIMB_DEFAULT_S))
+            if start.astimezone(tz).date().isoformat() < CREATE_SINCE or (now - end) < timedelta(hours=CREATE_AFTER_H):
+                res["waiting"] += 1
+                continue
+            created = g.create_manual_activity_from_json(manual_activity(climb_type_key(s), _climb_title(s), start, end, tz))
+            new_id = str(created["activityId"])
+            # Link first: if anything after this fails, the next run updates this activity instead of creating another
+            trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": new_id, "hash": "", "link": True})
+            _set_rpe(g, new_id, _climb_rpe(s), log)
+            trkr.call("garmin_mark_pushed", {"activityId": s["id"], "externalId": new_id, "hash": h})
+            res["created"] += 1
+            log(f"  created Garmin activity {new_id} for {_climb_title(s)}")
+        except Exception as e:
+            if type(e).__name__ in ("GarminConnectAuthenticationError", "GarminConnectTooManyRequestsError"):
+                raise
+            msg = f"push climb {s.get('id')}: {type(e).__name__}: {str(e)[:200]}"
             res["errors"].append(msg)
             log(f"  warn {msg}")
     return res
@@ -818,6 +916,11 @@ def run_sync(days: int = 3, dry_run: bool = False, fixtures: str | None = None, 
             pulled.errors.extend(summary["strength"]["errors"])
         except Exception as e:
             pulled.errors.append(f"strength push: {type(e).__name__}: {str(e)[:200]}")
+        try:
+            summary["climbs"] = push_climbs(g, trkr, tz, log=log)
+            pulled.errors.extend(summary["climbs"]["errors"])
+        except Exception as e:
+            pulled.errors.append(f"climb push: {type(e).__name__}: {str(e)[:200]}")
         _save_if_changed(trkr, g, started_tokens, log)
     if pulled.errors:
         return finish(SyncResult("partial", "; ".join(pulled.errors)[:1500], summary))
