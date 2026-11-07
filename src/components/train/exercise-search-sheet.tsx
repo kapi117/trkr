@@ -3,7 +3,8 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sheet, Skeleton } from "@/components/ui";
-import { callTool } from "@/lib/api-client";
+import { callTool, isNetworkError } from "@/lib/api-client";
+import { rememberExercises, searchRemembered } from "./session-cache";
 import { ExerciseImage } from "./exercise-image";
 import type { ExerciseCompact } from "./types";
 
@@ -19,6 +20,7 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<ExerciseCompact[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   // Hidden exercises stay out of search until asked for, so they can be found and shown again
   const [showHidden, setShowHidden] = useState(false);
   const seq = useRef(0);
@@ -30,18 +32,31 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
     const q = query.trim() || undefined;
     const t = setTimeout(
       () => {
-        callTool<ExerciseCompact[]>("search_exercises", {
-          query: q,
-          limit: 30,
-          ...(showHidden ? (q ? { includeHidden: true } : { hiddenOnly: true }) : {}),
-        })
+        callTool<ExerciseCompact[]>(
+          "search_exercises",
+          {
+            query: q,
+            limit: 30,
+            ...(showHidden ? (q ? { includeHidden: true } : { hiddenOnly: true }) : {}),
+          },
+          { timeoutMs: 5000 },
+        )
           .then((r) => {
             if (mine !== seq.current) return;
             setRows(r);
             setError(null);
+            setOffline(false);
+            if (!showHidden) rememberExercises(r);
           })
           .catch((e: unknown) => {
             if (mine !== seq.current) return;
+            if (isNetworkError(e) && !showHidden) {
+              // Offline: search the exercises this phone has seen before
+              setRows(searchRemembered(q ?? ""));
+              setError(null);
+              setOffline(true);
+              return;
+            }
             setError(e instanceof Error ? e.message : "Search failed.");
           });
       },
@@ -74,6 +89,8 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
           />
         </div>
 
+        {offline ? <p className="text-sm text-ink-muted">Offline. Showing exercises saved on this phone.</p> : null}
+
         {error ? (
           <p role="alert" className="text-sm font-medium text-danger">
             {error}
@@ -90,7 +107,7 @@ export function ExerciseSearchSheet({ open, onClose, onPick, title = "Add exerci
           </p>
         ) : (
           <ul className="flex flex-col">
-            {!query ? <li className="label-caps pb-2 text-ink-muted">{showHidden ? "Hidden" : "Staples"}</li> : null}
+            {!query && !offline ? <li className="label-caps pb-2 text-ink-muted">{showHidden ? "Hidden" : "Staples"}</li> : null}
             {rows.map((r) => (
               <li key={r.id} className="border-t border-hairline first:border-t-0">
                 <button

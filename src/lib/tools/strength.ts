@@ -488,26 +488,37 @@ async function requireActivity(id: string) {
 export const logSet = defineTool({
   name: "log_set",
   description:
-    "Log one set in a strength session. Needs reps, durationS (holds, hangs) or distanceM (carries). setIndex is assigned automatically per exercise in the session. exercise accepts a uuid, slug or name. Returns the set, the matched exercise and the estimated 1RM (Epley) for the set.",
+    "Log one set in a strength session. Needs reps, durationS (holds, hangs) or distanceM (carries). setIndex is assigned automatically per exercise in the session. exercise accepts a uuid, slug or name. Optional id (a client-generated uuid) makes the call idempotent: sending the same id again returns the existing set instead of adding another. Returns the set, the matched exercise and the estimated 1RM (Epley) for the set.",
   input: z.object({
+    id: uuid.optional().describe("Client-generated set id. Retrying with the same id never duplicates the set."),
     activityId: uuid.describe("The in_progress activity from start_workout"),
     exerciseId: exerciseRef,
     ...setFields,
   }),
-  async run({ activityId, exerciseId, ...f }) {
-    await requireActivity(activityId);
-    const ex = await requireExercise(exerciseId);
-    if (f.reps == null && f.durationS == null && f.distanceM == null) {
-      throw new ToolError("Provide reps, durationS or distanceM", 422);
+  async run({ id, activityId, exerciseId, ...f }) {
+    // A retried call whose first response was lost: the set is already there
+    const existing = id ? await db.query.sets.findFirst({ where: eq(schema.sets.id, id) }) : undefined;
+    if (existing && existing.activityId !== activityId) throw new ToolError("That set id belongs to another session", 409);
+    const ex = existing ? await requireExercise(existing.exerciseId) : await requireExercise(exerciseId);
+    let row = existing;
+    if (!row) {
+      await requireActivity(activityId);
+      if (f.reps == null && f.durationS == null && f.distanceM == null) {
+        throw new ToolError("Provide reps, durationS or distanceM", 422);
+      }
+      const [{ n }] = await db
+        .select({ n: sql<number>`coalesce(max(${schema.sets.setIndex}), 0)::int` })
+        .from(schema.sets)
+        .where(and(eq(schema.sets.activityId, activityId), eq(schema.sets.exerciseId, ex.id)));
+      [row] = await db
+        .insert(schema.sets)
+        .values({ ...(id ? { id } : {}), activityId, exerciseId: ex.id, setIndex: n + 1, ...f })
+        .onConflictDoNothing({ target: schema.sets.id })
+        .returning();
+      // Two copies of the same retry raced: the other one inserted it
+      row ??= await db.query.sets.findFirst({ where: eq(schema.sets.id, id!) });
+      if (!row) throw new ToolError("Could not save the set", 500);
     }
-    const [{ n }] = await db
-      .select({ n: sql<number>`coalesce(max(${schema.sets.setIndex}), 0)::int` })
-      .from(schema.sets)
-      .where(and(eq(schema.sets.activityId, activityId), eq(schema.sets.exerciseId, ex.id)));
-    const [row] = await db
-      .insert(schema.sets)
-      .values({ activityId, exerciseId: ex.id, setIndex: n + 1, ...f })
-      .returning();
     return {
       set: setRow(row),
       exercise: { id: ex.id, slug: ex.slug, name: ex.name },

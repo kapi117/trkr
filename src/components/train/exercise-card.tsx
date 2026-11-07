@@ -3,7 +3,7 @@
 import { ArrowLeftRight, ChevronDown, Info, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, Chip, cn } from "@/components/ui";
-import { callTool } from "@/lib/api-client";
+import { newId, queueWrite } from "@/lib/offline/sync";
 import { ExerciseImage } from "./exercise-image";
 import { fmtLocalDate, fmtNum, fmtSet, fmtTarget, isTimedItem } from "./format";
 import { Stepper } from "./stepper";
@@ -38,8 +38,6 @@ function prefill(item: WorkoutItem, timed: boolean) {
   return { w, a };
 }
 
-let tmpCounter = 0;
-
 export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onRemove, onEditSet }: Props) {
   const timed = isTimedItem(item);
   const init = prefill(item, timed);
@@ -72,10 +70,10 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
   const showWeight = !timed || Boolean(init.w);
   const Chevron = ChevronDown;
 
-  /** Log one set right away (optimistic), then save it. */
-  async function submit(weightKg: number | undefined, a: number, isWarmup: boolean) {
-    const tmp: SetEntry = {
-      id: `tmp-${++tmpCounter}`,
+  /** Log one set right away. It is saved on the phone and synced in order, even offline. */
+  function submit(weightKg: number | undefined, a: number, isWarmup: boolean) {
+    const set: SetEntry = {
+      id: newId(),
       exerciseId: item.exerciseId,
       setIndex: item.sets.length + 1,
       reps: timed ? 1 : a,
@@ -87,22 +85,16 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
       completed: true,
       notes: null,
     };
-    onSets(item.exerciseId, (s) => [...s, tmp]);
+    onSets(item.exerciseId, (s) => [...s, set]);
     onLogged(item, isWarmup, isWarmup ? working : working + 1);
-
-    try {
-      const res = await callTool<{ set: SetEntry }>("log_set", {
-        activityId,
-        exerciseId: item.exerciseId,
-        ...(timed ? { reps: 1, durationS: a } : { reps: a }),
-        ...(weightKg ? { weightKg } : {}),
-        isWarmup,
-      });
-      onSets(item.exerciseId, (s) => s.map((x) => (x.id === tmp.id ? res.set : x)));
-    } catch (e) {
-      onSets(item.exerciseId, (s) => s.filter((x) => x.id !== tmp.id));
-      setError(e instanceof Error ? `${e.message} The set was not saved.` : "The set was not saved. Try again.");
-    }
+    queueWrite("log_set", activityId, {
+      id: set.id,
+      activityId,
+      exerciseId: item.exerciseId,
+      ...(timed ? { reps: 1, durationS: a } : { reps: a }),
+      ...(weightKg ? { weightKg } : {}),
+      isWarmup,
+    });
   }
 
   function log() {
@@ -113,7 +105,7 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
     }
     const w = Number.parseFloat(weight.replace(",", "."));
     setError(null);
-    void submit(Number.isFinite(w) && w > 0 ? w : undefined, a, warm);
+    submit(Number.isFinite(w) && w > 0 ? w : undefined, a, warm);
     if (warm) setWarm(false);
   }
 
@@ -236,12 +228,10 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
           {item.sets.length ? (
             <ol aria-label="Logged sets" className="flex flex-col">
               {item.sets.map((s, i) => {
-                const pending = s.id.startsWith("tmp-");
                 return (
                   <li key={s.id} className="border-t border-hairline first:border-t-0">
                     <button
                       type="button"
-                      disabled={pending}
                       onClick={() => onEditSet(item, s)}
                       aria-label={`Edit set ${i + 1}: ${fmtSet(s)}`}
                       className="flex min-h-12 w-full items-center gap-3 text-left active:bg-sunken disabled:opacity-60"
@@ -268,7 +258,7 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
                   <li key={`${w.weightKg}-${w.reps}`} className="border-t border-hairline first:border-t-0">
                     <button
                       type="button"
-                      onClick={() => void submit(w.weightKg, w.reps, true)}
+                      onClick={() => submit(w.weightKg, w.reps, true)}
                       aria-label={`Log warm-up set: ${fmtSet({ reps: w.reps, weightKg: w.weightKg, durationS: null })}`}
                       className="flex min-h-14 w-full items-center gap-3 text-left active:bg-sunken"
                     >
