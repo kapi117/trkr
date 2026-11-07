@@ -14,9 +14,11 @@ import { buildChatTools } from "@/lib/assistant/tools";
 import { buildInstructions } from "@/lib/assistant/context";
 import { countImages, imagesForLastTurnOnly } from "@/lib/assistant/images";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
-const MODEL = "gemini-3.5-flash";
+// Override without a deploy via env. 3.8 Flash at medium thinking gave the most specific coaching in a side-by-side (Nov 2026)
+const MODEL = process.env.CHAT_MODEL || "gemini-3.8-flash";
+const THINKING = (process.env.CHAT_THINKING || "medium") as "minimal" | "low" | "medium" | "high";
 const MAX_HISTORY = 16; // UI messages sent to the model; older ones are dropped
 
 /** Last MAX_HISTORY messages, starting on a user turn: Gemini rejects history that opens with a tool call. */
@@ -89,7 +91,7 @@ export async function POST(req: Request) {
     tools: buildChatTools({ location }),
     stopWhen: isStepCount(8),
     abortSignal: req.signal,
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+    providerOptions: { google: { thinkingConfig: { thinkingLevel: THINKING } } },
   });
 
   return createUIMessageStreamResponse({

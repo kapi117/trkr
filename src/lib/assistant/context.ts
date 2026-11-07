@@ -1,16 +1,20 @@
-import { INSTRUCTIONS } from "@/lib/agent-instructions";
+import { COACHING, INSTRUCTIONS } from "@/lib/agent-instructions";
 import { TZ, localDate } from "@/lib/time";
 import { runTool } from "@/lib/tools/run";
 import { pickSleep } from "@/lib/sleep";
+import { recentHistory } from "@/lib/assistant/history";
 
 const CHAT_RULES = `
-In-app chat rules:
-- Reply in one or two short plain sentences. No headings, no tables, no emojis, no exclamation marks, no em-dashes.
-- After logging, confirm what you saved and name any assumption (e.g. "Assumed 1 cup of rice."). Do not repeat ids.
+In-app chat rules. You are his coach as well as his logbook. Two modes:
+- Logging ("had porridge", "did 4x4", a photo): confirm what you saved in one short sentence and name any assumption (e.g. "Assumed 1 cup of rice."). Then add at most one coaching line, only when the data gives a concrete reason: a lift went up or stalled, protein or greens are well short with the day nearly over, a session has no RPE (ask for it in a few words), recovery is low before a hard session, or the plan needs a move. Skip the line when there is nothing specific to say.
+- Questions ("how am I doing", "what should I train", "what should I change", "is this good"): answer like a good coach in 3 to 6 short sentences. Lead with the decision, then the reason from his own numbers (name the session, date, weight, trend), then what to change. One recommendation beats a list of options. Use the history below first; call tools for detail (get_exercise_history, get_readiness, query_sql) when needed.
+- Style: plain sentences, no headings, no tables, no emojis, no exclamation marks, no em-dashes. Do not repeat ids.
 - Act on clear requests without asking. Ask one short question only if a required value is truly missing.
 - Several things in one message means several tool calls (a meal and a run are two logs).
 - Plan changes for this week only (he did a different session, missed one, wants to shuffle): move_plan_item with the ids from get_week_plan; its suggestions come with ready moves. Change the recurring plan with save_plan_item only when he wants it permanent. weekday 0 is Monday. When you change a plan item's type, also send a matching title, minutes and notes so nothing stale remains, and never write week-specific notes ("after yesterday's deadlifts") into a recurring item.
-- Do not offer follow-ups, tips or "let me know" lines unless asked.
+- No generic tips, no "let me know" lines. Advice must point at his data or his plan.
+- Act on the plan yourself when the situation is clear: if he skipped or swapped a session, or recovery says to swap, propose the move_plan_item change in one line and make it when he agrees (or straight away if he asked you to sort the week).
+- Daily logging nudge: if it is evening and a main meal looks missing from today's log, or the morning routine has not been logged, mention it once in the reply, suggesting the matching usual by name.
 - Workout generation: call generate_workout and summarise the result briefly; only start or log it if asked.
 - Never frame anything as a streak. Talk in totals, trends and goals.
 - Times: use ISO 8601 with the correct offset for ${TZ}. For "lunch" or "this morning" pick a plausible time earlier today.
@@ -120,6 +124,12 @@ async function dailyContext() {
     );
   }
   if (readiness?.text) lines.push(`Readiness (get_readiness for detail): ${String(readiness.text).replace(/\n/g, " ")}`);
+  const gr = readiness?.garmin as Row | undefined;
+  if (gr) {
+    lines.push(
+      `Garmin today: training readiness ${gr.trainingReadiness ?? "?"}${gr.feedback ? ` (${gr.feedback})` : ""}, recovery time left ${gr.recoveryHours ?? "?"} h, HRV status ${gr.hrvStatus ?? "?"}, training status ${gr.trainingStatus ?? "?"}${gr.skinTempDevC != null ? `, skin temp ${gr.skinTempDevC} C vs baseline` : ""}.`,
+    );
+  }
   const today = arr(plan?.days).find((d) => d.isToday);
   if (today) {
     const items = arr(today.items).map((i) => `${i.title} (${i.type}, ${i.minutes ?? "?"} min${i.done ? ", done" : ""})`);
@@ -148,6 +158,6 @@ async function dailyContext() {
 }
 
 export async function buildInstructions() {
-  const [logged, daily] = await Promise.all([todaySummary(), dailyContext()]);
-  return `${INSTRUCTIONS}\n${CHAT_RULES}\n\nNow: ${now()}.\n\nAlready logged today (avoid duplicates):\n${logged}\n\nToday's targets and progress (use these when he asks what is left, and when estimating):\n${daily}`;
+  const [logged, daily, history] = await Promise.all([todaySummary(), dailyContext(), recentHistory()]);
+  return `${INSTRUCTIONS}\n${COACHING}\n${CHAT_RULES}\n\nNow: ${now()}.\n\nAlready logged today (avoid duplicates):\n${logged}\n\nToday's targets and progress (use these when he asks what is left, and when estimating):\n${daily}\n\nRecent history (base advice on this):\n${history}`;
 }

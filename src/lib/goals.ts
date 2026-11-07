@@ -26,7 +26,7 @@ export const GOAL_METRIC_HELP: Record<GoalMetric, { unit: string; help: string }
   distance_km: { unit: "km", help: "Total distance in km. filter: {type?} (e.g. run or ride)" },
   zone2_minutes: {
     unit: "min",
-    help: "Approximation: total minutes of run, ride, walk and hike (no heart-rate zone data is used).",
+    help: "Approximation: minutes of runs, rides and hikes, plus walks only when the watch saw a brisk heart rate (avg 110 bpm or more). Casual walks are left out.",
   },
   sleep_avg_hours: { unit: "h", help: "Average sleep hours per night (by wake date) in the period." },
   dozen_avg_pct: {
@@ -39,6 +39,13 @@ export const GOAL_METRIC_HELP: Record<GoalMetric, { unit: string; help: string }
 
 /** Run/ride/walk/hike, the approximation used for zone 2 minutes. */
 export const ZONE2_TYPES = ["run", "ride", "walk", "hike"] as const;
+/** A walk counts as zone 2 only at this average heart rate or above; strolls and phone-detected walks don't. */
+export const ZONE2_WALK_MIN_HR = 110;
+
+export function isZone2(a: { type: string; avgHr: number | null }) {
+  if (!(ZONE2_TYPES as readonly string[]).includes(a.type)) return false;
+  return a.type !== "walk" || (a.avgHr ?? 0) >= ZONE2_WALK_MIN_HR;
+}
 
 export type GoalFilter = { type?: string; isCommute?: boolean; kind?: string };
 type GoalRow = typeof schema.goals.$inferSelect;
@@ -56,6 +63,7 @@ async function activitiesBetween(from: string, to: string) {
       durationS: schema.activities.durationS,
       distanceM: schema.activities.distanceM,
       isCommute: schema.activities.isCommute,
+      avgHr: schema.activities.avgHr,
     })
     .from(schema.activities)
     .where(
@@ -211,7 +219,7 @@ export async function metricValue(
     case "distance_km":
     case "zone2_minutes": {
       let acts = await activitiesBetween(from, to);
-      if (metric === "zone2_minutes") acts = acts.filter((a) => (ZONE2_TYPES as readonly string[]).includes(a.type));
+      if (metric === "zone2_minutes") acts = acts.filter(isZone2);
       if (filter.type) acts = acts.filter((a) => a.type === filter.type);
       if (filter.isCommute != null) acts = acts.filter((a) => a.isCommute === filter.isCommute);
       if (metric === "activity_count") return acts.length;

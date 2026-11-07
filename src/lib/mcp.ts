@@ -1,7 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { tools } from "@/lib/tools";
 import { errorMessage } from "@/lib/tools/run";
-import { INSTRUCTIONS } from "@/lib/agent-instructions";
+import { COACHING, INSTRUCTIONS } from "@/lib/agent-instructions";
 
 export const mcpHandler = createMcpHandler(
   (server) => {
@@ -24,5 +24,5 @@ export const mcpHandler = createMcpHandler(
       );
     }
   },
-  { serverInfo: { name: "trkr", version: "1.0.0" }, instructions: INSTRUCTIONS },
+  { serverInfo: { name: "trkr", version: "1.0.0" }, instructions: `${INSTRUCTIONS}\n${COACHING}` },
 );

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { and, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DOZEN } from "@/lib/dozen";
-import { nutritionByDay } from "@/lib/goals";
+import { isZone2, nutritionByDay } from "@/lib/goals";
 import { addDays, localDate, startOfLocalDay, startOfWeek } from "@/lib/time";
 import { defineTool, isoDate, type ToolContext } from "./registry";
 import { getWeekPlan } from "./goals";
@@ -44,6 +44,7 @@ type ActRow = {
   durationS: number | null;
   distanceM: number | null;
   rpe: number | null;
+  avgHr: number | null;
 };
 
 /** Finished activities in the local-date range [from, to). Live (in progress) sessions are left out. */
@@ -54,6 +55,7 @@ async function activitiesIn(from: string, to: string): Promise<ActRow[]> {
       type: schema.activities.type,
       title: schema.activities.title,
       startedAt: schema.activities.startedAt,
+      avgHr: schema.activities.avgHr,
       durationS: schema.activities.durationS,
       distanceM: schema.activities.distanceM,
       rpe: schema.activities.rpe,
@@ -553,7 +555,7 @@ export const weeklyReview = defineTool({
     //   7 under 15 min mobility (target 15 min a week)
     // The horizon is wording only: a week still in progress talks about the days left plus next week.
     const when = complete ? "next week" : "the rest of this week and next";
-    const zone2 = Math.round(acts.filter((a) => ["run", "ride", "walk", "hike"].includes(a.type) && !isHard(a) && !isHardCardio(a)).reduce((s, a) => s + minutesOf(a), 0));
+    const zone2 = Math.round(acts.filter((a) => isZone2({ type: a.type, avgHr: a.avgHr }) && !isHard(a) && !isHardCardio(a)).reduce((s, a) => s + minutesOf(a), 0));
     const hardCardio = acts.filter(isHardCardio).length;
     const climbSessions = acts.filter((a) => a.type === "climb").length;
     const mobilityMin = Math.round(acts.filter((a) => a.type === "mobility" || a.type === "yoga").reduce((s, a) => s + minutesOf(a), 0));
