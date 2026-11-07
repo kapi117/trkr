@@ -28,7 +28,8 @@ export function DozenCompact({
           Daily Dozen
         </h2>
         <p className="text-sm tabular-nums text-ink-muted">
-          <span className="font-bold text-ink">{dozen.pct}%</span> · about {Math.round(dozen.proteinG)} g protein
+          <span className="font-bold text-ink">{dozen.pct}%</span>
+          {dozen.calories ? ` · ${new Intl.NumberFormat("en-GB").format(dozen.calories)} kcal` : ""} · {Math.round(dozen.proteinG)} g protein
         </p>
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">

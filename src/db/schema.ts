@@ -191,6 +191,61 @@ export const meals = pgTable(
   (t) => [index("meals_eaten_idx").on(t.eatenAt)],
 );
 
+// Foods he has eaten or saved: whole foods seeded from data/foods, products copied from
+// Open Food Facts the first time he logs them, and his own. Nutrition is per 100 g.
+export const foods = pgTable(
+  "foods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // off = Open Food Facts product, generic = seeded whole food, custom = his own
+    source: text("source").notNull().default("custom"),
+    barcode: text("barcode").unique(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    kcal: real("kcal"),
+    proteinG: real("protein_g"),
+    carbsG: real("carbs_g"),
+    fatG: real("fat_g"),
+    fiberG: real("fiber_g"),
+    sugarG: real("sugar_g"),
+    saltG: real("salt_g"),
+    // One typical portion, e.g. 40 g "bowl" of oats
+    servingG: real("serving_g"),
+    servingLabel: text("serving_label"),
+    // Daily Dozen servings per 100 g: { whole_grains: 2.5 }
+    dozen: jsonb("dozen").notNull().default({}),
+    useCount: integer("use_count").notNull().default(0),
+    lastUsedAt: ts("last_used_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("foods_name_idx").on(t.name)],
+);
+
+// "Usuals": a meal or morning routine logged again with one tap. Logging one inserts a meal
+// with these macros and servings, and logs each tracker entry (e.g. supplements taken).
+export const mealPresets = pgTable("meal_presets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  label: text("label").notNull(), // button text: "Porridge"
+  mealName: text("meal_name"), // breakfast, lunch...
+  description: text("description"), // what the logged meal says; none = no meal, entries only
+  items: jsonb("items").notNull().default([]),
+  calories: integer("calories"),
+  proteinG: real("protein_g"),
+  carbsG: real("carbs_g"),
+  fatG: real("fat_g"),
+  fiberG: real("fiber_g"),
+  dozen: jsonb("dozen").notNull().default({}),
+  // [{ tracker: "supplements", value?: 1, note?: "D3, omega-3" }]
+  entries: jsonb("entries").notNull().default([]),
+  sortOrder: integer("sort_order").notNull().default(0),
+  useCount: integer("use_count").notNull().default(0),
+  lastUsedAt: ts("last_used_at"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 // ---------- Sleep & recovery ----------
 
 export const sleep = pgTable(

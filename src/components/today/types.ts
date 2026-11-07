@@ -45,8 +45,25 @@ export type Meal = {
   description: string;
   calories: number | null;
   proteinG: number | null;
+  carbsG?: number | null;
+  fatG?: number | null;
+  fiberG?: number | null;
+  items?: MealItem[];
   dozen: Record<string, number>;
   source: Source;
+};
+
+export type MealItem = {
+  name: string;
+  quantity?: number;
+  unit?: string;
+  foodId?: string;
+  calories?: number;
+  proteinG?: number;
+  carbsG?: number;
+  fatG?: number;
+  fiberG?: number;
+  dozen?: Record<string, number>;
 };
 
 export type SleepRow = {
@@ -100,6 +117,10 @@ export type DozenDay = {
   totalServings: number;
   mealCount: number;
   proteinG: number;
+  calories?: number;
+  carbsG?: number;
+  fatG?: number;
+  fiberG?: number;
   activityMinutes: number;
 };
 

@@ -16,6 +16,7 @@ import { AssistantSlot } from "./assistant-slot";
 import { BriefCard } from "./brief-card";
 import { DayPlanCard } from "./day-plan-card";
 import { DozenCompact } from "./dozen-compact";
+import { UsualsRow } from "@/components/food/usuals";
 import { TrackersCard } from "./trackers-card";
 import { useWeather, WeatherStrip } from "./weather-strip";
 import { templatePreviewHref } from "@/components/train/links";
@@ -230,6 +231,8 @@ export function TodayView({ initial, tz }: { initial: TodayData; tz: string }) {
           </section>
 
           <TrackersCard trackers={data.trackers} tz={tz} onChanged={() => void refresh()} />
+
+          <UsualsRow hideWhenEmpty onLogged={() => void refresh()} />
 
           <DozenCompact date={today} dozen={dozen} setDozen={setDozen} />
         </div>
