@@ -54,7 +54,49 @@ def norwegian_4x4(max_hr: int):
     )
 
 
-PRESETS = {"norwegian-4x4": norwegian_4x4}
+def bike_4x4(max_hr: int):
+    """Same 4x4 stimulus on an indoor bike. Bike max HR runs ~5 bpm under running max, so the zone sits a bit lower."""
+    from garminconnect.workout import (
+        CustomHeartRateTarget,
+        CyclingWorkout,
+        WorkoutSegment,
+        create_cooldown_step,
+        create_recovery_step,
+        create_repeat_group,
+        create_targeted_interval_step,
+        create_warmup_step,
+    )
+
+    bike_max = max_hr - 5
+    lo, hi = round(bike_max * 0.85), round(bike_max * 0.95)
+    steps = [
+        create_warmup_step(600.0, 1),
+        create_repeat_group(
+            4,
+            [
+                create_targeted_interval_step(240.0, 3, CustomHeartRateTarget(lower_limit=lo, upper_limit=hi)),
+                create_recovery_step(180.0, 4),
+            ],
+            2,
+            skip_last_rest_step=False,
+        ),
+        create_cooldown_step(300.0, 5),
+    ]
+    return CyclingWorkout(
+        workoutName="Bike 4x4",
+        estimatedDurationInSecs=600 + 4 * 420 + 300,
+        description=(
+            f"10 min easy spin (last 2 min build), then 4 x 4 min hard at {lo}-{hi} bpm, 3 min very easy spin between, "
+            "5 min cool-down. Seated, 85-95 rpm. Set resistance so you hit the zone by minute 2 and can just hold it; "
+            "if HR overshoots, drop resistance, not cadence."
+        ),
+        workoutSegments=[
+            WorkoutSegment(segmentOrder=1, sportType={"sportTypeId": 2, "sportTypeKey": "cycling"}, workoutSteps=steps)
+        ],
+    )
+
+
+PRESETS = {"norwegian-4x4": norwegian_4x4, "bike-4x4": bike_4x4}
 
 
 def main() -> int:
@@ -82,7 +124,8 @@ def main() -> int:
             if w.get("workoutName") == workout.workoutName:
                 g.delete_workout(w["workoutId"])
 
-        created = g.upload_running_workout(workout)
+        upload = g.upload_cycling_workout if args.preset.startswith("bike") else g.upload_running_workout
+        created = upload(workout)
         wid = created["workoutId"]
         print(f"created {workout.workoutName} (id {wid}), max HR {max_hr}")
         # The watch he wore most recently (the new one once it is paired), not simply the first listed
