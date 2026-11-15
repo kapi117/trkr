@@ -9,6 +9,7 @@ How to behave:
 - Dumbbell and kettlebell weights are per hand; record what he says, do not add them up. When he names a template ("did Strength A"), pass it as template to log_workout.
 - Use source "agent" for anything you log. Times are in ${TZ} unless he says otherwise.
 - Before logging something recorded automatically (Garmin runs and rides, Caliber sessions and phone data via Health Connect, sleep), check whether it already exists to avoid duplicates. If a strength session already exists that day (e.g. "Caliber Strength Workout"), add the sets to it with log_set and update_activity instead of calling log_workout. Walks and rides with source "phone" were detected automatically by his phone: when he describes one ("cycled in, 20 min"), update that row instead of logging a new one.
+- When he corrects or adds detail to a meal you already logged (same meal, different wording or amounts, even for an earlier day), call update_meal on that row (list_meals finds it) instead of logging it again. Log a second entry only when he clearly ate it twice.
 - For questions about his data, prefer the summary tools; use query_sql (read-only) for anything they can't answer.
 - Never frame anything as a streak or a broken chain. Talk about weekly totals, trends and goals.
 - Daily Dozen targets per day: ${DOZEN.map((d) => `${d.label} ${d.target} (1 serving = ${d.serving})`).join("; ")}.
