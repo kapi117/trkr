@@ -8,6 +8,7 @@ import { callTool, isNetworkError } from "@/lib/api-client";
 import { forgetActiveSession, keepPageOffline } from "@/lib/offline/shell";
 import { getOutbox, isOnline, queueWrite, syncNow } from "@/lib/offline/sync";
 import { incrementFor, suggestNext } from "@/lib/strength/progression";
+import { afterSet, supersetBlocks } from "@/lib/strength/superset";
 import { ExerciseCard } from "./exercise-card";
 import { ExerciseSearchSheet } from "./exercise-search-sheet";
 import { ExerciseSheet } from "./exercise-sheet";
@@ -309,16 +310,23 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
   };
 
   const onLogged = (item: WorkoutItem, isWarmup: boolean, count: number) => {
-    timer.start(isWarmup ? WARMUP_REST_S : (item.target?.restS ?? DEFAULT_REST_S), item.name);
-    const planned = plannedSets(item);
-    if (!isWarmup && planned != null && count >= planned) {
-      const list = itemsRef.current;
-      const at = list.findIndex((i) => i.exerciseId === item.exerciseId);
-      const next = list.slice(at + 1).find((i) => !isDone(i));
-      if (next) {
-        setOpenId(next.exerciseId);
-        scrollTo(next.exerciseId);
-      }
+    if (isWarmup) {
+      timer.start(WARMUP_REST_S, item.name);
+      return;
+    }
+    // Supersets go straight to the partner exercise and rest only after the round
+    const state = itemsRef.current.map((i) => ({
+      id: i.exerciseId,
+      superset: i.target?.superset,
+      working: i.exerciseId === item.exerciseId ? count : workingCount(i),
+      planned: plannedSets(i),
+    }));
+    const { rest, nextId } = afterSet(state, item.exerciseId);
+    if (rest) timer.start(item.target?.restS ?? DEFAULT_REST_S, item.name);
+    else timer.stop();
+    if (nextId) {
+      setOpenId(nextId);
+      scrollTo(nextId);
     }
   };
 
@@ -502,22 +510,37 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {items.map((item) => (
-            <div key={item.exerciseId} id={`ex-${item.exerciseId}`} className="scroll-mt-4">
-              <ExerciseCard
-                item={item}
-                open={openId === item.exerciseId}
-                onToggle={() => setOpenId((cur) => (cur === item.exerciseId ? null : item.exerciseId))}
-                activityId={activity.id}
-                onSets={onSets}
-                onLogged={onLogged}
-                onInfo={() => setInfo(item)}
-                onSwap={() => setSwapFor(item)}
-                onRemove={removeExercise}
-                onEditSet={(it, set) => setEditing({ item: it, set })}
-              />
-            </div>
-          ))}
+          {supersetBlocks(items.map((i) => ({ item: i, superset: i.target?.superset }))).map((block) => {
+            const cards = block.items.map(({ item: { item }, label }) => (
+              <div key={item.exerciseId} id={`ex-${item.exerciseId}`} className="scroll-mt-4">
+                <ExerciseCard
+                  item={item}
+                  label={label}
+                  open={openId === item.exerciseId}
+                  onToggle={() => setOpenId((cur) => (cur === item.exerciseId ? null : item.exerciseId))}
+                  activityId={activity.id}
+                  onSets={onSets}
+                  onLogged={onLogged}
+                  onInfo={() => setInfo(item)}
+                  onSwap={() => setSwapFor(item)}
+                  onRemove={removeExercise}
+                  onEditSet={(it, set) => setEditing({ item: it, set })}
+                />
+              </div>
+            ));
+            if (!block.letter) return cards;
+            const last = block.items[block.items.length - 1].item.item;
+            return (
+              <section
+                key={`superset-${block.letter}-${block.items[0].item.item.exerciseId}`}
+                aria-label={`Superset ${block.letter}`}
+                className="flex flex-col gap-3 border-l-4 border-strength pl-3"
+              >
+                <SupersetHeader letter={block.letter} count={block.items.length} restS={last.target?.restS ?? DEFAULT_REST_S} />
+                {cards}
+              </section>
+            );
+          })}
         </div>
       )}
 
@@ -568,6 +591,17 @@ function ActiveWorkout({ initial }: { initial: StartWorkoutResult }) {
         onDelete={deleteSet}
       />
       <FinishSheet open={finishOpen} onClose={() => setFinishOpen(false)} totalSets={totalWorking} onFinish={finish} onDiscard={discard} />
+    </div>
+  );
+}
+
+function SupersetHeader({ letter, count, restS }: { letter: string; count: number; restS: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <p className="font-display text-lg font-bold leading-tight">Superset {letter}</p>
+      <p className="text-right text-sm text-ink-muted">
+        {count === 2 ? "Both" : `All ${count}`} back to back, then rest {fmtClockS(restS)}
+      </p>
     </div>
   );
 }

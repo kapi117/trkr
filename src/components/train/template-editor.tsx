@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Link2, Trash2, Unlink2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, Chip, EmptyState, Input, PageHeader, Skeleton } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
+import { linksFromSupersets, supersetBlocks, supersetsFromLinks } from "@/lib/strength/superset";
 import { ExerciseSearchSheet } from "./exercise-search-sheet";
 import { ExerciseImage } from "./exercise-image";
 import { Stepper } from "./stepper";
@@ -18,7 +19,8 @@ const GOALS = [
   { value: "climbing_support", label: "Climbing" },
 ] as const;
 
-type Row = TemplateTarget & { key: string; name: string; image: string | null };
+/** linkNext: done back to back with the next row (a superset). */
+type Row = TemplateTarget & { key: string; name: string; image: string | null; linkNext: boolean };
 
 let rowKey = 0;
 const nextKey = () => `r${++rowKey}`;
@@ -58,8 +60,9 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
   const [goal, setGoal] = useState<string | null>(initial?.goal ?? null);
-  const [rows, setRows] = useState<Row[]>(() =>
-    (initial?.items ?? []).map((it) => ({
+  const [rows, setRows] = useState<Row[]>(() => {
+    const links = linksFromSupersets(initial?.items ?? []);
+    return (initial?.items ?? []).map((it, i) => ({
       key: nextKey(),
       exerciseId: it.exerciseId,
       name: it.name,
@@ -70,8 +73,9 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
       weightKg: it.weightKg,
       restS: it.restS,
       notes: it.notes,
-    })),
-  );
+      linkNext: links[i],
+    }));
+  });
   const [addOpen, setAddOpen] = useState(false);
   const [busy, setBusy] = useState<"save" | "archive" | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -89,6 +93,13 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
       return next;
     });
   const remove = (key: string) => setRows((cur) => cur.filter((r) => r.key !== key));
+  const toggleLink = (key: string) => setRows((cur) => cur.map((r) => (r.key === key ? { ...r, linkNext: !r.linkNext } : r)));
+  // Labels like A1, A2 for rows in a superset
+  const labels = new Map(
+    supersetBlocks(supersetsFromLinks(rows.map((r) => r.linkNext)).map((superset, i) => ({ superset, key: rows[i].key }))).flatMap((b) =>
+      b.items.map((x) => [x.item.key, x.label] as const),
+    ),
+  );
 
   function add(ex: ExerciseCompact) {
     setAddOpen(false);
@@ -104,6 +115,7 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
         reps: timed ? 1 : 8,
         repsMax: timed ? undefined : 10,
         restS: 90,
+        linkNext: false,
       },
     ]);
   }
@@ -115,12 +127,13 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
     }
     setBusy("save");
     setError(null);
+    const supersetIds = supersetsFromLinks(rows.map((r) => r.linkNext));
     try {
       await callTool("save_workout_template", {
         ...(id ? { id } : {}),
         name: name.trim(),
         ...(goal ? { goal } : {}),
-        items: rows.map((r) => ({
+        items: rows.map((r, i) => ({
           exerciseId: r.exerciseId,
           sets: r.sets,
           reps: r.reps,
@@ -128,6 +141,7 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
           ...(r.weightKg ? { weightKg: r.weightKg } : {}),
           ...(r.restS != null ? { restS: r.restS } : {}),
           ...(r.notes ? { notes: r.notes } : {}),
+          ...(supersetIds[i] ? { superset: supersetIds[i] } : {}),
         })),
       });
       router.push("/train");
@@ -192,7 +206,12 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
                 <li key={r.key} className="flex flex-col gap-4 border-t border-hairline p-4 first:border-t-0">
                   <div className="flex items-center gap-3">
                     <ExerciseImage src={r.image} alt="" className="size-12" />
-                    <p className="min-w-0 flex-1 font-display text-lg font-bold leading-tight">{r.name}</p>
+                    <p className="min-w-0 flex-1 font-display text-lg font-bold leading-tight">
+                      {labels.get(r.key) ? (
+                        <span className="mr-2 rounded-sm bg-strength px-1.5 py-0.5 align-middle text-sm leading-none text-on-accent">{labels.get(r.key)}</span>
+                      ) : null}
+                      {r.name}
+                    </p>
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                     <Stepper compact label="Sets" value={String(r.sets)} onChange={(v) => patch(r.key, { sets: clampInt(v, 1, 20, r.sets) })} step={1} min={1} max={20} />
@@ -211,6 +230,17 @@ function Editor({ id, initial }: { id?: string; initial: TemplateDetail | null }
                       <Trash2 className="size-5" aria-hidden />
                     </Button>
                   </div>
+                  {i < rows.length - 1 ? (
+                    <Button
+                      variant={r.linkNext ? "secondary" : "ghost"}
+                      className="self-stretch"
+                      aria-pressed={r.linkNext}
+                      onClick={() => toggleLink(r.key)}
+                    >
+                      {r.linkNext ? <Unlink2 className="size-4" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
+                      {r.linkNext ? `Superset with ${rows[i + 1].name}, tap to split` : `Superset with ${rows[i + 1].name}`}
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ol>

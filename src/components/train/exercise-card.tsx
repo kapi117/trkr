@@ -12,6 +12,8 @@ import type { SetEntry, WorkoutItem } from "./types";
 
 type Props = {
   item: WorkoutItem;
+  /** Position in a superset, e.g. "A1". */
+  label?: string | null;
   open: boolean;
   onToggle: () => void;
   activityId: string;
@@ -38,7 +40,7 @@ function prefill(item: WorkoutItem, timed: boolean) {
   return { w, a };
 }
 
-export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onRemove, onEditSet }: Props) {
+export function ExerciseCard({ item, label, open, onToggle, activityId, onSets, onLogged, onInfo, onSwap, onRemove, onEditSet }: Props) {
   const timed = isTimedItem(item);
   const init = prefill(item, timed);
   const [weight, setWeight] = useState(init.w ? fmtNum(init.w) : "");
@@ -134,7 +136,14 @@ export function ExerciseCard({ item, open, onToggle, activityId, onSets, onLogge
         >
           <ExerciseImage src={item.image} alt="" className="size-14" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-lg font-bold leading-tight">{item.name}</span>
+            <span className="flex items-center gap-2">
+              {label ? (
+                <span className="shrink-0 rounded-sm bg-strength px-1.5 py-0.5 font-display text-sm font-bold leading-none text-on-accent">
+                  {label}
+                </span>
+              ) : null}
+              <span className="block truncate font-display text-lg font-bold leading-tight">{item.name}</span>
+            </span>
             <span className="mt-0.5 flex items-center gap-2 text-sm text-ink-muted">
               {complete ? <Chip className="min-h-6 px-2 text-xs">Done</Chip> : null}
               <span className="tabular-nums">{status}</span>

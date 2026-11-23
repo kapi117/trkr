@@ -38,6 +38,8 @@ export type TemplateTarget = {
   weightKg?: number;
   restS?: number;
   notes?: string;
+  /** Superset group id: consecutive items with the same id are done back to back. */
+  superset?: string;
 };
 
 export type WarmupSet = { weightKg: number; reps: number };

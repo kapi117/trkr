@@ -1,4 +1,8 @@
 import type { Exercise } from "./exercises";
+import { linksFromSupersets } from "./superset";
+
+/** Walking to the partner machine inside a superset. */
+const SUPERSET_SWITCH_S = 20;
 
 // Rule-based workout generator. Deterministic: the same inputs and library give
 // the same workout. Picks one exercise per movement pattern ("slot"), compound
@@ -15,6 +19,8 @@ export type TemplateItem = {
   weightKg?: number;
   restS?: number;
   notes?: string;
+  /** Superset group id: consecutive items with the same id are done back to back. */
+  superset?: string;
 };
 
 type Slot =
@@ -165,11 +171,14 @@ function secondsPerSet(e: Exercise, reps: number) {
 /** Estimated session minutes for template items, excluding warm-up. */
 export function estimateMinutes(items: TemplateItem[], byId: Map<string, Exercise>) {
   let s = 0;
-  for (const it of items) {
+  // In a superset only the last exercise of each round is followed by a full rest
+  const linked = linksFromSupersets(items);
+  items.forEach((it, i) => {
     const e = byId.get(it.exerciseId);
     const reps = it.repsMax ? Math.round((it.reps + it.repsMax) / 2) : it.reps;
-    s += it.sets * (e ? secondsPerSet(e, reps) : reps * 4 + 10) + it.sets * (it.restS ?? 90) + TRANSITION_S;
-  }
+    const rest = linked[i] ? SUPERSET_SWITCH_S : (it.restS ?? 90);
+    s += it.sets * (e ? secondsPerSet(e, reps) : reps * 4 + 10) + it.sets * rest + TRANSITION_S;
+  });
   return Math.max(1, Math.round(s / 60));
 }
 

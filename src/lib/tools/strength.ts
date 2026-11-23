@@ -21,6 +21,7 @@ import { bestSetOf, epley1RM, incrementFor, suggestNext, volumeOf } from "@/lib/
 import { recentSessions } from "@/lib/strength/history";
 import { muscleVolume } from "@/lib/strength/muscles";
 import { estimateMinutes, generateWorkout, isTimed, type TemplateItem } from "@/lib/strength/generate";
+import { normalizeSupersets } from "@/lib/strength/superset";
 import { rankAlternatives, patternsOf, equipmentKey } from "@/lib/strength/alternatives";
 import {
   GENERAL_WARMUP_DRILLS,
@@ -151,8 +152,13 @@ const templateItem = z.object({
   reps: z.number().int().min(1).max(200).describe("Target reps (lower end if repsMax is set). Use 1 for timed holds and carries."),
   repsMax: z.number().int().min(1).max(200).optional().describe("Top of the rep range, for double progression"),
   weightKg: z.number().nonnegative().optional().describe("Starting load in kg"),
-  restS: z.number().int().nonnegative().optional().describe("Rest between sets in seconds"),
+  restS: z.number().int().nonnegative().optional().describe("Rest between sets in seconds (for a superset: the rest after the last exercise of each round)"),
   notes: z.string().optional(),
+  superset: z
+    .string()
+    .max(8)
+    .optional()
+    .describe("Superset group id, e.g. 'A'. Give consecutive items the same id to do them back to back with rest only after the last one of each round."),
 });
 
 /** Turn item refs (uuid or slug) into stored items with uuids. */
@@ -162,7 +168,7 @@ async function normalizeItems(items: z.infer<typeof templateItem>[]) {
     const ex = await requireExercise(it.exerciseId, 90);
     out.push({ ...it, exerciseId: ex.id });
   }
-  return out;
+  return normalizeSupersets(out);
 }
 
 /** The general warm-up for a focus (easy cardio, plus any drills resolved from the library). */
@@ -245,7 +251,7 @@ export const getWorkoutTemplate = defineTool({
 export const saveWorkoutTemplate = defineTool({
   name: "save_workout_template",
   description:
-    "Create or update a workout template. Pass id to update (omitted fields are kept; items, if given, replace the old list). Items are [{exerciseId (uuid or slug), sets, reps, repsMax?, weightKg?, restS?, notes?}]. estMinutes is computed if omitted. The output of generate_workout can be passed straight in as the 'template'.",
+    "Create or update a workout template. Pass id to update (omitted fields are kept; items, if given, replace the old list). Items are [{exerciseId (uuid or slug), sets, reps, repsMax?, weightKg?, restS?, notes?, superset?}]. For a superset (e.g. chest press + seated row back to back), put the items next to each other with the same superset id, such as 'A'. estMinutes is computed if omitted. The output of generate_workout can be passed straight in as the 'template'.",
   input: z.object({
     id: uuid.optional().describe("Existing template id to update; omit to create"),
     name: z.string().min(1).optional().describe("Required when creating"),
@@ -742,7 +748,14 @@ export const swapSessionExercise = defineTool({
     }
     const old = list[at];
     const workingLogged = logged.filter((l) => l.exerciseId === from.id && !l.isWarmup).length;
-    const next: TemplateItem = { sets: old.sets, reps: old.reps, repsMax: old.repsMax, restS: old.restS, exerciseId: to.id };
+    const next: TemplateItem = {
+      sets: old.sets,
+      reps: old.reps,
+      repsMax: old.repsMax,
+      restS: old.restS,
+      exerciseId: to.id,
+      ...(old.superset ? { superset: old.superset } : {}),
+    };
     if (workingLogged > 0) {
       list[at] = { ...old, sets: workingLogged };
       next.sets = Math.max(1, old.sets - workingLogged);

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, Chip, EmptyState, Skeleton } from "@/components/ui";
 import { callTool } from "@/lib/api-client";
+import { supersetBlocks } from "@/lib/strength/superset";
 import { ExerciseImage } from "./exercise-image";
 import { ExerciseSheet } from "./exercise-sheet";
 import { fmtClockS, fmtTarget } from "./format";
@@ -131,7 +132,7 @@ export function TemplatePreview({ id }: { id: string }) {
           ) : (
             <Card padded={false}>
               <ol>
-                {data.items.map((it) => {
+                {supersetBlocks(data.items).flatMap((b) => b.items.map((x) => ({ it: x.item, label: x.label, letter: b.letter, last: x === b.items[b.items.length - 1] }))).map(({ it, label, letter, last }) => {
                   const timed = it.timed;
                   return (
                     <li key={it.exerciseId} className="border-t border-hairline first:border-t-0">
@@ -143,14 +144,23 @@ export function TemplatePreview({ id }: { id: string }) {
                       >
                         <ExerciseImage src={it.image} alt="" className="h-24 w-[4.5rem]" />
                         <span className="min-w-0 flex-1">
-                          <span className="block font-display text-lg font-bold leading-tight">{it.name}</span>
+                          <span className="block font-display text-lg font-bold leading-tight">
+                            {label ? (
+                              <span className="mr-2 rounded-sm bg-strength px-1.5 py-0.5 align-middle text-sm leading-none text-on-accent">{label}</span>
+                            ) : null}
+                            {it.name}
+                          </span>
                           <span className="mt-1 block font-bold tabular-nums">
                             {fmtTarget(it, timed)}
                             {it.weightKg ? <span className="font-normal text-ink-muted">, {it.weightKg} kg</span> : null}
                           </span>
                           <span className="block text-sm tabular-nums text-ink-muted">
                             {[
-                              it.restS != null ? `Rest ${fmtRest(it.restS)}` : null,
+                              letter && !last
+                                ? `Superset ${letter}: straight into the next one`
+                                : it.restS != null
+                                  ? `${letter ? `Superset ${letter}, then rest` : "Rest"} ${fmtRest(it.restS)}`
+                                  : null,
                               it.equipment === "body only" ? "bodyweight" : it.equipment && it.equipment !== "other" ? it.equipment : null,
                             ]
                               .filter(Boolean)
