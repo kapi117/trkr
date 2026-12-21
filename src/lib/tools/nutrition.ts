@@ -36,7 +36,7 @@ const stripRaw = <T extends { raw?: unknown }>(row: T) => ({ ...row, raw: undefi
 export const logMeal = defineTool({
   name: "log_meal",
   description:
-    "Log a meal or snack. Always estimate and fill in calories, proteinG, carbsG, fatG, fiberG and the dozen servings (Dr. Greger's Daily Dozen, see the dozen field for categories and serving sizes) from the food description, even when the user gives no numbers; rough estimates are fine and preferred over omitting them. For packaged products or exact amounts, look foods up with search_foods and pass items with `food` keys and grams: their macros and servings are then filled in and totalled for you. eatenAt defaults to now. To adjust Daily Dozen without a real meal use log_dozen_servings; for a meal he eats often use log_usual.",
+    "Log a meal or snack. Always estimate and fill in calories, proteinG, carbsG, fatG, fiberG and the dozen servings (Dr. Greger's Daily Dozen, see the dozen field for categories and serving sizes) from the food description, even when the user gives no numbers; rough estimates are fine and preferred over omitting them. For packaged products or exact amounts, look foods up with search_foods and pass items with `food` keys and grams: their macros and servings are then filled in and totalled for you. eatenAt defaults to now. To adjust Daily Dozen without a real meal use log_dozen_servings; for a meal the user eats often use log_usual.",
   input: z.object({ ...mealFields, source: sourceInput }),
   async run(raw, ctx) {
     const i = await resolveItems(raw);

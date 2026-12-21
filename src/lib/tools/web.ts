@@ -9,7 +9,7 @@ import { defineTool, ToolError } from "./registry";
 export const webSearch = defineTool({
   name: "web_search",
   description:
-    "Search the web and get a short, sourced answer. Use for facts outside his data: product labels and ingredients, opening hours, research findings, prices, news. Phrase the query precisely.",
+    "Search the web and get a short, sourced answer. Use for facts outside the user's data: product labels and ingredients, opening hours, research findings, prices, news. Phrase the query precisely.",
   readOnly: true,
   input: z.object({ query: z.string().min(3) }),
   async run({ query }) {

@@ -237,7 +237,7 @@ export const garminUpsertActivities = defineTool({
       out.push(row);
       // The watch has better data than phone activity detection for the same window
       await removePhoneOverlaps(startedAt, values.endedAt, row.id);
-      // A watch "Strength" recording of a session he logged in trkr becomes part of that session
+      // A watch "Strength" recording of a session the user logged in trkr becomes part of that session
       if (a.type === "strength") {
         const into = await mergeGarminStrength(row.id);
         if (into) merged.push({ externalId: a.externalId, into });

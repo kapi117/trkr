@@ -14,6 +14,17 @@ val storePass: String? = System.getenv("TRKR_ANDROID_KEYSTORE_PASSWORD") ?: keys
 val keyPass: String? = System.getenv("TRKR_ANDROID_KEY_PASSWORD") ?: keystoreProps.getProperty("keyPassword")
 val keystoreFile = rootProject.file("keystore/trkr-release.jks")
 
+// The trkr deployment the app talks to. Set trkr.baseUrl in android/local.properties (gitignored),
+// pass -Ptrkr.baseUrl=... to Gradle, or set TRKR_BASE_URL. No trailing slash.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val trkrBaseUrl: String = (findProperty("trkr.baseUrl") as String?)
+    ?: System.getenv("TRKR_BASE_URL")
+    ?: localProps.getProperty("trkr.baseUrl")
+    ?: "https://your-trkr.vercel.app"
+
 android {
     namespace = "app.trkr"
     compileSdk = 36
@@ -24,7 +35,7 @@ android {
         targetSdk = 35
         versionCode = 7
         versionName = "0.7.0"
-        buildConfigField("String", "BASE_URL", "\"https://trkr-sable.vercel.app\"")
+        buildConfigField("String", "BASE_URL", "\"${trkrBaseUrl.trimEnd('/')}\"")
     }
 
     signingConfigs {

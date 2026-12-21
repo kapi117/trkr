@@ -46,3 +46,6 @@ next-env.d.ts
 
 .claude/worktrees/
 __pycache__/
+
+# Template with every variable, safe to commit
+!.env.example

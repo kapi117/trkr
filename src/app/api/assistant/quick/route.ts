@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   try {
     const result = await generateText({
       model: google(MODEL),
-      instructions: `${await buildInstructions()}\n\nThis message was spoken into the home-screen widget. Act on it, then reply in one short plain-text sentence (no markdown) that fits a phone notification.${location ? " His phone shared its location: use where_am_i and 'here' in route_estimate." : ""}`,
+      instructions: `${await buildInstructions()}\n\nThis message was spoken into the home-screen widget. Act on it, then reply in one short plain-text sentence (no markdown) that fits a phone notification.${location ? " The user's phone shared its location: use where_am_i and 'here' in route_estimate." : ""}`,
       prompt: text,
       tools: buildChatTools({ location }),
       stopWhen: isStepCount(8),

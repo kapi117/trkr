@@ -195,13 +195,13 @@ export const meals = pgTable(
   (t) => [index("meals_eaten_idx").on(t.eatenAt)],
 );
 
-// Foods he has eaten or saved: whole foods seeded from data/foods, products copied from
-// Open Food Facts the first time he logs them, and his own. Nutrition is per 100 g.
+// Foods the user has eaten or saved: whole foods seeded from data/foods, products copied from
+// Open Food Facts the first time they are logged, and the user's own. Nutrition is per 100 g.
 export const foods = pgTable(
   "foods",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    // off = Open Food Facts product, generic = seeded whole food, custom = his own
+    // off = Open Food Facts product, generic = seeded whole food, custom = the user's own
     source: text("source").notNull().default("custom"),
     barcode: text("barcode").unique(),
     name: text("name").notNull(),
@@ -484,7 +484,7 @@ export const dayTasks = pgTable(
 // ---------- Location history ----------
 
 // GPS fixes from the phone (sampled during movement and about once a minute otherwise),
-// for daily maps and "where was I" questions. Kept on his own server only.
+// for daily maps and "where was I" questions. Kept on the user's own server only.
 export const locationPoints = pgTable(
   "location_points",
   {

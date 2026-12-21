@@ -33,7 +33,7 @@ export function ThemeSettings() {
       />
       <p className="text-sm text-ink-muted">
         {pref === "schedule"
-          ? "Auto: light from sunrise to sunset in London, dark the rest of the time."
+          ? "Auto: light from sunrise to sunset, dark the rest of the time."
           : pref === "system"
             ? "Follows your phone's setting."
             : "Saved on this device."}

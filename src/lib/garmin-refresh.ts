@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 
-// The daily Vercel cron runs at 05:00 UTC, before he is up, so last night's Garmin sleep,
+// The daily Vercel cron runs at 05:00 UTC, before the user is up, so last night's Garmin sleep,
 // HRV status and Training Readiness would otherwise wait a day (Health Connect fills in
 // meanwhile). Opening the brief, or finishing a workout, asks the Python sync function for a
 // short run after the response is sent. Throttled through the integration row so a burst of

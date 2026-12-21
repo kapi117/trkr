@@ -9,7 +9,7 @@ import { INTERVAL_TITLE, recoverySignal } from "./brief";
 
 // Readiness: one 0-100 recovery score for the day, plus a modelled energy curve.
 //
-// The score is a weighted mean of whichever inputs exist, each scored 0-100 against his own
+// The score is a weighted mean of whichever inputs exist, each scored 0-100 against the user's own
 // recent baseline. Missing inputs are left out and the weights renormalised, and `coverage`
 // says how much of the full picture the score stands on, so a thin score looks thin.
 // Every mapping is a straight line between two anchor points written next to it.
@@ -26,7 +26,7 @@ import { INTERVAL_TITLE, recoverySignal } from "./brief";
 // post-lunch circadian dip, a late-afternoon high when core temperature (and physical
 // performance) peaks, then the wind-down before habitual bedtime. It is a model, not a measurement.
 
-/** Nightly sleep need: the target of his active sleep-average goal, else 8 h (middle of the 7-9 h adult range). */
+/** Nightly sleep need: the target of the active sleep-average goal, else 8 h (middle of the 7-9 h adult range). */
 async function sleepNeedHours() {
   const [g] = await db
     .select({ target: schema.goals.target })
@@ -41,7 +41,7 @@ type Key = keyof typeof WEIGHTS;
 
 /**
  * RPE-equivalent (0-10) assumed for a session with no rating. Interval-titled runs count as hard, like the brief does.
- * An unrated walk is everyday movement, not training, so it adds no load (a walk he rates still counts).
+ * An unrated walk is everyday movement, not training, so it adds no load (a rated walk still counts).
  */
 const DEFAULT_RPE: Record<string, number> = {
   walk: 0, yoga: 2, mobility: 2, hike: 3, ride: 3, run: 5, swim: 5, sport: 5, strength: 6, climb: 6, other: 4,
@@ -175,7 +175,7 @@ async function loadComponent(date: string) {
   let estimated = 0;
   // A watch recording and an app log of the same workout count once
   for (const a of collapseOverlaps(acts)) {
-    // A climbing or gym session logged without a duration (he climbs without the watch and
+    // A climbing or gym session logged without a duration (e.g. climbing without the watch, and
     // may only tell the assistant the grades) still counts, as a typical hour
     const min = (a.durationS ?? 0) / 60 || (a.type === "climb" || a.type === "strength" ? ASSUMED_SESSION_MIN : 0);
     if (!min) continue;
@@ -313,9 +313,9 @@ export async function readinessFor(date: string) {
   const confidence = coverage >= 0.8 ? "high" : coverage >= 0.5 ? "medium" : "low";
 
   // Tonight's bedtime: enough for the need plus a little of the debt back (15-30 min), counted
-  // back from his usual wake time. The curve runs from today's wake time (else his usual) to that
+  // back from the usual wake time. The curve runs from today's wake time (else the usual one) to that
   // bedtime, so the wind-down and caffeine cutoff line up with it. Without a usual wake time it
-  // falls back to his usual bedtime, then to wake + 16 h.
+  // falls back to the usual bedtime, then to wake + 16 h.
   const isToday = date === localDate();
   const wakeMin = s.last?.wakeTime ? localMinutes(s.last.wakeTime) : s.habitualWake;
   const usualWake = s.habitualWake ?? wakeMin;
@@ -370,7 +370,7 @@ export type Readiness = Awaited<ReturnType<typeof readinessFor>>;
 export const getReadiness = defineTool({
   name: "get_readiness",
   description:
-    "His recovery score for a day (default today) and a modelled energy curve. Returns { score 0-100 or null, band primed|good|moderate|low, coverage 0-1 and confidence (how much of the full picture the score stands on), components [{ key, label, score, weight, value, baseline, note }] for HRV, last night's sleep, resting HR, sleep debt, sleep regularity and recent training load (missing ones have score null and say why), sleep { hours, debtHours, needHours }, garmin { trainingReadiness 0-100, level, feedback, recoveryHours, hrvStatus, skinTempDevC, trainingStatus } (what his Garmin watch says, or null), energy { bands [{label, start, end, energy, tip}] for waking up, morning peak, steady, afternoon dip, second wind, wind down; now (current band); caffeineCutoff; lastBigMeal; bedtimeTarget }, text }. Use it for 'how recovered am I', 'when should I do deep work / train today', 'when should I go to bed'. The energy curve is a model from wake time and sleep debt; say so if asked how it knows.",
+    "The user's recovery score for a day (default today) and a modelled energy curve. Returns { score 0-100 or null, band primed|good|moderate|low, coverage 0-1 and confidence (how much of the full picture the score stands on), components [{ key, label, score, weight, value, baseline, note }] for HRV, last night's sleep, resting HR, sleep debt, sleep regularity and recent training load (missing ones have score null and say why), sleep { hours, debtHours, needHours }, garmin { trainingReadiness 0-100, level, feedback, recoveryHours, hrvStatus, skinTempDevC, trainingStatus } (what the Garmin watch says, or null), energy { bands [{label, start, end, energy, tip}] for waking up, morning peak, steady, afternoon dip, second wind, wind down; now (current band); caffeineCutoff; lastBigMeal; bedtimeTarget }, text }. Use it for 'how recovered am I', 'when should I do deep work / train today', 'when should I go to bed'. The energy curve is a model from wake time and sleep debt; say so if asked how it knows.",
   readOnly: true,
   input: z.object({ date: isoDate.optional().describe("Local day, default today") }),
   async run({ date }) {

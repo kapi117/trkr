@@ -1,7 +1,7 @@
 import { pg } from "@/db";
 import { TZ } from "@/lib/time";
 
-// What he did recently, condensed for the assistant so its advice builds on his history
+// What the user did recently, condensed for the assistant so its advice builds on their history
 // instead of only today. Each section is a few lines; the whole block stays under ~45 lines.
 
 type Row = Record<string, unknown>;
@@ -55,7 +55,7 @@ async function lifts() {
     const key = String(x.d);
     byDay.set(key, [...(byDay.get(key) ?? []), `${x.name} ${x.sets}x, top ${what}${trend}`]);
   }
-  return `Last strength sessions (top working set; up/down vs his previous best estimated 1RM):\n${[...byDay]
+  return `Last strength sessions (top working set; up/down vs the previous best estimated 1RM):\n${[...byDay]
     .map(([d, xs]) => `- ${d}: ${xs.join("; ")}`)
     .join("\n")}`;
 }
@@ -110,14 +110,14 @@ async function body() {
     last("acwr") ? `ACWR ${r1(last("acwr")!.value)}` : null,
     last("vo2max") ? `VO2max ${r1(last("vo2max")!.value)}` : null,
   ].filter(Boolean);
-  return `Body, last 8 days, oldest first (Venu 4): ${parts.join("; ")}.`;
+  return `Body, last 8 days, oldest first (from the watch): ${parts.join("; ")}.`;
 }
 
 async function facts() {
   const rows = (await pg`
     select to_char(at at time zone ${TZ}, 'DD Mon YYYY') d, left(text, 160) t from journal
     where 'fact' = any(tags) order by at desc limit 12`) as Row[];
-  return rows.length ? `Facts he told you (journal, tag fact):\n${rows.map((x) => `- ${x.t} (${x.d})`).join("\n")}` : null;
+  return rows.length ? `Facts the user told you (journal, tag fact):\n${rows.map((x) => `- ${x.t} (${x.d})`).join("\n")}` : null;
 }
 
 /** Compact recent history. Never throws; a failing section is left out. */

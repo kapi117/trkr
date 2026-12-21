@@ -43,7 +43,7 @@ export const listReminders = defineTool({
 export const saveReminder = defineTool({
   name: "save_reminder",
   description:
-    "Create or update a reminder that arrives as a notification on his phone. Examples: 'remind me to read every evening at 21:30' -> {title:'Reading time', repeat:'daily', time:'21:30', trackerKey:'reading', skipIfLogged:true}; 'go to sleep at 22:45 on weeknights' -> {title:'Wind down for bed', time:'22:45', weekdays:[1,2,3,4,5]}; 'remind me tomorrow at 9 to book bloodwork' -> {repeat:'once', at:'<ISO>'}. Pass id to update. The phone picks changes up on its next sync.",
+    "Create or update a reminder that arrives as a notification on the user's phone. Examples: 'remind me to read every evening at 21:30' -> {title:'Reading time', repeat:'daily', time:'21:30', trackerKey:'reading', skipIfLogged:true}; 'go to sleep at 22:45 on weeknights' -> {title:'Wind down for bed', time:'22:45', weekdays:[1,2,3,4,5]}; 'remind me tomorrow at 9 to book bloodwork' -> {repeat:'once', at:'<ISO>'}. Pass id to update. The phone picks changes up on its next sync.",
   input: z.object({ id: uuid.optional(), ...reminderFields }),
   async run({ id, at, ...i }) {
     const repeat = i.repeat ?? (at ? "once" : "daily");

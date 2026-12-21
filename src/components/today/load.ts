@@ -11,7 +11,7 @@ export type TodayData = {
   sleep: SleepRow | null;
   /** Active custom trackers, for the quick-log card. */
   trackers: TrackerRow[];
-  /** His freeform plan for today, in order. */
+  /** The user's freeform plan for today, in order. */
   dayTasks: DayTask[];
 };
 

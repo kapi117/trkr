@@ -106,7 +106,7 @@ const trackerFields = {
 export const saveTracker = defineTool({
   name: "save_tracker",
   description:
-    "Create or update a custom tracker. Use when he wants to start tracking something new ('track my reading', 'log my poops with Bristol type'). Pass key to update an existing one.",
+    "Create or update a custom tracker. Use when the user wants to start tracking something new ('track my reading', 'log my poops with Bristol type'). Pass key to update an existing one.",
   input: z.object({ key: z.string().optional(), ...trackerFields }),
   async run(i) {
     const key = i.key ?? slug(i.name);

@@ -128,7 +128,7 @@ def main() -> int:
         created = upload(workout)
         wid = created["workoutId"]
         print(f"created {workout.workoutName} (id {wid}), max HR {max_hr}")
-        # The watch he wore most recently (the new one once it is paired), not simply the first listed
+        # The watch worn most recently (the new one once it is paired), not simply the first listed
         last = g.get_device_last_used() or {}
         devices = {d["deviceId"]: d for d in g.get_devices()}
         target = last.get("userDeviceId") or next(iter(devices), None)

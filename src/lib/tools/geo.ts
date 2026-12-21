@@ -2,6 +2,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, ToolError, type ToolContext } from "./registry";
+import { DEFAULT_PLACE, GEOCODE_BIAS } from "@/lib/default-place";
 
 // Places and routes. Geocoding: OpenStreetMap Nominatim (1 req/s, identify ourselves).
 // Routing: FOSSGIS OSRM (bike, foot, car profiles). Both free; used lightly.
@@ -14,7 +15,7 @@ async function savedPlaces() {
   return (row?.config ?? {}) as { home?: { lat: number; lng: number }; office?: { lat: number; lng: number } };
 }
 
-/** "home", "office", "here", "51.5,-0.1", or any address / place name (biased to London). */
+/** "home", "office", "here", "51.5,-0.1", or any address / place name (biased to the default area, see lib/default-place). */
 async function resolve(ref: string, ctx: ToolContext): Promise<Point> {
   const r = ref.trim();
   const key = r.toLowerCase();
@@ -31,7 +32,8 @@ async function resolve(ref: string, ctx: ToolContext): Promise<Point> {
   const m = r.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
   if (m) return { lat: Number(m[1]), lng: Number(m[2]), label: r };
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.search = new URLSearchParams({ q: r, format: "jsonv2", limit: "1", countrycodes: "gb", viewbox: "-0.6,51.75,0.35,51.25" }).toString();
+  const bias = Object.fromEntries(Object.entries(GEOCODE_BIAS).filter(([, v]) => v));
+  url.search = new URLSearchParams({ q: r, format: "jsonv2", limit: "1", ...bias }).toString();
   const res = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(6000) });
   const hits = (await res.json()) as { lat: string; lon: string; display_name: string }[];
   if (!hits.length) throw new ToolError(`Couldn't find "${r}"`, 404);
@@ -45,7 +47,7 @@ const SPEED = { bike: 16, walk: 5, run: 10, car: 0 };
 export const routeEstimate = defineTool({
   name: "route_estimate",
   description:
-    "Real route distance and typical time between two places by bike, on foot, running or by car. Places: 'home', 'office', 'here' (his current location, when shared), coordinates 'lat,lng', or an address/place name (London-biased). Use this instead of guessing distances, e.g. for his commute.",
+    `Real route distance and typical time between two places by bike, on foot, running or by car. Places: 'home', 'office', 'here' (the user's current location, when shared), coordinates 'lat,lng', or an address/place name (${DEFAULT_PLACE.label}-biased). Use this instead of guessing distances, e.g. for the user's commute.`,
   readOnly: true,
   input: z.object({
     from: z.string(),
@@ -69,7 +71,7 @@ export const routeEstimate = defineTool({
 
 export const findPlace = defineTool({
   name: "find_place",
-  description: "Look up an address or place (shop, gym, park, station) and get its coordinates and full address. London-biased.",
+  description: `Look up an address or place (shop, gym, park, station) and get its coordinates and full address. ${DEFAULT_PLACE.label}-biased.`,
   readOnly: true,
   input: z.object({ query: z.string() }),
   async run({ query }, ctx) {
@@ -81,7 +83,7 @@ export const findPlace = defineTool({
 export const whereAmI = defineTool({
   name: "where_am_i",
   description:
-    "His current location when the phone shared it with this message: coordinates, accuracy, and whether he's at Home or the Office (within 300 m).",
+    "The user's current location when the phone shared it with this message: coordinates, accuracy, and whether they are at Home or the Office (within 300 m).",
   readOnly: true,
   input: z.object({}),
   async run(_, ctx) {

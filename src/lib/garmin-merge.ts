@@ -1,7 +1,7 @@
 import { and, eq, gt, lt, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
-// One gym session, two rows: the sets he logged in trkr (app or assistant) and the
+// One gym session, two rows: the sets the user logged in trkr (app or assistant) and the
 // watch's "Strength" recording with heart rate. They become one activity: the trkr row
 // keeps its id, title, notes, RPE, template and sets, and takes the watch's identity
 // (source garmin, external id), timing, heart rate and calories. The Garmin row is

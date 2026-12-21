@@ -45,7 +45,7 @@ export function NutritionTargetsSettings({ initial }: { initial: NutritionTarget
         Nutrition targets
       </h2>
       <p className="mt-1 max-w-prose text-ink-muted">
-        Defaults suit about 60 kg and 170 cm with training most days: about 2,500 kcal, fat near a quarter of energy, carbs filling the rest. Protein is your
+        Defaults suit a light, active adult training most days: about 2,500 kcal, fat near a quarter of energy, carbs filling the rest. Adjust them to your size and activity. Protein is your
         protein goal{targets.proteinFromGoal ? "" : " (no protein goal is set, so it is stored here)"}.
       </p>
       <Card className="mt-4">

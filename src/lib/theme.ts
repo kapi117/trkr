@@ -1,16 +1,23 @@
-// Theme preference: system, light, dark, or "schedule" (light between sunrise and
-// sunset in London, dark otherwise). Stored per device in localStorage.
+// Theme preference: system, light, dark, or "schedule" (light between local sunrise and
+// sunset, dark otherwise). Stored per device in localStorage.
 
 export type ThemePref = "system" | "light" | "dark" | "schedule";
 export const THEME_KEY = "trkr-theme";
 export const THEME_EVENT = "trkr:theme";
 
 // Self-contained so it can run inline in <head> before first paint (no imports).
-// NOAA-style approximation, good to a few minutes, for London (51.5 N, 0.12 W).
+// NOAA-style approximation, good to a few minutes. Location: NEXT_PUBLIC_TRKR_DEFAULT_LAT / _LNG,
+// else London (51.5 N, 0.12 W). Inlined at build time so server and client agree.
+const coord = (v: string | undefined, fallback: number) => {
+  const n = v == null || v.trim() === "" ? NaN : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+const LAT = coord(process.env.NEXT_PUBLIC_TRKR_DEFAULT_LAT, 51.5);
+const LNG = coord(process.env.NEXT_PUBLIC_TRKR_DEFAULT_LNG, -0.12);
 const resolver = `function trkrResolveTheme(p, now) {
   if (p === "light" || p === "dark") return p;
   if (p !== "schedule") return null;
-  var rad = Math.PI / 180, lat = 51.5, lng = -0.12;
+  var rad = Math.PI / 180, lat = ${LAT}, lng = ${LNG};
   var start = Date.UTC(now.getUTCFullYear(), 0, 0);
   var n = Math.floor((now.getTime() - start) / 864e5);
   var decl = -23.44 * Math.cos(rad * (360 / 365) * (n + 10));

@@ -1,11 +1,11 @@
 # Garmin sync
 
-Pulls activities, sleep and daily metrics from Garmin Connect into trkr. It uses the **unofficial** Garmin Connect API through [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) (pinned to 0.3.19). That is against Garmin's ToS, it can break without notice, and Garmin tightened bot protection in March 2026. You accepted that on 2026-10-16.
+Pulls activities, sleep and daily metrics from Garmin Connect into trkr. It uses the **unofficial** Garmin Connect API through [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) (pinned to 0.3.19). That is against Garmin's ToS, it can break without notice, and Garmin tightened bot protection in March 2026.
 
 ## The one morning command
 
 ```bash
-cd ~/Programming/trkr
+cd trkr   # the repo root
 uv run scripts/garmin/login.py
 ```
 
@@ -27,7 +27,7 @@ uv run scripts/garmin/sync.py --dry-run -v   # pull and print mapped rows, push 
 ## How it works
 
 ```
-login.py (your Mac, once)  -- tokens -->  garmin_save_tokens  -->  integrations.secret (encrypted)
+login.py (your computer, once)  -- tokens -->  garmin_save_tokens  -->  integrations.secret (encrypted)
 
 sync.py (launchd, every 3h)   \                                  /--> garmin_upsert_activities
 api/garmin/sync.py (Vercel     >-- garmin_get_tokens --> resume -+---> garmin_upsert_sleep
@@ -57,7 +57,7 @@ cron, daily)                  /    session, no password         \--> garmin_upse
 | sleep | `sleep` row: duration, deep/light/REM/awake, score, avg overnight HRV, resting HR, respiration |
 | daily summary | `metrics`: `resting_hr`, `steps`, `stress`, `body_battery` (day high) |
 | HRV, VO2 max, weigh-ins | `metrics`: `hrv` (last night avg, HRV status and baseline in `raw`), `vo2max` (on the day it changed, also from Training Status), `weight` (kg) |
-| sleep extras (Venu 4) | `metrics`: `spo2` (sleep average, %), `skin_temp_dev` (deviation from his baseline, C) |
+| sleep extras (newer watches, e.g. Venu 4) | `metrics`: `spo2` (sleep average, %), `skin_temp_dev` (deviation from your baseline, C) |
 | Training Readiness | `metrics`: `training_readiness` (morning score; level, recovery time in minutes and the factors in `raw`) |
 | Training Status | `metrics`: `training_load_acute`, `training_load_chronic`, `acwr` (status phrase and load balance in `raw`) |
 
@@ -65,11 +65,11 @@ cron, daily)                  /    session, no password         \--> garmin_upse
 
 ### Fresh data after waking
 
-The Vercel cron runs at 05:00 UTC, before he wakes, so last night's Garmin sleep used to arrive a day late. `morning_brief` for today and `finish_workout` now ask `/api/garmin/sync?days=2` for a run after the response (`src/lib/garmin-refresh.ts`): the brief when the last sync is over 90 minutes old, at most every 15 minutes; finishing a workout always (at most every 2 minutes).
+The Vercel cron runs at 05:00 UTC, before you wake, so last night's Garmin sleep used to arrive a day late. `morning_brief` for today and `finish_workout` now ask `/api/garmin/sync?days=2` for a run after the response (`src/lib/garmin-refresh.ts`): the brief when the last sync is over 90 minutes old, at most every 15 minutes; finishing a workout always (at most every 2 minutes).
 
 ### Strength: one session, sets on Garmin
 
-He logs sets in the trkr app, not on the watch.
+Sets are logged in the trkr app, not on the watch.
 
 - **Merge.** A watch "Strength" recording that overlaps a completed strength session logged in trkr (20 min slack either side) is merged into it on upsert (`src/lib/garmin-merge.ts`). The trkr row keeps its id, title, notes, RPE, template and sets, and takes the watch's source, external id, start, duration, heart rate and calories. The Garmin row is deleted. Both originals are kept in `raw._merge`, which later syncs preserve, so a merge can be undone by hand. `garmin_merge_duplicates` runs the same merge over a window.
 - **Push.** After pulling, the sync writes trkr's sets to Garmin (`push_strength` in `trkr_garmin.py`) for completed sessions from the last 14 days:
@@ -118,7 +118,7 @@ scripts/garmin/install-launchd.sh --status    # state and last log lines
 scripts/garmin/install-launchd.sh --uninstall
 ```
 
-Runs `uv run scripts/garmin/sync.py` against the URL in `~/.config/trkr/env`. Logs: `~/Library/Logs/trkr-garmin.log`. Your Mac must be awake; launchd runs missed intervals after wake. It is not installed yet.
+Runs `uv run scripts/garmin/sync.py` against the URL in `~/.config/trkr/env`. Logs: `~/Library/Logs/trkr-garmin.log`. This is macOS only (use cron or a systemd timer elsewhere). The Mac must be awake; launchd runs missed intervals after wake.
 
 ### Vercel cron (daily)
 
@@ -153,7 +153,7 @@ Scripts read `TRKR_URL` and `TRKR_API_TOKEN` from the environment, else from `~/
 | Rows missing or fields empty | Garmin renamed fields | Mapping lives in `scripts/garmin/trkr_garmin.py` (`map_*`). Raw payloads are in `raw`, so a fixed parser can be backfilled with `--days` |
 | Duplicate-looking data after switching schedules | None expected | Upserts are idempotent; nothing to do |
 
-If the Vercel cron and the Mac both refresh tokens at nearly the same moment, one may save an older blob. The symptom is a single `reauth_required`; run `login.py` again. Prefer a single schedule to avoid it.
+If the Vercel cron and the local job both refresh tokens at nearly the same moment, one may save an older blob. The symptom is a single `reauth_required`; run `login.py` again. Prefer a single schedule to avoid it.
 
 ## Testing without Garmin
 
@@ -168,4 +168,4 @@ Fixture mode skips the Garmin login, token handling and status recording. The pa
 
 ## Watch item: two runners
 
-Both the Mac LaunchAgent (every 3h) and the Vercel cron (daily, 05:00 UTC) refresh and save tokens. If one run reports `reauth_required` right after the other succeeded, they are overwriting each other's tokens. Fix: only save tokens back when the long-lived part changed, or disable one runner.
+Both the local LaunchAgent (every 3h) and the Vercel cron (daily, 05:00 UTC) refresh and save tokens. If one run reports `reauth_required` right after the other succeeded, they are overwriting each other's tokens. Fix: only save tokens back when the long-lived part changed, or disable one runner.

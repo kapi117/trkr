@@ -29,7 +29,7 @@ function loggedHint(task: DayTask) {
 }
 
 /**
- * The day's freeform plan: things he dictated to the assistant (or typed here), ticked off by
+ * The day's freeform plan: things the user dictated to the assistant (or typed here), ticked off by
  * hand. Writes are optimistic; the parent refreshes on the assistant's data-changed event.
  */
 export function DayPlanCard({

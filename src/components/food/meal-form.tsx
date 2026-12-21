@@ -119,7 +119,7 @@ export function MealForm({
   const [updateUsual, setUpdateUsual] = useState(false);
   const { busy, error, run, setError } = useAsync();
 
-  /** Recompute totals and servings from the item list, leaving fields he typed alone. */
+  /** Recompute totals and servings from the item list, leaving fields the user typed alone. */
   function applyItems(next: (MealItem | PickedItem)[]) {
     setItems(next);
     setMacros((prev) => {

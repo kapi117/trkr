@@ -11,7 +11,7 @@ Read with [NOTES.md](NOTES.md) (intent and principles) and `docs/research/` (the
   (Next.js)   (MCP connector)  (REST/MCP)          │  unofficial API
        │           │               │          garmin sync (Python)
        └───────────┴──── tool registry ───────────┘   runs on Vercel cron,
-                         src/lib/tools/*              or locally via launchd
+                         src/lib/tools/*              or locally on a schedule
                                │
                         Postgres (Neon)
 ```
@@ -22,12 +22,12 @@ Read with [NOTES.md](NOTES.md) (intent and principles) and `docs/research/` (the
   - In-app assistant: AI SDK tools, using the same functions
 - **Postgres** is the source of truth. Every row keeps `source` (manual, agent, garmin, import) and `raw` (the original payload).
 - **Auth** (single user): password login with a signed cookie for the UI, and a bearer token for API and MCP. OAuth for MCP is on the roadmap.
-- **Garmin**: Python using `python-garminconnect`. You log in once interactively on your Mac (MFA). The saved tokens are uploaded and encrypted, and the scheduled sync only refreshes with them. Garmin may block logins from datacenter IPs, so the same script can also run locally on a schedule. This is against Garmin ToS and may break; you accepted that.
-- **Hosting**: Vercel (personal scope `kacpers-projects-ca9d830d`, project `trkr`) with Neon Postgres on the free tier. No paid tiers without asking.
+- **Garmin**: Python using `python-garminconnect`. You log in once interactively on your own computer (MFA). The saved tokens are uploaded and encrypted, and the scheduled sync only refreshes with them. Garmin may block logins from datacenter IPs, so the same script can also run locally on a schedule. This is against Garmin ToS and may break.
+- **Hosting**: Vercel with Neon Postgres. The free tiers are enough for one person.
 
 ### Stack
 
-Next.js 16 (App Router), TypeScript, Drizzle + postgres-js, zod 4, AI SDK 7 via Vercel AI Gateway, mcp-handler 2, Tailwind 4, Impeccable design skill. Python 3.12+ only for Garmin.
+Next.js 16 (App Router), TypeScript, Drizzle + postgres-js, zod 4, AI SDK 7 with Gemini, mcp-handler 2, Tailwind 4. Python 3.12+ only for Garmin.
 
 ## Tool contract
 
@@ -62,11 +62,11 @@ Mobile-first. You use it at the gym on your phone.
 
 ## Phases
 
-**Tonight (MVP, deployed)**
+**MVP (done)**
 1. Skeleton: schema, registry, REST, MCP, auth. *(done)*
-2. In parallel: research docs; strength + climbing tools with the exercise library seeded from free-exercise-db (public domain) plus "what it's for" guidance; nutrition, recovery, supplements, journal, goals, summary and SQL tools; Garmin sync; design system (Cloud Dancer + Impeccable).
+2. In parallel: research docs; strength + climbing tools with the exercise library seeded from free-exercise-db (public domain) plus "what it's for" guidance; nutrition, recovery, supplements, journal, goals, summary and SQL tools; Garmin sync; design system (Cloud Dancer, soft neobrutalism).
 3. UI screens and the in-app assistant with voice dictation.
-4. Seed your starting plan, goals and supplement stack from the research.
+4. Seed a starting plan, goals and supplement stack from the research.
 5. Deploy, push the schema to Neon, smoke-test REST and MCP on production.
 
 **Next**

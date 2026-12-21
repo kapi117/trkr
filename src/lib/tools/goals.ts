@@ -121,7 +121,7 @@ export const getWeekPlan = defineTool({
 export const movePlanItem = defineTool({
   name: "move_plan_item",
   description:
-    "Move planned sessions to another day for ONE week only (default the current week); the recurring plan stays as it is. moves: [{itemId, toWeekday}] with weekday 0=Monday, or toWeekday null to put an item back on its usual day. Pass several moves to swap two days. Use this when he does a different session than planned, misses one, or wants to shuffle this week; the suggestions from get_week_plan come with ready-made moves. Use save_plan_item only for permanent plan changes. To hide a suggestion without moving anything, pass dismiss with its key.",
+    "Move planned sessions to another day for ONE week only (default the current week); the recurring plan stays as it is. moves: [{itemId, toWeekday}] with weekday 0=Monday, or toWeekday null to put an item back on its usual day. Pass several moves to swap two days. Use this when the user does a different session than planned, misses one, or wants to shuffle this week; the suggestions from get_week_plan come with ready-made moves. Use save_plan_item only for permanent plan changes. To hide a suggestion without moving anything, pass dismiss with its key.",
   input: z.object({
     moves: z.array(z.object({ itemId: uuid, toWeekday: z.number().int().min(0).max(6).nullable() })).default([]),
     weekStart: isoDate.optional().describe("Any date in the target week, default today"),

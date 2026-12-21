@@ -13,7 +13,7 @@ Soft neobrutalism suits a gym app:
 - **Playful without guilt.** Colour and weight give personality, so no streaks, flames or badges are needed.
 - **Soft, not loud.** Borders and hard shadows go on containers and controls. Long lists, charts and dense data stay quiet: hairline rules, no shadow on every row.
 
-Sources: Impeccable (installed in `.claude/skills/impeccable`, v4.6.0) for fundamentals and the audit checklist; the user's neobrutalism brief (2px borders, `4px 4px 0` hard shadow, lemon, pink, mint, heavy grotesk, tracked small caps). The typeui.sh neobrutalism page was rate limited, so the brief itself was the spec. Emil Kowalski's `mobile-native`, `emil-design-eng` and `break-ui` skills were read from GitHub (not installed) and their rules are applied below.
+Sources: Impeccable (pbakaus/impeccable v4.6.0, used during development, not bundled) for fundamentals and the audit checklist; the user's neobrutalism brief (2px borders, `4px 4px 0` hard shadow, lemon, pink, mint, heavy grotesk, tracked small caps). The typeui.sh neobrutalism page was rate limited, so the brief itself was the spec. Emil Kowalski's `mobile-native`, `emil-design-eng` and `break-ui` skills were read from GitHub (not installed) and their rules are applied below.
 
 ## Palette
 

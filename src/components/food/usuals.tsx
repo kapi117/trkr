@@ -38,7 +38,7 @@ export function UsualsRow({
   tz,
 }: {
   initial?: Usual[];
-  /** His timezone, for the adjust sheet's time field. */
+  /** The user's timezone, for the adjust sheet's time field. */
   tz: string;
   onLogged?: () => void;
   /** On Today an empty row is noise; Food shows how to make one instead. */

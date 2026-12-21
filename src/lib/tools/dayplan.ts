@@ -14,7 +14,7 @@ import { deleteRemote, mirror, pullIfStale, pushNew, pushRow } from "./todoist";
 const ACTIVITY_KINDS = new Set<string>(schema.activityTypeEnum.enumValues);
 
 const taskInput = z.object({
-  title: z.string().min(1).describe("Short and concrete, in his words: 'Pick up sports suit from the office'"),
+  title: z.string().min(1).describe("Short and concrete, in the user's words: 'Pick up sports suit from the office'"),
   notes: z.string().optional(),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().describe("Optional HH:MM"),
   kind: z
@@ -50,7 +50,7 @@ async function tasksFor(date: string) {
 export const getDayPlan = defineTool({
   name: "get_day_plan",
   description:
-    "His freeform plan for a day (default today): an ordered checklist with done state. autoDone means a matching activity was logged (e.g. the run). Use for 'what's my plan today' or 'what's left'.",
+    "The user's freeform plan for a day (default today): an ordered checklist with done state. autoDone means a matching activity was logged (e.g. the run). Use for 'what's my plan today' or 'what's left'.",
   readOnly: true,
   input: z.object({ date: isoDate.optional() }),
   async run({ date }) {
@@ -63,7 +63,7 @@ export const getDayPlan = defineTool({
 export const planDay = defineTool({
   name: "plan_day",
   description:
-    "Store his plan for a day from what he says, as an ordered list. 'Today I want to: go to the office, pick up my sports suit, run to the gym, do the gym session, sauna, buy a drying rack on the way back' becomes six items in that order, with kind 'run' on the run, 'strength' plus today's templateId on the gym session (see get_week_plan), 'tracker:sauna' on the sauna. mode 'replace' (default) rewrites that day's list, 'append' adds to the end.",
+    "Store the user's plan for a day from what they say, as an ordered list. 'Today I want to: go to the office, pick up my sports suit, run to the gym, do the gym session, sauna, buy a drying rack on the way back' becomes six items in that order, with kind 'run' on the run, 'strength' plus today's templateId on the gym session (see get_week_plan), 'tracker:sauna' on the sauna. mode 'replace' (default) rewrites that day's list, 'append' adds to the end.",
   input: z.object({
     date: isoDate.optional().describe("Default today"),
     tasks: z.array(taskInput).min(1).max(40),

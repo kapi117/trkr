@@ -301,7 +301,7 @@ def map_sleep_metrics(data: dict[str, Any] | None, tz: ZoneInfo) -> list[dict[st
         _metric("spo2", day, dto.get("averageSpO2Value"), "%", tz, raw={k: dto.get(k) for k in ("lowestSpO2Value", "highestSpO2Value", "averageSpO2HRSleep")}),
     ]
     if d.get("skinTempDataExists"):
-        # Deviation from his own baseline, not an absolute temperature
+        # Deviation from the wearer's own baseline, not an absolute temperature
         out.append(_metric("skin_temp_dev", day, d.get("avgSkinTempDeviationC"), "C", tz, raw={"calibrationDays": d.get("skinTempCalibrationDays")}))
     return [m for m in out if m]
 
@@ -504,7 +504,7 @@ def _garmin_exceptions() -> dict[str, Any]:
 
 # ---------- Push: strength sessions logged in trkr -> Garmin ----------
 #
-# He logs sets on the phone. Garmin should still show the session with its sets:
+# Sets are logged on the phone. Garmin should still show the session with its sets:
 #  - recorded on the watch too (the sync merged it into the trkr session, so it carries the
 #    Garmin activity id): replace that activity's exercise sets with trkr's
 #  - not recorded on the watch: create a private manual strength activity on Garmin, then
@@ -514,7 +514,7 @@ def _garmin_exceptions() -> dict[str, Any]:
 # category against its FIT enum. A changed session is pushed again (hash of the payload).
 
 CREATE_AFTER_H = 3
-CREATE_SINCE = "2026-11-07"  # sessions before the Venu 4 are not recreated on Garmin
+CREATE_SINCE = "2026-11-07"  # older sessions are never recreated on Garmin (no history backfill)
 PUSH_DAYS = 14
 
 # First match wins, on the lowercased exercise name. Categories are Garmin's FIT exercise categories.
@@ -566,9 +566,9 @@ def _gmt(dt: datetime) -> str:
 
 
 def build_exercise_sets(session: dict[str, Any], with_names: bool = True) -> list[dict[str, Any]]:
-    """trkr sets -> Garmin exerciseSets: ACTIVE sets with REST gaps, in the order he logged them.
+    """trkr sets -> Garmin exerciseSets: ACTIVE sets with REST gaps, in the order they were logged.
 
-    Each set ends when he logged it. When the log times are unusable (all logged at once
+    Each set ends when it was logged. When the log times are unusable (all logged at once
     afterwards, or outside the session), the sets are spread evenly over the session.
     """
     start = _parse_dt(session["startedAt"])
@@ -703,7 +703,7 @@ def push_strength(g: Any, trkr: Trkr, tz: ZoneInfo, log=print, only: str | None 
 
 # ---------- Push: climbs logged in trkr -> Garmin ----------
 #
-# Climbs he logs without the watch become private manual Garmin activities, with the same
+# Climbs logged without the watch become private manual Garmin activities, with the same
 # CREATE_SINCE and CREATE_AFTER_H rules as strength. The trkr tool leaves out climbs that
 # overlap a watch recording. After creating, the trkr row is linked to the Garmin id, so the
 # next pull updates it in place. Later title or RPE edits are sent as partial updates.

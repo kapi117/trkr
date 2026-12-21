@@ -58,7 +58,7 @@ type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 const detectorCtor = () => (typeof window !== "undefined" ? (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector : undefined);
 
 /**
- * Search his foods, whole foods and Open Food Facts; pick one, set the amount, add it.
+ * Search the user's foods, whole foods and Open Food Facts; pick one, set the amount, add it.
  * Barcodes: type the digits, or scan where the browser supports it.
  */
 export function FoodSearch({ onAdd, onClose }: { onAdd: (item: PickedItem) => void; onClose?: () => void }) {
@@ -73,7 +73,7 @@ export function FoodSearch({ onAdd, onClose }: { onAdd: (item: PickedItem) => vo
   const [canScan] = useState(() => !!detectorCtor() && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia);
   const seq = useRef(0);
 
-  // His most used foods before he types anything, then debounced search
+  // The most used foods before anything is typed, then debounced search
   useEffect(() => {
     const q = query.trim();
     const mine = ++seq.current;

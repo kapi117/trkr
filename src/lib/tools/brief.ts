@@ -175,7 +175,7 @@ export async function recoverySignal(kind: "hrv" | "resting_hr", date: string) {
 
 async function sleepFor(date: string) {
   const rows = await db.select().from(schema.sleep).where(eq(schema.sleep.date, date)).orderBy(desc(schema.sleep.createdAt));
-  // Watch first, then phone, then what he told the assistant (see lib/sleep).
+  // Watch first, then phone, then what the user told the assistant (see lib/sleep).
   const row = pickSleep(rows);
   if (!row) return null;
   const hours = row.durationS ? round1(row.durationS / 3600) : null;

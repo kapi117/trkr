@@ -1,6 +1,6 @@
 # trkr Android app
 
-A thin native shell around the web app (same UI, it's a WebView on https://trkr-sable.vercel.app) that adds what a browser can't do: read Health Connect in the background and push it to trkr. Garmin Connect, Caliber and Samsung Health all write into Health Connect on Kacper's phone (Android 14+), so this one bridge brings in phone steps, Samsung sleep, Caliber sessions and watch data.
+A thin native shell around the web app (same UI, it's a WebView on your trkr deployment, set with `trkr.baseUrl`, see `android/README.md`) that adds what a browser can't do: read Health Connect in the background and push it to trkr. Garmin Connect, Caliber and Samsung Health all write into Health Connect on the phone (Android 14+), so this one bridge brings in phone steps, Samsung sleep, Caliber sessions and watch data.
 
 ## Ingest contract
 

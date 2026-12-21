@@ -1,9 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
-Note: init could not interview the user (subagent run). Facts below come from docs/NOTES.md and docs/PLAN.md. Items marked (inferred) are unconfirmed.
-
 ## Platform
 
 web
@@ -22,7 +18,7 @@ Agent-native and owned: the data lives in the user's own Postgres, every feature
 
 ## Operating Context
 
-Phone in one hand at the gym, often bright light, sweaty or chalky fingers (inferred). Installed to the home screen as a PWA. Desktop is secondary and used for review. Single password login with a signed session cookie.
+Phone in one hand at the gym, often bright light, sweaty or chalky fingers. Installed to the home screen as a PWA. Desktop is secondary and used for review. Single password login with a signed session cookie.
 
 ## Capabilities and Constraints
 
@@ -30,7 +26,7 @@ Screens: Today, Train, Log, Food, Insights, Settings. Next.js 16 App Router, Tai
 
 ## Brand Commitments
 
-Name: trkr (lowercase). Palette basis is Pantone Cloud Dancer (11-4201, #F0EEE9) as the canvas. Visual direction is soft neobrutalism (set by the user after init; see docs/DESIGN.md).
+Name: trkr (lowercase). Palette basis is Pantone Cloud Dancer (11-4201, #F0EEE9) as the canvas. Visual direction is soft neobrutalism (see docs/DESIGN.md).
 
 ## Evidence on Hand
 

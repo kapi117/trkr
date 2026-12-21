@@ -65,8 +65,8 @@ export const searchExercises = defineTool({
     equipment: z.string().optional().describe("e.g. barbell, dumbbell, kettlebells, cable, machine, bands, body only, pull-up bar"),
     tag: z.string().optional().describe("e.g. longevity, climbing, grip, posture, hinge, squat, push, pull, carry, core"),
     curatedOnly: z.boolean().optional().describe("Only exercises with trkr guidance (purpose and cues)"),
-    includeHidden: z.boolean().optional().describe("Also return exercises he hid"),
-    hiddenOnly: z.boolean().optional().describe("Only the exercises he hid, e.g. to show them again"),
+    includeHidden: z.boolean().optional().describe("Also return exercises the user hid"),
+    hiddenOnly: z.boolean().optional().describe("Only the exercises the user hid, e.g. to show them again"),
     limit: z.number().int().min(1).max(100).default(20),
   }),
   async run(i) {
@@ -77,7 +77,7 @@ export const searchExercises = defineTool({
 export const hideExercise = defineTool({
   name: "hide_exercise",
   description:
-    "Hide a library exercise he never wants suggested (hidden: true), or show it again (hidden: false). Hidden exercises drop out of search, alternatives and generate_workout, but logged sets, history and templates that use them are kept. Prefer this over delete_exercise.",
+    "Hide a library exercise the user never wants suggested (hidden: true), or show it again (hidden: false). Hidden exercises drop out of search, alternatives and generate_workout, but logged sets, history and templates that use them are kept. Prefer this over delete_exercise.",
   input: z.object({ exercise: exerciseRef, hidden: z.boolean().default(true) }),
   async run({ exercise, hidden }) {
     const ex = await requireExercise(exercise);
@@ -89,7 +89,7 @@ export const hideExercise = defineTool({
 export const deleteExercise = defineTool({
   name: "delete_exercise",
   description:
-    "Permanently delete a custom exercise he created, only when it has no logged sets and no template uses it. Library (dataset) exercises and exercises with history cannot be deleted: use hide_exercise instead, which never loses history.",
+    "Permanently delete a custom exercise the user created, only when it has no logged sets and no template uses it. Library (dataset) exercises and exercises with history cannot be deleted: use hide_exercise instead, which never loses history.",
   input: z.object({ exercise: exerciseRef }),
   async run({ exercise }) {
     const ex = await requireExercise(exercise);
@@ -694,11 +694,11 @@ async function sessionList(a: Awaited<ReturnType<typeof requireActivity>>, exerc
 export const removeSessionExercise = defineTool({
   name: "remove_session_exercise",
   description:
-    "Drop one exercise from a live strength session (for example the machine is taken or he wants to skip it). Stored on the session only, not the template. If it already has logged sets the call refuses unless deleteSets is true, which also deletes those sets. Pass exerciseOrder (current exercise ids in display order) so ad hoc exercises added in the app are kept. Returns the refreshed 'items' like start_workout.",
+    "Drop one exercise from a live strength session (for example the machine is taken or the user wants to skip it). Stored on the session only, not the template. If it already has logged sets the call refuses unless deleteSets is true, which also deletes those sets. Pass exerciseOrder (current exercise ids in display order) so ad hoc exercises added in the app are kept. Returns the refreshed 'items' like start_workout.",
   input: z.object({
     activityId: uuid,
     exerciseId: exerciseRef,
-    deleteSets: z.boolean().optional().describe("Also delete its logged sets. Only when he asks for it."),
+    deleteSets: z.boolean().optional().describe("Also delete its logged sets. Only when the user asks for it."),
     exerciseOrder: z.array(uuid).optional().describe("Current exercise ids in display order"),
   }),
   async run(i) {

@@ -67,7 +67,7 @@
     "period": "week",
     "direction": "at_least",
     "filter": {},
-    "why": "About 1.8 g/kg at 60 kg bodyweight (rescale if your weight changes). Above ~1.6 g/kg gains plateau on average (Morton 2018), and plant proteins sit toward the upper band to offset lower leucine and digestibility."
+    "why": "About 1.8 g/kg bodyweight (the default 110 g fits a light adult; set the target to 1.8 x your weight in kg). Above ~1.6 g/kg gains plateau on average (Morton 2018), and plant proteins sit toward the upper band to offset lower leucine and digestibility."
   },
   {
     "title": "Resting heart rate",

@@ -59,7 +59,7 @@ function parseLocation(v: { lat?: unknown; lng?: unknown; accuracyM?: unknown } 
 
 function locationLine(loc: ReturnType<typeof parseLocation>) {
   return loc
-    ? `\n\nHis phone shared its location with this message (about ${loc.accuracyM ?? "?"} m accuracy). Use where_am_i to see if he's at Home or the Office, and 'here' in route_estimate.`
+    ? `\n\nThe user's phone shared its location with this message (about ${loc.accuracyM ?? "?"} m accuracy). Use where_am_i to see if they are at Home or the Office, and 'here' in route_estimate.`
     : "";
 }
 

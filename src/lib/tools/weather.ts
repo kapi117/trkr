@@ -3,11 +3,12 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { defineTool, ToolError } from "./registry";
 import { TZ } from "@/lib/time";
+import { DEFAULT_PLACE } from "@/lib/default-place";
 
-// Weather from Open-Meteo (free, no key) for his saved Home, else central London.
+// Weather from Open-Meteo (free, no key) for the saved Home, else DEFAULT_PLACE (central London
+// unless TRKR_DEFAULT_LAT / TRKR_DEFAULT_LNG are set).
 // Cached in memory for 30 minutes per location.
 
-const LONDON = { lat: 51.5074, lng: -0.1278, label: "London" };
 const cache = new Map<string, { at: number; data: unknown }>();
 
 // WMO weather codes, condensed
@@ -27,7 +28,7 @@ function describe(code: number) {
 async function location() {
   const row = await db.query.integrations.findFirst({ where: eq(schema.integrations.provider, "places") });
   const home = (row?.config as { home?: { lat: number; lng: number } } | undefined)?.home;
-  return home ? { ...home, label: "Home" } : LONDON;
+  return home ? { ...home, label: "Home" } : DEFAULT_PLACE;
 }
 
 export async function getWeather(days = 2) {
@@ -91,7 +92,7 @@ export async function getWeather(days = 2) {
 export const weather = defineTool({
   name: "get_weather",
   description:
-    "Current weather and the forecast (today and tomorrow by default, hourly) for his Home location, else London: temperature, rain chance and amount per hour, wind, UV, sunrise and sunset. Use for planning runs, rides, commutes and daylight.",
+    `Current weather and the forecast (today and tomorrow by default, hourly) for the user's Home location, else ${DEFAULT_PLACE.label}: temperature, rain chance and amount per hour, wind, UV, sunrise and sunset. Use for planning runs, rides, commutes and daylight.`,
   readOnly: true,
   input: z.object({ days: z.number().int().min(1).max(7).default(2) }),
   async run({ days }) {

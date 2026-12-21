@@ -2,11 +2,11 @@ import { and, gte, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 // One night can arrive from several places: the watch (Garmin), the phone (Health Connect,
-// which often mirrors Garmin), and the assistant when he says how he slept. Measurements
+// which often mirrors Garmin), and the assistant when the user says how they slept. Measurements
 // win over estimates, and a row with real bed and wake times wins within the same source.
-// Except: what he says after the watch has reported is a correction and wins (the old
-// vivoactive often misses the time he fell asleep). A correction without times borrows the
-// watch's bed and wake times, so the energy curve still knows when he woke.
+// Except: what the user says after the watch has reported is a correction and wins (some
+// older watches often miss the time they fell asleep). A correction without times borrows the
+// watch's bed and wake times, so the energy curve still knows when they woke.
 // Every reader that turns sleep into a number per night goes through pickSleep.
 
 export type SleepRow = typeof schema.sleep.$inferSelect;

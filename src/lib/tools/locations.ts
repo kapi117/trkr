@@ -55,7 +55,7 @@ export const locationsIngest = defineTool({
 export const locationHistory = defineTool({
   name: "location_history",
   description:
-    "Where he was on a day (default today): GPS fixes in time order (thinned to about one per minute when idle), the day's walks and rides, time spent at Home and the Office, and the total distance covered. For 'where was I', 'how long was I at the gym', 'how far did I travel'.",
+    "Where the user was on a day (default today): GPS fixes in time order (thinned to about one per minute when idle), the day's walks and rides, time spent at Home and the Office, and the total distance covered. For 'where was I', 'how long was I at the gym', 'how far did I travel'.",
   readOnly: true,
   input: z.object({ date: isoDate.optional(), maxPoints: z.number().int().min(50).max(5000).default(1500) }),
   async run({ date, maxPoints }) {

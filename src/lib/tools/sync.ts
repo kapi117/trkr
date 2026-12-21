@@ -12,7 +12,7 @@ function baseUrl() {
 export const syncGarminNow = defineTool({
   name: "sync_garmin_now",
   description:
-    "Pull the latest data from his Garmin watch account right now (activities, sleep, resting HR, HRV, steps for the last few days). Use when he asks about something the watch recorded and it isn't in trkr yet. The watch itself must have synced to the Garmin Connect app first.",
+    "Pull the latest data from the user's Garmin account right now (activities, sleep, resting HR, HRV, steps for the last few days). Use when the user asks about something the watch recorded and it isn't in trkr yet. The watch itself must have synced to the Garmin Connect app first.",
   input: z.object({ days: z.number().int().min(1).max(14).default(3) }),
   async run({ days }) {
     const base = baseUrl();

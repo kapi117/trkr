@@ -1,6 +1,6 @@
 import type { DozenKey } from "@/lib/dozen";
 
-// Food lookup: his own foods (database), a built-in list of whole foods, and Open Food
+// Food lookup: the user's own foods (database), a built-in list of whole foods, and Open Food
 // Facts (https://world.openfoodfacts.org, open data, ODbL) for packaged products.
 // Everything is per 100 g; a logged amount scales it. Daily Dozen servings per 100 g come
 // from the whole-food list or, for products, a cautious guess from Open Food Facts categories.
@@ -25,7 +25,7 @@ export type FoodHit = Per100 & {
   servingG: number | null;
   servingLabel: string | null;
   dozen: Partial<Record<DozenKey, number>>;
-  /** True when it is already in his foods */
+  /** True when it is already in the user's foods */
   saved: boolean;
   useCount: number;
 };

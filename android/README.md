@@ -1,6 +1,16 @@
 # trkr Android
 
-A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings (0.4.0) reminders as exact-alarm notifications and (0.5.0) a home-screen voice widget, a new launcher icon and theme-aware system bars, (0.6.0) GPS-backed ride detection and fresher data and (0.7.0) location history. Spec and ingest contract: `docs/ANDROID.md`.
+A WebView shell around your trkr deployment plus a Health Connect sync, (0.2.0) automatic activity detection and (0.3.0) self-update, notifications and remote settings (0.4.0) reminders as exact-alarm notifications and (0.5.0) a home-screen voice widget, a new launcher icon and theme-aware system bars, (0.6.0) GPS-backed ride detection and fresher data and (0.7.0) location history. Spec and ingest contract: `docs/ANDROID.md`.
+
+## Point it at your deployment
+
+The app talks to one trkr URL, baked in at build time. Set it in `android/local.properties` (gitignored):
+
+```properties
+trkr.baseUrl=https://your-trkr.vercel.app
+```
+
+or pass `-Ptrkr.baseUrl=...` to Gradle, or set `TRKR_BASE_URL`. Without it the build points at the placeholder `https://your-trkr.vercel.app`. On first launch, log in to the site inside the app; Settings > Android app hands the API token to the app through the JS bridge.
 
 ## Build and release
 
@@ -8,7 +18,7 @@ A WebView shell around https://trkr-sable.vercel.app plus a Health Connect sync,
 android/scripts/release.sh "What changed in this version"
 ```
 
-The script builds `assembleRelease` (JDK 17 and the Android SDK are found at the Homebrew paths, override with `JAVA_HOME` and `ANDROID_HOME`), checks that the signing certificate is the expected one and matches the current `public/trkr.apk`, copies the APK to `public/trkr.apk`, and rewrites `src/lib/app-version.ts` (version from `app/build.gradle.kts`, the notes argument, sha256, size). Then commit and deploy the site. Phones update themselves.
+The script builds `assembleRelease` (JDK 17 and the Android SDK are found at the Homebrew paths, override with `JAVA_HOME` and `ANDROID_HOME`), checks that the signing certificate matches `TRKR_ANDROID_CERT_SHA256` (when set) and the current `public/trkr.apk`, copies the APK to `public/trkr.apk`, and rewrites `src/lib/app-version.ts` (version from `app/build.gradle.kts`, the notes argument, sha256, size). Then commit and deploy the site. Phones update themselves.
 
 `public/trkr.apk` is committed and served behind the site login. Toolchain: Gradle 8.11.1 (wrapper), AGP 8.9.1, Kotlin 2.0.21, JDK 17.
 
@@ -23,7 +33,7 @@ The release build is signed with `android/keystore/trkr-release.jks` (alias `trk
 1. env `TRKR_ANDROID_KEYSTORE_PASSWORD` and `TRKR_ANDROID_KEY_PASSWORD`
 2. `android/keystore.properties` with `storePassword=` and `keyPassword=`
 
-The keystore and properties file are gitignored. The passwords are also in `.env.secrets.production`. Without credentials the release APK is built unsigned. Back up the keystore: Android only updates an app when the signature matches, so losing it means uninstalling and reinstalling (and losing app data).
+The keystore and properties file are gitignored; keep the passwords in a password manager. Without credentials the release APK is built unsigned. Back up the keystore: Android only updates an app when the signature matches, so losing it means uninstalling and reinstalling (and losing app data).
 
 ## Bump the version
 

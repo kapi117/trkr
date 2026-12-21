@@ -39,7 +39,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const BARCODE_RE = /^\d{6,14}$/;
 
 /**
- * A food key (foods uuid, "off:<barcode>", "gen:<slug>" or a bare barcode) as a row in his
+ * A food key (foods uuid, "off:<barcode>", "gen:<slug>" or a bare barcode) as a row in the user's
  * foods, copying it in from Open Food Facts or the whole-food list on first use.
  */
 export async function ensureFood(key: string): Promise<FoodRow> {
@@ -172,7 +172,7 @@ export async function resolveItems<T extends { items?: ItemIn[]; calories?: numb
 export const searchFoods = defineTool({
   name: "search_foods",
   description:
-    "Search foods with nutrition per 100 g: his saved foods first (most used first), then built-in whole foods (oats, lentils, berries, broccoli...), then packaged products from Open Food Facts. Pass `query` (any language) or `barcode`. Each hit has a `key` to pass to log_food or as items[].food in log_meal, plus servingG (one typical portion) and dozen (Daily Dozen servings per 100 g).",
+    "Search foods with nutrition per 100 g: the user's saved foods first (most used first), then built-in whole foods (oats, lentils, berries, broccoli...), then packaged products from Open Food Facts. Pass `query` (any language) or `barcode`. Each hit has a `key` to pass to log_food or as items[].food in log_meal, plus servingG (one typical portion) and dozen (Daily Dozen servings per 100 g).",
   readOnly: true,
   input: z.object({
     query: z.string().optional(),
@@ -234,7 +234,7 @@ const foodFields = {
 export const saveFood = defineTool({
   name: "save_food",
   description:
-    "Create or update one of his foods (nutrition per 100 g). Pass id to update; omitted fields are kept. Use it for home recipes or products Open Food Facts lacks, or to correct a product's values.",
+    "Create or update one of the user's foods (nutrition per 100 g). Pass id to update; omitted fields are kept. Use it for home recipes or products Open Food Facts lacks, or to correct a product's values.",
   input: z.object({ id: uuid.optional(), ...z.object(foodFields).partial().shape }),
   async run({ id, ...f }) {
     if (!id) {
@@ -258,7 +258,7 @@ export const saveFood = defineTool({
 
 export const deleteFood = defineTool({
   name: "delete_food",
-  description: "Remove one of his saved foods. Meals that used it keep their numbers.",
+  description: "Remove one of the user's saved foods. Meals that used it keep their numbers.",
   input: z.object({ id: uuid }),
   async run({ id }) {
     const rows = await db.delete(schema.foods).where(eq(schema.foods.id, id)).returning({ id: schema.foods.id });
@@ -322,7 +322,7 @@ export const logFood = defineTool({
 
 const TARGETS = "nutrition_targets";
 
-// For about 60 kg, 170 cm, training most days: BMR near 1,550 kcal (Mifflin-St Jeor),
+// Defaults for a light, active adult training most days: BMR near 1,550 kcal (Mifflin-St Jeor),
 // times about 1.6 for activity. Fat at roughly 25% of energy, carbs fill the rest. Fibre on
 // a whole-food vegan diet easily passes the usual 30 g, so the target sits higher.
 const DEFAULT_TARGETS = { calories: 2500, fatG: 70, fiberG: 45 };
@@ -410,7 +410,7 @@ const usualFields = {
 export const listUsuals = defineTool({
   name: "list_usuals",
   description:
-    "His usuals: meals and routines logged again with one tap (log_usual), e.g. the morning porridge or the supplements routine. Most used first unless sortOrder is set.",
+    "The user's usuals: meals and routines logged again with one tap (log_usual), e.g. the morning porridge or the supplements routine. Most used first unless sortOrder is set.",
   readOnly: true,
   input: z.object({}),
   async run() {

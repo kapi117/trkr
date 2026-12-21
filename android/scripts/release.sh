@@ -5,7 +5,8 @@
 set -euo pipefail
 
 NOTES="${1:?usage: release.sh \"release notes\"}"
-EXPECTED_CERT="8424df9bcbc11a641bfa8af57cf1328146a3ed4756b3d4f1a0f5e2c76c4987dc"
+# SHA-256 of your release signing certificate. Optional: when set, a build signed with any other key is refused.
+EXPECTED_CERT="${TRKR_ANDROID_CERT_SHA256:-}"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ANDROID="$(cd "$HERE/.." && pwd)"
@@ -32,7 +33,7 @@ echo "Building trkr $VERSION_NAME ($VERSION_CODE)"
 
 NEW_CERT="$(cert_of "$OUT")"
 [ -n "$NEW_CERT" ] || { echo "release APK is unsigned (keystore credentials missing)" >&2; exit 1; }
-[ "$NEW_CERT" = "$EXPECTED_CERT" ] || { echo "certificate mismatch: $NEW_CERT, expected $EXPECTED_CERT" >&2; exit 1; }
+[ -z "$EXPECTED_CERT" ] || [ "$NEW_CERT" = "$EXPECTED_CERT" ] || { echo "certificate mismatch: $NEW_CERT, expected $EXPECTED_CERT" >&2; exit 1; }
 if [ -f "$DEST" ]; then
   OLD_CERT="$(cert_of "$DEST")"
   [ "$OLD_CERT" = "$NEW_CERT" ] || { echo "certificate differs from current public/trkr.apk ($OLD_CERT)" >&2; exit 1; }
